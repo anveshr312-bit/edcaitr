@@ -399,7 +399,7 @@ export default async function WorkspaceHomePage() {
                   <span style={{ fontSize: '0.8125rem', fontWeight: 700 }}>Partnerships &amp; Ecosystem</span>
                 </div>
                 <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', margin: 0 }}>
-                  Corporate sponsorships, brand deliverables, institutional MoUs, and alumni network.
+                  Corporate sponsorships, brand deliverables, institutional MoUs, and ecosystem network.
                 </p>
               </div>
             </div>

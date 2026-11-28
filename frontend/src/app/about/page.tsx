@@ -334,10 +334,10 @@ export default function AboutPage() {
                 </div>
                 <div>
                   <div style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text-primary)', marginBottom: 2 }}>
-                    Alumni Founder Network
+                    Ecosystem &amp; Founder Network
                   </div>
                   <div style={{ fontSize: '0.8125rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                    Startup founder mentorship circles, investment syndication, and graduate career referrals.
+                    Startup founder mentorship circles, investment syndication, and venture industry referrals.
                   </div>
                 </div>
               </div>

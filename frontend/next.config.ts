@@ -14,6 +14,20 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      {
+        source: '/alumni',
+        destination: '/team',
+        permanent: false,
+      },
+      {
+        source: '/alumni/:path*',
+        destination: '/team',
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     const headersList = [
       {

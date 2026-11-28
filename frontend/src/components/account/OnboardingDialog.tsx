@@ -163,7 +163,7 @@ export function OnboardingDialog({ role }: Props) {
                   Outreach &amp; Sponsorships
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-relaxed mt-1.5">
-                  Corporate sponsorships, brand deliverable tracking, MoUs, and alumni founder connects.
+                  Corporate sponsorships, brand deliverable tracking, MoUs, and startup founder connects.
                 </p>
               </button>
 
@@ -190,7 +190,7 @@ export function OnboardingDialog({ role }: Props) {
             </div>
           </>
         ) : (
-          /* Step 1: Organization Role Selection (Strictly 3 Options: Advisor, Core Team Member, Alumni) */
+          /* Step 1: Organization Role Selection (Advisor, Core Team Member) */
           <>
             <div className="flex items-center justify-between">
               <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full text-xs font-medium border border-border/80 bg-secondary/60 text-muted-foreground">
@@ -216,8 +216,8 @@ export function OnboardingDialog({ role }: Props) {
               </p>
             </div>
 
-            {/* Exactly 3 Affiliation Options */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-2">
+            {/* Exactly 2 Affiliation Options: Advisor & Core Team Member */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
               {/* Option 1: Advisor */}
               <Link
                 href="/account/apply?role=advisor"
@@ -238,7 +238,7 @@ export function OnboardingDialog({ role }: Props) {
                     Advisory Board &amp; Guidance
                   </div>
                   <p className="text-xs text-muted-foreground leading-relaxed mt-2">
-                    Advisory board members, alumni entrepreneurs, and faculty mentors guiding institutional policy and ecosystem initiatives.
+                    Advisory board members, executive entrepreneurs, and faculty mentors guiding institutional policy and ecosystem initiatives.
                   </p>
                 </div>
                 <div className="pt-3 mt-3 border-t border-border/30 text-xs font-semibold text-[#C01E30] inline-flex items-center gap-1">
@@ -270,34 +270,6 @@ export function OnboardingDialog({ role }: Props) {
                   <span>Select operational domain →</span>
                 </div>
               </button>
-
-              {/* Option 3: Alumni */}
-              <Link
-                href="/account/apply?role=alumni"
-                onClick={() => {
-                  localStorage.setItem("edc_affiliation_answered", "alumni");
-                  localStorage.removeItem("edc_affiliation_requested");
-                }}
-                className="flex flex-col justify-between text-left p-5 rounded-xl border border-border/60 bg-background/50 hover:border-[#C01E30]/50 hover:bg-[#C01E30]/5 transition-all group"
-              >
-                <div>
-                  <div className="w-9 h-9 rounded-lg bg-[#C01E30]/10 text-[#C01E30] flex items-center justify-center mb-3">
-                    <GraduationCap className="h-5 w-5" />
-                  </div>
-                  <h4 className="text-sm font-bold text-foreground group-hover:text-[#C01E30]">
-                    Alumni
-                  </h4>
-                  <div className="text-[10px] font-mono text-[#C01E30] dark:text-[#E67C87] mt-0.5">
-                    Founder &amp; Industry Network
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed mt-2">
-                    Former EDC AITR coordinators and student leaders who have graduated and are pursuing ventures or careers.
-                  </p>
-                </div>
-                <div className="pt-3 mt-3 border-t border-border/30 text-xs font-semibold text-[#C01E30] inline-flex items-center gap-1">
-                  <span>Join alumni network →</span>
-                </div>
-              </Link>
             </div>
           </>
         )}

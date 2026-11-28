@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
-import { X, Award } from "lucide-react";
+import { useEffect, useState } from "react";
+import { X, Award, Mail, Check, ExternalLink } from "lucide-react";
 import { getImageKitUrl } from "../../lib/media/imagekit";
 import ProfileCard from "./ProfileCard";
 import { EDC_MONOGRAM_FOIL_DATA_URL } from "./EdcMark";
@@ -15,7 +15,8 @@ export interface ModalMemberProfile {
   designation?: string | null;
   company?: string | null;
   linkedinUrl?: string | null;
-  tier?: "director" | "advisor" | "core_team" | "alumni";
+  email?: string | null;
+  tier?: "director" | "advisor" | "core_team";
 }
 
 interface Props {
@@ -24,6 +25,8 @@ interface Props {
 }
 
 export function MemberProfileModal({ member, onClose }: Props) {
+  const [copied, setCopied] = useState(false);
+
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") onClose();
@@ -49,9 +52,32 @@ export function MemberProfileModal({ member, onClose }: Props) {
       ? "Director · Executive Leadership"
       : member.tier === "advisor"
       ? "Faculty & Strategic Advisor"
-      : member.tier === "alumni"
-      ? "Verified EDC Alumnus"
       : "Core Team Member";
+
+  const contactEmail = member.email || "edc@acropolis.in";
+  const subject = encodeURIComponent(`Connecting with ${member.name} via EDC AITR`);
+  const mailtoUrl = `mailto:${contactEmail}?subject=${subject}`;
+
+  const handleConnectAction = () => {
+    if (member.linkedinUrl) {
+      window.open(member.linkedinUrl, "_blank", "noopener,noreferrer");
+    } else {
+      handleCopyEmail();
+      window.location.href = mailtoUrl;
+    }
+  };
+
+  const handleCopyEmail = async () => {
+    try {
+      if (navigator.clipboard) {
+        await navigator.clipboard.writeText(contactEmail);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2500);
+      }
+    } catch {
+      // Fallback
+    }
+  };
 
   return (
     <div
@@ -95,11 +121,7 @@ export function MemberProfileModal({ member, onClose }: Props) {
             showUserInfo={true}
             enableMobileTilt={false}
             theme="dark"
-            onContactClick={() => {
-              if (member.linkedinUrl) {
-                window.open(member.linkedinUrl, "_blank", "noopener,noreferrer");
-              }
-            }}
+            onContactClick={handleConnectAction}
             className="w-full max-w-[320px]"
           />
         </div>
@@ -116,26 +138,56 @@ export function MemberProfileModal({ member, onClose }: Props) {
           </div>
         )}
 
+        {/* Copy Feedback Toast */}
+        {copied && (
+          <div className="mt-3 p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-medium flex items-center justify-center gap-1.5 animate-in fade-in duration-150">
+            <Check className="h-4 w-4" />
+            <span>Copied contact address ({contactEmail}) to clipboard!</span>
+          </div>
+        )}
+
         {/* Footer Actions */}
-        <div className="mt-4 pt-3 border-t border-border/40 flex items-center justify-between">
+        <div className="mt-4 pt-3 border-t border-border/40 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <Award className="h-4 w-4 text-[#C01E30]" />
             <span>EDC AITR Verified Profile</span>
           </div>
 
-          {member.linkedinUrl && (
-            <a
-              href={member.linkedinUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0077B5] hover:bg-[#006097] text-white text-xs font-semibold shadow-xs transition-colors"
+          <div className="flex items-center gap-2">
+            {member.linkedinUrl ? (
+              <a
+                href={member.linkedinUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#0077B5] hover:bg-[#006097] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+              >
+                <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24">
+                  <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
+                </svg>
+                <span>LinkedIn</span>
+                <ExternalLink className="h-3 w-3 opacity-70" />
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={handleConnectAction}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#C01E30] hover:bg-[#A01828] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+              >
+                <Mail className="h-3.5 w-3.5" />
+                <span>Contact Desk</span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={handleCopyEmail}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-border/60 bg-secondary/60 hover:bg-secondary text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+              title="Copy official email"
             >
-              <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24">
-                <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
-              </svg>
-              LinkedIn
-            </a>
-          )}
+              {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Mail className="h-3.5 w-3.5" />}
+              <span>{copied ? "Copied" : "Email"}</span>
+            </button>
+          </div>
         </div>
       </div>
     </div>

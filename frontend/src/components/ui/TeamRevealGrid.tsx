@@ -3,8 +3,6 @@
 import * as React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
-import ProfileCard from "./ProfileCard";
-import { EDC_MONOGRAM_FOIL_DATA_URL } from "./EdcMark";
 
 export interface TeamRevealMember {
   id: string;
@@ -166,41 +164,97 @@ export function TeamRevealGrid({
 
       <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8 justify-items-center">
         {members.map((member) => {
-          const handle = member.name.toLowerCase().replace(/[^a-z0-9]/g, '');
           const statusText =
             member.tier === 'director'
               ? 'Directorate'
               : member.tier === 'advisor'
-              ? 'Advisor'
+              ? 'Faculty Advisor'
               : 'Core Team';
 
           return (
-            <li key={member.id} className="w-full max-w-[320px] flex justify-center">
-              <ProfileCard
-                name={member.name}
-                title={member.role || member.expertise || 'Student Coordinator'}
-                handle={handle || 'edcaitr'}
-                status={statusText}
-                statusColor="#C01E30"
-                contactText="Profile"
-                avatarUrl={member.image}
-                iconUrl={EDC_MONOGRAM_FOIL_DATA_URL}
-                holo={0.8}
-                glare={0.5}
-                tiltStrength={12}
-                parallax={8}
-                radius={16}
-                enableTilt={true}
-                intro={false}
-                showUserInfo={true}
-                enableMobileTilt={false}
-                theme="dark"
-                onContactClick={() => {
+            <li key={member.id} className="w-full max-w-[300px] flex justify-center">
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => {
                   selectMember(member.id);
                   onMemberClick?.(member);
                 }}
-                className="w-full cursor-pointer transition-transform duration-300 hover:scale-[1.02]"
-              />
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    selectMember(member.id);
+                    onMemberClick?.(member);
+                  }
+                }}
+                className="group relative w-full overflow-hidden rounded-2xl border border-border/70 bg-card/90 p-4 text-left transition-all duration-300 hover:-translate-y-1 hover:border-[#C01E30]/60 hover:shadow-xl hover:shadow-[#C01E30]/5 cursor-pointer flex flex-col justify-between"
+              >
+                <div>
+                  {/* Portrait Media Container */}
+                  <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-secondary/50 border border-border/50 mb-3.5">
+                    {member.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={member.image}
+                        alt={member.imageAlt ?? member.name}
+                        loading="lazy"
+                        draggable={false}
+                        className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                        style={{ objectPosition: member.imagePosition ?? 'center top' }}
+                      />
+                    ) : (
+                      <div className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-neutral-800 to-neutral-950 text-white">
+                        <span className="flex h-14 w-14 items-center justify-center rounded-full border border-[#C01E30]/40 bg-[#C01E30]/15 text-lg font-bold text-[#C01E30]">
+                          {initials(member.name)}
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Badge Pill */}
+                    <div className="absolute top-2.5 left-2.5 z-10">
+                      <span
+                        className={cn(
+                          'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold tracking-wide shadow-xs',
+                          member.tier === 'director'
+                            ? 'bg-[#C01E30] text-white'
+                            : 'bg-black/75 text-white/90 border border-white/10 backdrop-blur-md'
+                        )}
+                      >
+                        <span className="h-1.5 w-1.5 rounded-full bg-current opacity-80" />
+                        {statusText}
+                      </span>
+                    </div>
+
+                    {/* Gradient Scrim */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/70 via-black/20 to-transparent"
+                    />
+                  </div>
+
+                  {/* Header Details */}
+                  <h3 className="font-bold text-foreground text-base tracking-tight transition-colors group-hover:text-[#C01E30] line-clamp-1">
+                    {member.name}
+                  </h3>
+
+                  {(member.role || member.expertise) && (
+                    <p className="text-xs text-muted-foreground mt-1 line-clamp-1">
+                      {member.role || member.expertise}
+                    </p>
+                  )}
+                </div>
+
+                {/* Card Action Hint */}
+                <div className="mt-4 pt-3 border-t border-border/40 flex items-center justify-between text-xs">
+                  <span className="text-[11px] font-medium text-muted-foreground group-hover:text-foreground transition-colors">
+                    View 3D Hologram
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#C01E30]">
+                    <span>Card</span>
+                    <span className="transition-transform duration-200 group-hover:translate-x-0.5">→</span>
+                  </span>
+                </div>
+              </div>
             </li>
           );
         })}

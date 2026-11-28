@@ -16,7 +16,6 @@ const ROUTES = [
   { title: 'Contact', subtitle: 'Get in touch with EDC AITR', href: '/contact', terms: 'email message' },
   { title: 'Sign in', subtitle: 'Access your EDC AITR account', href: '/account/dashboard', terms: 'login account authentication' },
   { title: 'Participant portal', subtitle: 'Open participant services', href: '/portal', terms: 'registration ticket participant' },
-  { title: 'Alumni directory', subtitle: 'Explore the alumni community', href: '/alumni/directory', terms: 'alumni network' },
   { title: 'Workspace', subtitle: 'Open the authorized EDC workspace', href: '/workspace', terms: 'operations dashboard team' },
 ] as const;
 

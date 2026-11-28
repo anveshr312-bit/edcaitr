@@ -16,8 +16,8 @@ import {
 } from 'lucide-react';
 import { createClient } from '../../../lib/supabase/client';
 
-type AppType = 'core_team_application' | 'advisor_application' | 'alumni_verification';
-type AppRole = 'participant' | 'core_team' | 'advisor' | 'director' | 'alumni';
+type AppType = 'core_team_application' | 'advisor_application';
+type AppRole = 'participant' | 'core_team' | 'advisor' | 'director';
 
 interface RoleOption {
   type: AppType;
@@ -46,15 +46,6 @@ const ROLE_OPTIONS: RoleOption[] = [
       'Guide institutional entrepreneurship policy, mentor student founders, approve cell recruitments, and oversee official conclave governance.',
     eligibility: 'Faculty & Industry Mentors · Reviewed by the Director',
     icon: ShieldCheck,
-  },
-  {
-    type: 'alumni_verification',
-    title: 'Alumni Connect Access',
-    badge: 'Founder Network',
-    description:
-      'Verify your past EDC AITR tenure to join the exclusive Alumni Directory, list startup ventures, post internships, and mentor students.',
-    eligibility: 'Verified EDC AITR Alumni · Reviewed by an Advisor',
-    icon: GraduationCap,
   },
 ];
 

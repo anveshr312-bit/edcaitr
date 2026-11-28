@@ -15,7 +15,6 @@ export type CommandGroupId =
   | 'Navigation'
   | 'Events'
   | 'Workspace'
-  | 'Alumni & Ventures'
   | 'Operational Teams';
 
 export type CommandIconKey =
@@ -375,50 +374,6 @@ export function buildScopedCommandCatalog(scope: CommandSearchScope): CommandIte
         keywords: ['credentials', 'pdf', 'winner', 'organizer', 'diploma'],
         aliases: ['cert', 'certs', 'certificates', 'pdf'],
         priority: 13,
-      },
-      {
-        id: 'alumni-directory',
-        group: 'Alumni & Ventures',
-        title: 'Verified Alumni Directory',
-        subtitle: 'Connect with EDC founders, mentors & past office bearers',
-        href: '/alumni/directory',
-        icon: 'building',
-        keywords: ['mentors', 'network', 'founders', 'batches'],
-        aliases: ['alumni', 'directory', 'network'],
-        priority: 12,
-      },
-      {
-        id: 'alumni-startups',
-        group: 'Alumni & Ventures',
-        title: 'Startup Showcase',
-        subtitle: 'Explore campus & alumni ventures incubated through EDC AITR',
-        href: '/alumni/startups',
-        icon: 'rocket',
-        keywords: ['ventures', 'fintech', 'edtech', 'saas', 'pitch', 'founders'],
-        aliases: ['startups', 'ventures', 'pitch'],
-        priority: 11,
-      },
-      {
-        id: 'alumni-opportunities',
-        group: 'Alumni & Ventures',
-        title: 'Opportunities & Co-Founder Board',
-        subtitle: 'Internships, full-time roles & co-founder equity listings',
-        href: '/alumni/opportunities',
-        icon: 'briefcase',
-        keywords: ['hiring', 'internships', 'jobs', 'cofounder', 'referrals'],
-        aliases: ['jobs', 'intern', 'opportunities', 'cofounder'],
-        priority: 10,
-      },
-      {
-        id: 'alumni-messages',
-        group: 'Alumni & Ventures',
-        title: 'Alumni In-App Messaging',
-        subtitle: 'Private mentorship threads & direct member inbox',
-        href: '/alumni/messages',
-        icon: 'message',
-        keywords: ['chat', 'inbox', 'dm', 'mentorship'],
-        aliases: ['messages', 'inbox', 'chat', 'dm'],
-        priority: 11,
       }
     );
 
@@ -437,78 +392,6 @@ export function buildScopedCommandCatalog(scope: CommandSearchScope): CommandIte
           aliases: ['cert', cert.credentialCode.toLowerCase()],
           badge: cert.role,
           priority: 8,
-        });
-      });
-
-    // Verified Alumni & Member Directory entries (authenticated members only)
-    users
-      .filter((u) => u.role === 'alumni' || u.tenure === 'past')
-      .forEach((alum) => {
-        items.push({
-          id: `alum-user-${alum.id}`,
-          group: 'Alumni & Ventures',
-          title: alum.name,
-          subtitle: `${alum.designation}${alum.company ? ` · ${alum.company}` : ''} · Batch ${alum.batch}`,
-          href: '/alumni/directory',
-          icon: 'user',
-          keywords: [alum.city, alum.industry, alum.company ?? '', alum.batch, alum.pastEdcRole ?? ''],
-          aliases: [alum.name.toLowerCase()],
-          badge: `Batch ${alum.batch}`,
-          priority: 6,
-        });
-      });
-
-    // Startups (authenticated Alumni Connect scope)
-    startups.forEach((stp) => {
-      items.push({
-        id: `startup-${stp.id}`,
-        group: 'Alumni & Ventures',
-        title: stp.name,
-        subtitle: `${stp.industry} · ${stp.fundingStage} · ${stp.tagline}`,
-        href: '/alumni/startups',
-        icon: 'rocket',
-        keywords: [stp.founderName, stp.industry, stp.city, stp.fundingStage, stp.tagline],
-        aliases: [stp.name.toLowerCase()],
-        badge: stp.industry,
-        priority: 7,
-      });
-    });
-
-    // Opportunities (authenticated Alumni Connect scope)
-    opportunities.forEach((opp) => {
-      items.push({
-        id: `opp-${opp.id}`,
-        group: 'Alumni & Ventures',
-        title: `${opp.title} · ${opp.company}`,
-        subtitle: `${opp.type} · ${opp.location} · ${opp.compensation}`,
-        href: '/alumni/opportunities',
-        icon: 'briefcase',
-        keywords: [opp.company, opp.type, opp.location, opp.postedBy],
-        aliases: ['job', 'intern', opp.company.toLowerCase()],
-        badge: opp.type,
-        priority: 6,
-      });
-    });
-
-    // Private conversations strictly scoped to conversations involving currentUser
-    conversations
-      .filter(
-        (conv) =>
-          conv.participantIds.includes(currentUser.id) ||
-          (currentUser.role === 'participant' && conv.participantIds.includes('usr-student'))
-      )
-      .forEach((conv) => {
-        items.push({
-          id: `conv-${conv.id}`,
-          group: 'Alumni & Ventures',
-          title: `Thread with ${conv.peerName}`,
-          subtitle: `${conv.peerRole} · ${conv.peerCompany}`,
-          href: `/alumni/messages?thread=${conv.id}`,
-          icon: 'message',
-          keywords: [conv.peerName, conv.peerCompany, 'chat', 'message'],
-          aliases: ['dm', conv.peerName.toLowerCase()],
-          badge: conv.status === 'pending_request' ? 'Request' : 'Active',
-          priority: 7,
         });
       });
   }
@@ -695,7 +578,6 @@ const GROUP_ORDER: CommandGroupId[] = [
   'Quick Actions',
   'Workspace',
   'Events',
-  'Alumni & Ventures',
   'Navigation',
   'Operational Teams',
 ];

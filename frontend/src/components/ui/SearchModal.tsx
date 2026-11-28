@@ -69,7 +69,7 @@ export interface SearchModalProps {
 }
 
 export const SearchModal: React.FC<SearchModalProps> = ({
-  placeholder = 'Search alumni, founders, startups, or briefs...',
+  placeholder = 'Search events, leadership, briefs, or resources...',
   tags = [],
   results = [],
   quickActions = [],
@@ -176,7 +176,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
     <div
       role={modal ? 'dialog' : undefined}
       aria-modal={modal ? true : undefined}
-      aria-label="Alumni Connect Command Search"
+      aria-label="EDC Command Search"
       className={`mx-auto w-full max-w-xl overflow-hidden rounded-2xl border backdrop-blur-xl border-black/[0.08] bg-white/95 text-[#030405] shadow-[0_14px_46px_-14px_rgba(3,4,5,0.28)] dark:border-[#303032] dark:bg-[#1B1B1E]/96 dark:text-[#F1F0ED] dark:shadow-[0_20px_50px_-16px_rgba(0,0,0,0.68)] ${className}`}
     >
       {/* Search bar */}
@@ -188,7 +188,7 @@ export const SearchModal: React.FC<SearchModalProps> = ({
           value={query}
           onChange={(e) => handleQuery(e.target.value)}
           placeholder={placeholder}
-          aria-label="Search Alumni Connect"
+          aria-label="Search EDC Ecosystem"
           className="min-w-0 flex-1 bg-transparent px-3 text-sm text-current outline-none placeholder:text-[var(--ink-muted)]"
         />
         <div className="flex shrink-0 items-center gap-2">

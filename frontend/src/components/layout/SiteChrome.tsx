@@ -19,7 +19,6 @@ const PUBLIC_NAV_ITEMS: GooeyNavItem[] = [
   { label: 'Events', href: '/events' },
   { label: 'EDC Anchors', href: '/team' },
   { label: 'About', href: '/about' },
-  { label: 'Alumni', href: '/alumni/directory' },
   { label: 'Contact', href: '/contact' },
 ];
 
@@ -29,7 +28,6 @@ const DIRECTOR_NAV_ITEMS: GooeyNavItem[] = [
   { label: 'Applications', href: '/account/applications' },
   { label: 'Workspace', href: '/workspace' },
   { label: 'EDC Anchors', href: '/team' },
-  { label: 'Alumni', href: '/alumni/directory' },
 ];
 
 const ADVISOR_NAV_ITEMS: GooeyNavItem[] = [
@@ -38,7 +36,6 @@ const ADVISOR_NAV_ITEMS: GooeyNavItem[] = [
   { label: 'Applications', href: '/account/applications' },
   { label: 'Workspace', href: '/workspace' },
   { label: 'EDC Anchors', href: '/team' },
-  { label: 'Alumni', href: '/alumni/directory' },
 ];
 
 const CORE_TEAM_NAV_ITEMS: GooeyNavItem[] = [
@@ -46,14 +43,7 @@ const CORE_TEAM_NAV_ITEMS: GooeyNavItem[] = [
   { label: 'Calendar', href: '/workspace/calendar' },
   { label: 'Events Desk', href: '/workspace/events' },
   { label: 'EDC Anchors', href: '/team' },
-  { label: 'Alumni', href: '/alumni/directory' },
-];
-
-const ALUMNI_NAV_ITEMS: GooeyNavItem[] = [
-  { label: 'Alumni Connect', href: '/alumni' },
-  { label: 'Directory', href: '/alumni/directory' },
-  { label: 'Opportunities', href: '/alumni/opportunities' },
-  { label: 'Showcase', href: '/alumni/startups' },
+  { label: 'Dashboard', href: '/account/dashboard' },
 ];
 
 const PARTICIPANT_NAV_ITEMS: GooeyNavItem[] = [
@@ -72,14 +62,16 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   const [role, setRole] = useState<string>('participant');
   const [fullName, setFullName] = useState<string>('');
 
+  const isStaffUser = ['director', 'advisor', 'core_team'].includes(role);
+
   const isWorkspaceRoute = useMemo(() => {
     return (
       pathname.startsWith('/workspace') ||
       pathname.startsWith('/account') ||
       pathname.startsWith('/portal') ||
-      pathname.startsWith('/alumni')
+      (isStaffUser && pathname === '/team')
     );
-  }, [pathname]);
+  }, [pathname, isStaffUser]);
 
   useEffect(() => {
     const supabase = createClient();
@@ -113,8 +105,6 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const isStaffUser = ['director', 'advisor', 'core_team', 'alumni'].includes(role);
-
   // Pick contextual nav items based on user role and workspace location
   const activeNavItems = useMemo(() => {
     if (!user) return PUBLIC_NAV_ITEMS;
@@ -123,7 +113,6 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
       if (role === 'director') return DIRECTOR_NAV_ITEMS;
       if (role === 'advisor') return ADVISOR_NAV_ITEMS;
       if (role === 'core_team') return CORE_TEAM_NAV_ITEMS;
-      if (role === 'alumni') return ALUMNI_NAV_ITEMS;
       return PUBLIC_NAV_ITEMS;
     }
 
@@ -160,7 +149,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
     { id: '2', title: 'FOKUS X E-Summit 2026', category: 'Events', url: '/#summit-2026' },
     { id: '3', title: 'EDC Anchors & Leadership', category: 'Directory', url: '/team' },
     { id: '4', title: 'AIIH Incubation Hub', category: 'Incubation', url: '/about' },
-    { id: '5', title: 'Alumni Founder Directory', category: 'Alumni', url: '/alumni/directory' },
+    { id: '5', title: 'Contact & Official Desks', category: 'Contact', url: '/contact' },
     { id: '6', title: 'Kriyeta National Hackathon', category: 'Events', url: '/events' },
   ];
 
@@ -407,7 +396,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
                     <Link href="/about">About EDC</Link>
                     <Link href="/portal">Participant Portal</Link>
                     <Link href="/team">EDC Anchors</Link>
-                    <Link href="/alumni/directory">Alumni Connect</Link>
+                    <Link href="/contact">Contact Desks</Link>
                   </div>
                 </div>
                 <div className="inline-flex flex-wrap items-center gap-x-4 gap-y-1 self-start rounded-lg bg-[#F4F5F7] px-3.5 py-2 text-[11px] font-medium text-[#111318] dark:border dark:border-[#303032] dark:bg-[#202022] dark:text-[#F1F0ED] lg:self-end">

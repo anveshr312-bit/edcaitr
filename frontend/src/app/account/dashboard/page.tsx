@@ -5,7 +5,7 @@ import { getUserRole } from '../../../lib/auth/authorization';
 import { SignOutButton } from './SignOutButton';
 import { OnboardingDialog } from '../../../components/account/OnboardingDialog';
 
-type AppRole = 'participant' | 'core_team' | 'advisor' | 'director' | 'alumni';
+type AppRole = 'participant' | 'core_team' | 'advisor' | 'director';
 
 const ROLE_CONFIG: Record<
   AppRole,
@@ -25,11 +25,6 @@ const ROLE_CONFIG: Record<
     label: 'Core Team Member',
     badgeClass: 'badge',
     description: 'Approved operational member with event management access.',
-  },
-  alumni: {
-    label: 'Verified Alumni',
-    badgeClass: 'badge',
-    description: 'Verified EDC AITR alumni with Alumni Connect network access.',
   },
   participant: {
     label: 'Participant',
@@ -257,30 +252,30 @@ export default async function DashboardPage() {
             </div>
           </article>
 
-          {/* Module 2: Alumni Connect */}
-          {['director', 'advisor', 'core_team', 'alumni'].includes(role) && (
-            <article className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-              <div>
-                <div style={{ width: 36, height: 36, borderRadius: 'var(--radius-control)', background: 'var(--surface-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-3-accent-personality)" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
-                    <circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
-                  </svg>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                  <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>Alumni Connect</h3>
-                  <span className="badge badge-accent" style={{ fontSize: '0.7rem' }}>Private</span>
-                </div>
-                <p className="card-meta" style={{ margin: 0, lineHeight: 1.5 }}>
-                  Private networking directory across batches, founder startup showcases, internship and co-founder opportunities, and inbox.
-                </p>
+          {/* Module 2: EDC Anchors & Institutional Leadership */}
+          <article className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+            <div>
+              <div style={{ width: 36, height: 36, borderRadius: 'var(--radius-control)', background: 'var(--surface-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--color-3-accent-personality)" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
               </div>
-              <div style={{ marginTop: 20, paddingTop: 14, borderTop: '1px solid var(--border-hairline)' }}>
-                <Link href="/alumni" className="btn" style={{ width: '100%', textAlign: 'center' }}>
-                  Enter Alumni Network →
-                </Link>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>EDC Anchors Roster</h3>
               </div>
-            </article>
-          )}
+              <p className="card-meta" style={{ margin: 0, lineHeight: 1.5 }}>
+                Meet the Directorate, Strategic Faculty Advisors, and Student Coordinators driving our entrepreneurship initiatives.
+              </p>
+            </div>
+            <div style={{ marginTop: 20, paddingTop: 14, borderTop: '1px solid var(--border-hairline)' }}>
+              <Link href="/team" className="btn" style={{ width: '100%', textAlign: 'center' }}>
+                View Anchors &amp; Connect →
+              </Link>
+            </div>
+          </article>
 
           {/* Module 3: Event Workspace (My Event Work) */}
           {['core_team', 'advisor', 'director'].includes(role) && (

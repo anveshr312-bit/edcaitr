@@ -23,9 +23,9 @@ export function AnchorsSection({ members }: Props) {
     return {
       id: m.id,
       name: m.full_name,
-      // Rule: Students are not divided by operational roles. No operational tag beneath their name.
-      role: isStudent ? "" : (m.role === "director" ? "Director" : "Faculty Advisor"),
-      expertise: m.bio || (isStudent ? "Core Team Member · Student Leader" : "Strategic & Institutional Leadership"),
+      // Rule: Students are not divided by operational roles.
+      role: isStudent ? "Core Team Member" : (m.role === "director" ? "Director" : (m.designation || "Faculty Advisor")),
+      expertise: m.bio || (isStudent ? "Student Coordinator · Core Team" : "Strategic & Institutional Leadership"),
       bio: m.bio || undefined,
       image: imgUrl,
       accent: "#C01E30",
@@ -41,6 +41,7 @@ export function AnchorsSection({ members }: Props) {
       role: revealMember.role,
       avatarUrl: revealMember.image,
       bio: revealMember.bio,
+      designation: revealMember.role,
       linkedinUrl: revealMember.linkedinUrl,
       tier: revealMember.tier,
     });

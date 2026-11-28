@@ -7,7 +7,7 @@ import { cache } from 'react';
 // Types
 // ---------------------------------------------------------------------------
 
-export type AppRole = 'participant' | 'core_team' | 'advisor' | 'director' | 'alumni';
+export type AppRole = 'participant' | 'core_team' | 'advisor' | 'director';
 export type MembershipStatus = 'pending' | 'approved' | 'rejected' | 'suspended' | 'departed';
 
 export interface UserContext {
@@ -120,13 +120,14 @@ export const getUserRole = cache(async (userId: string): Promise<AppRole> => {
     // Fall through
   }
 
-  // 3. Fallback: check Supabase user metadata
+  // 3. Fallback: check Supabase user metadata using admin or session
   try {
-    const { data: authData } = await client.auth.getUser();
-    const rawRole = authData.user?.user_metadata?.role;
+    const admin = createAdminClient();
+    const adminUser = admin ? (await admin.auth.admin.getUserById(userId)).data?.user : null;
+    const rawRole = adminUser?.user_metadata?.role;
     if (typeof rawRole === 'string') {
       const normalized = rawRole.toLowerCase().trim().replace(/[\s-]+/g, '_');
-      if (['director', 'advisor', 'core_team', 'alumni'].includes(normalized)) {
+      if (['director', 'advisor', 'core_team'].includes(normalized)) {
         return normalized as AppRole;
       }
     }
@@ -163,7 +164,7 @@ export const getUserContext = cache(async (): Promise<UserContext | null> => {
 
 function roleRank(role: AppRole): number {
   const ranks: Record<AppRole, number> = {
-    director: 4, advisor: 3, core_team: 2, alumni: 1, participant: 0,
+    director: 3, advisor: 2, core_team: 1, participant: 0,
   };
   return ranks[role] ?? 0;
 }

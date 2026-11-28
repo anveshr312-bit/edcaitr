@@ -35,8 +35,8 @@ export default async function ApplicationsPage() {
     }
   }
   const allowedTypes = isDirector
-    ? ['advisor_application', 'core_team_application', 'alumni_verification', 'promotion_nomination']
-    : ['core_team_application', 'alumni_verification'];
+    ? ['advisor_application', 'core_team_application', 'promotion_nomination']
+    : ['core_team_application'];
 
   const { data: applications } = await supabase
     .from('applications')
@@ -90,12 +90,12 @@ export default async function ApplicationsPage() {
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
           {isDirector
             ? 'Review and decide on candidate applications across every governance level, including advisor nominations and executive promotions.'
-            : 'Evaluate student candidate statements for Core Team membership and Alumni Connect verification.'}
+            : 'Evaluate student candidate statements for Core Team membership.'}
         </p>
       </div>
 
       {/* Stats row */}
-      <div className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-3">
         <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 text-center shadow-xs">
           <div className="font-display text-3xl font-extrabold text-[#C01E30] dark:text-[#E67C87]">
             {normalized.length}
@@ -115,24 +115,13 @@ export default async function ApplicationsPage() {
         </div>
 
         <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 text-center shadow-xs">
-          <div className="font-display text-3xl font-extrabold text-[var(--color-2-mood)]">
-            {normalized.filter((a) => a.application_type === 'alumni_verification').length}
+          <div className="font-display text-3xl font-extrabold text-purple-600 dark:text-purple-400">
+            {normalized.filter((a) => a.application_type === 'advisor_application').length}
           </div>
           <div className="mt-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            Alumni
+            Advisors
           </div>
         </div>
-
-        {isDirector && (
-          <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 text-center shadow-xs">
-            <div className="font-display text-3xl font-extrabold text-purple-600 dark:text-purple-400">
-              {normalized.filter((a) => a.application_type === 'advisor_application').length}
-            </div>
-            <div className="mt-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-              Advisor
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Applications list */}

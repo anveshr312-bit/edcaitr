@@ -44,11 +44,6 @@ const TYPE_CONFIG: Record<
     badgeClass: 'border-purple-500/20 bg-purple-500/10 text-purple-700 dark:text-purple-300',
     icon: ShieldCheck,
   },
-  alumni_verification: {
-    label: 'Alumni Verification',
-    badgeClass: 'border-blue-500/20 bg-blue-500/10 text-blue-700 dark:text-blue-300',
-    icon: GraduationCap,
-  },
   promotion_nomination: {
     label: 'Promotion Nomination',
     badgeClass: 'border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-300',
