@@ -3,6 +3,8 @@
 import * as React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
+import ProfileCard from "./ProfileCard";
+import { EDC_MONOGRAM_FOIL_DATA_URL } from "./EdcMark";
 
 export interface TeamRevealMember {
   id: string;
@@ -162,61 +164,43 @@ export function TeamRevealGrid({
         </p>
       </header>
 
-      <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+      <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8 justify-items-center">
         {members.map((member) => {
-          const active = member.id === resolvedActiveId;
-          const detailsId = `anchor-${member.id}-details`;
+          const handle = member.name.toLowerCase().replace(/[^a-z0-9]/g, '');
+          const statusText =
+            member.tier === 'director'
+              ? 'Directorate'
+              : member.tier === 'advisor'
+              ? 'Advisor'
+              : 'Core Team';
 
           return (
-            <li key={member.id} className="relative min-w-0">
-              <button
-                type="button"
-                aria-expanded={active}
-                aria-controls={detailsId}
-                onClick={() => {
+            <li key={member.id} className="w-full max-w-[320px] flex justify-center">
+              <ProfileCard
+                name={member.name}
+                title={member.role || member.expertise || 'Student Coordinator'}
+                handle={handle || 'edcaitr'}
+                status={statusText}
+                statusColor="#C01E30"
+                contactText="Profile"
+                avatarUrl={member.image}
+                iconUrl={EDC_MONOGRAM_FOIL_DATA_URL}
+                holo={0.8}
+                glare={0.5}
+                tiltStrength={12}
+                parallax={8}
+                radius={16}
+                enableTilt={true}
+                intro={false}
+                showUserInfo={true}
+                enableMobileTilt={false}
+                theme="dark"
+                onContactClick={() => {
                   selectMember(member.id);
                   onMemberClick?.(member);
                 }}
-                onPointerEnter={(e) => {
-                  if (e.pointerType === "mouse") {
-                    setInteracting(true);
-                    selectMember(member.id);
-                  }
-                }}
-                onPointerLeave={(e) => {
-                  if (e.pointerType === "mouse") setInteracting(false);
-                }}
-                onFocus={() => {
-                  setInteracting(true);
-                  selectMember(member.id);
-                }}
-                onBlur={() => setInteracting(false)}
-                className="group block w-full text-left outline-none cursor-pointer"
-              >
-                <div className="relative overflow-hidden rounded-2xl border border-border/50 bg-card p-2 shadow-sm transition-all duration-300 group-hover:border-[#C01E30]/40 group-hover:shadow-md">
-                  <div className="h-44 sm:h-52 w-full">
-                    <Portrait member={member} active={active} />
-                  </div>
-
-                  <div className="p-3 text-center space-y-1">
-                    {/* Member name - prominent */}
-                    <h3 className="truncate text-sm sm:text-base font-bold text-foreground tracking-tight">
-                      {member.name}
-                    </h3>
-                    {/* Role / Company - without internal operational tags */}
-                    {member.role && (
-                      <p className="truncate text-xs font-semibold text-[#C01E30]">
-                        {member.role}
-                      </p>
-                    )}
-                    {member.company && (
-                      <p className="truncate text-[11px] text-muted-foreground">
-                        {member.company}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </button>
+                className="w-full cursor-pointer transition-transform duration-300 hover:scale-[1.02]"
+              />
             </li>
           );
         })}

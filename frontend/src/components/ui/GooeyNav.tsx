@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 
 const useIsomorphicLayoutEffect =
   typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -321,8 +322,15 @@ export const GooeyNav: React.FC<GooeyNavProps> = ({
   style,
 }) => {
   const [innerIndex, setInnerIndex] = useState(initialActiveIndex);
+  const [optimisticIndex, setOptimisticIndex] = useState<number | null>(null);
+
+  // When activeIndex updates from router/parent, clear optimistic override
+  useEffect(() => {
+    setOptimisticIndex(null);
+  }, [activeIndex]);
+
   const current = Math.min(
-    Math.max(0, activeIndex ?? innerIndex),
+    Math.max(0, optimisticIndex ?? activeIndex ?? innerIndex),
     Math.max(0, items.length - 1)
   );
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -333,6 +341,7 @@ export const GooeyNav: React.FC<GooeyNavProps> = ({
   const engineRef = useRef<{
     go: (index: number) => void;
     refresh: () => void;
+    measure: () => void;
   } | null>(null);
   const indexRef = useRef(current);
   indexRef.current = current;
@@ -358,7 +367,10 @@ export const GooeyNav: React.FC<GooeyNavProps> = ({
   settingsRef.current = settings;
 
   const select = (index: number) => {
-    if (index !== current && activeIndex === undefined) {
+    // 0ms instant optimistic movement
+    setOptimisticIndex(index);
+    engineRef.current?.go(index);
+    if (activeIndex === undefined) {
       setInnerIndex(index);
     }
     onChange?.(index, items[index]);
@@ -938,6 +950,10 @@ export const GooeyNav: React.FC<GooeyNavProps> = ({
         render();
         wake();
       },
+      measure: () => {
+        measure();
+        render();
+      },
     };
 
     return () => {
@@ -952,7 +968,7 @@ export const GooeyNav: React.FC<GooeyNavProps> = ({
       }
       engineRef.current = null;
     };
-  }, [items.length]);
+  }, [items.map((i) => `${i.label}:${i.href}`).join('|')]);
 
   useEffect(() => {
     engineRef.current?.go(current);
@@ -986,14 +1002,26 @@ export const GooeyNav: React.FC<GooeyNavProps> = ({
           data-gooey-index={index}
           data-active={index === current ? '' : undefined}
         >
-          <button
-            type="button"
-            className="gooey-nav__link"
-            aria-current={index === current ? 'page' : undefined}
-            onClick={() => select(index)}
-          >
-            {content}
-          </button>
+          {item.href ? (
+            <Link
+              href={item.href}
+              prefetch={true}
+              className="gooey-nav__link"
+              aria-current={index === current ? 'page' : undefined}
+              onClick={() => select(index)}
+            >
+              {content}
+            </Link>
+          ) : (
+            <button
+              type="button"
+              className="gooey-nav__link"
+              aria-current={index === current ? 'page' : undefined}
+              onClick={() => select(index)}
+            >
+              {content}
+            </button>
+          )}
         </li>
       );
     });

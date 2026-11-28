@@ -14,11 +14,15 @@ import {
   Search,
   Send,
   Users,
+  LayoutGrid,
+  List,
 } from 'lucide-react';
 import { getImageKitUrl } from '../../../lib/media/imagekit';
 import { CardGridSkeleton } from '../../../components/ui/Skeleton';
 import { fetchWithTimeout } from '../../../lib/net/fetchWithDedupe';
 import MemberProfileModal, { type ModalMemberProfile } from '../../../components/ui/MemberProfileModal';
+import ProfileCard from '../../../components/ui/ProfileCard';
+import { EDC_MONOGRAM_FOIL_DATA_URL } from '../../../components/ui/EdcMark';
 
 interface DirectoryMember {
   user_id: string;
@@ -57,6 +61,7 @@ export default function AlumniDirectoryPage() {
   const [statusNote, setStatusNote] = useState('');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [modalMember, setModalMember] = useState<ModalMemberProfile | null>(null);
+  const [viewMode, setViewMode] = useState<'cards' | 'compact'>('cards');
   const abortRef = useRef<AbortController | null>(null);
 
   const fetchDirectory = useCallback(
@@ -262,16 +267,46 @@ export default function AlumniDirectoryPage() {
 
       {/* Directory Member Cards */}
       <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-6 sm:p-8">
-        <div className="mb-6 flex items-center justify-between border-b border-[var(--border-hairline)] pb-4">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-[#C01E30]" />
             <h2 className="text-base font-bold text-[var(--color-2-mood)]">
               Verified Members
             </h2>
           </div>
-          <span className="text-xs text-[var(--text-muted)] font-mono">
-            {total} found
-          </span>
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-[var(--text-muted)] font-mono">
+              {total} found
+            </span>
+            <div className="inline-flex items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-0.5">
+              <button
+                type="button"
+                onClick={() => setViewMode('cards')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-md transition-all ${
+                  viewMode === 'cards'
+                    ? 'bg-[#C01E30] text-white shadow-xs'
+                    : 'text-[var(--text-muted)] hover:text-foreground'
+                }`}
+                title="Holographic 3D Cards"
+              >
+                <LayoutGrid className="h-3.5 w-3.5" />
+                <span>3D Cards</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('compact')}
+                className={`inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-md transition-all ${
+                  viewMode === 'compact'
+                    ? 'bg-[#C01E30] text-white shadow-xs'
+                    : 'text-[var(--text-muted)] hover:text-foreground'
+                }`}
+                title="Compact List"
+              >
+                <List className="h-3.5 w-3.5" />
+                <span>Compact</span>
+              </button>
+            </div>
+          </div>
         </div>
 
         {loading ? (
@@ -285,6 +320,53 @@ export default function AlumniDirectoryPage() {
             <p className="mt-1 text-xs text-[var(--text-muted)]">
               Try broadening your search keywords or resetting filters.
             </p>
+          </div>
+        ) : viewMode === 'cards' ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 justify-items-center">
+            {members.map((m) => {
+              const avatar = m.avatar_ref ? getImageKitUrl(m.avatar_ref) || m.avatar_ref : undefined;
+              const handle = m.full_name.toLowerCase().replace(/[^a-z0-9]/g, '') || 'edcaitr';
+              const statusText = m.batch_year ? `Batch ${m.batch_year}` : 'Verified Alumni';
+
+              return (
+                <div key={m.user_id} className="w-full max-w-[320px] flex justify-center">
+                  <ProfileCard
+                    name={m.full_name}
+                    title={m.designation || m.industry || 'EDC Alumnus'}
+                    handle={handle}
+                    status={statusText}
+                    statusColor="#C01E30"
+                    contactText="Profile"
+                    avatarUrl={avatar}
+                    iconUrl={EDC_MONOGRAM_FOIL_DATA_URL}
+                    holo={0.8}
+                    glare={0.5}
+                    tiltStrength={12}
+                    parallax={8}
+                    radius={16}
+                    enableTilt={true}
+                    intro={false}
+                    showUserInfo={true}
+                    enableMobileTilt={false}
+                    theme="dark"
+                    onContactClick={() => {
+                      setModalMember({
+                        id: m.user_id,
+                        name: m.full_name,
+                        role: 'alumni',
+                        avatarUrl: m.avatar_ref,
+                        bio: m.bio,
+                        linkedinUrl: m.linkedin_url,
+                        designation: m.designation,
+                        company: m.industry || m.domain,
+                        tier: 'alumni',
+                      });
+                    }}
+                    className="w-full cursor-pointer transition-transform duration-300 hover:scale-[1.02]"
+                  />
+                </div>
+              );
+            })}
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">

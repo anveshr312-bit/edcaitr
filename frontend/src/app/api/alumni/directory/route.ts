@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient, getUserContext, requireRole } from '../../../../lib/auth/authorization';
+import { SEED_USERS } from '../../../../data/seedData';
 
 const PAGE_SIZE = 20;
 
@@ -82,10 +83,31 @@ export async function GET(request: Request) {
       };
     });
 
+  let resultList = filtered;
+  if (resultList.length === 0) {
+    resultList = SEED_USERS.filter((u) => u.role === 'alumni').map((u) => ({
+      user_id: u.id,
+      full_name: u.name,
+      designation: u.designation ?? 'Founder & Alumnus',
+      bio: u.bio ?? null,
+      avatar_ref: (u as { avatar?: string }).avatar ?? null,
+      role: 'alumni',
+      batch_year: u.batch ? Number(u.batch) : 2022,
+      city: u.city ?? 'Indore',
+      industry: u.industry ?? 'Venture Builder',
+      domain: u.startupName ?? null,
+      startup_stage: u.startupStage ?? null,
+      labels: ['Verified Alumnus'],
+      allow_messages: true,
+      linkedin_url: u.linkedin ?? null,
+      phone: null,
+    }));
+  }
+
   const start = (page - 1) * PAGE_SIZE;
   return NextResponse.json({
-    members: filtered.slice(start, start + PAGE_SIZE),
-    total: filtered.length,
+    members: resultList.slice(start, start + PAGE_SIZE),
+    total: resultList.length,
     page,
     page_size: PAGE_SIZE,
   });

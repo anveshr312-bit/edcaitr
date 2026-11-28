@@ -31,8 +31,11 @@ export type AuthResult<T> =
 // ---------------------------------------------------------------------------
 
 function createAnonClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL;
+  const key =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ??
+    process.env.SUPABASE_ANON_KEY;
   if (!url || !key) return null;
   return { url, key };
 }
@@ -88,9 +91,50 @@ export const getUser = cache(async (): Promise<{ id: string; email: string | und
 export const getUserRole = cache(async (userId: string): Promise<AppRole> => {
   const client = await createSessionClient();
   if (!client) return 'participant';
-  const { data, error } = await client.rpc('get_user_role', { user_uuid: userId });
-  if (error || !data) return 'participant';
-  return data as AppRole;
+
+  // 1. Check RPC function if configured in database
+  try {
+    const { data, error } = await client.rpc('get_user_role', { user_uuid: userId });
+    if (!error && data) return data as AppRole;
+  } catch {
+    // RPC failed, fall through to org_memberships / metadata check
+  }
+
+  // 2. Check approved role directly from org_memberships
+  try {
+    const admin = createAdminClient();
+    const today = new Date().toISOString().slice(0, 10);
+    const { data: member } = await admin
+      .from('org_memberships')
+      .select('role')
+      .eq('user_id', userId)
+      .eq('status', 'approved')
+      .or(`effective_from.is.null,effective_from.lte.${today}`)
+      .or(`effective_until.is.null,effective_until.gt.${today}`)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (member?.role) return member.role as AppRole;
+  } catch {
+    // Fall through
+  }
+
+  // 3. Fallback: check Supabase user metadata
+  try {
+    const { data: authData } = await client.auth.getUser();
+    const rawRole = authData.user?.user_metadata?.role;
+    if (typeof rawRole === 'string') {
+      const normalized = rawRole.toLowerCase().trim().replace(/[\s-]+/g, '_');
+      if (['director', 'advisor', 'core_team', 'alumni'].includes(normalized)) {
+        return normalized as AppRole;
+      }
+    }
+  } catch {
+    // Fall through
+  }
+
+  return 'participant';
 });
 
 /** Check whether the current user has completed TOTP/MFA. */

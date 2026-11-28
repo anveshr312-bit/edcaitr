@@ -19,6 +19,7 @@ const PUBLIC_NAV_ITEMS: GooeyNavItem[] = [
   { label: 'Events', href: '/events' },
   { label: 'EDC Anchors', href: '/team' },
   { label: 'About', href: '/about' },
+  { label: 'Alumni', href: '/alumni/directory' },
   { label: 'Contact', href: '/contact' },
 ];
 
@@ -27,6 +28,7 @@ const DIRECTOR_NAV_ITEMS: GooeyNavItem[] = [
   { label: 'Calendar', href: '/workspace/calendar' },
   { label: 'Applications', href: '/account/applications' },
   { label: 'Workspace', href: '/workspace' },
+  { label: 'EDC Anchors', href: '/team' },
   { label: 'Alumni', href: '/alumni/directory' },
 ];
 
@@ -35,6 +37,7 @@ const ADVISOR_NAV_ITEMS: GooeyNavItem[] = [
   { label: 'Calendar', href: '/workspace/calendar' },
   { label: 'Applications', href: '/account/applications' },
   { label: 'Workspace', href: '/workspace' },
+  { label: 'EDC Anchors', href: '/team' },
   { label: 'Alumni', href: '/alumni/directory' },
 ];
 
@@ -42,6 +45,7 @@ const CORE_TEAM_NAV_ITEMS: GooeyNavItem[] = [
   { label: 'Workspace', href: '/workspace' },
   { label: 'Calendar', href: '/workspace/calendar' },
   { label: 'Events Desk', href: '/workspace/events' },
+  { label: 'EDC Anchors', href: '/team' },
   { label: 'Alumni', href: '/alumni/directory' },
 ];
 
@@ -111,17 +115,21 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
   const isStaffUser = ['director', 'advisor', 'core_team', 'alumni'].includes(role);
 
-  // Pick contextual nav items based on user role
+  // Pick contextual nav items based on user role and workspace location
   const activeNavItems = useMemo(() => {
     if (!user) return PUBLIC_NAV_ITEMS;
 
-    if (role === 'director') return DIRECTOR_NAV_ITEMS;
-    if (role === 'advisor') return ADVISOR_NAV_ITEMS;
-    if (role === 'core_team') return CORE_TEAM_NAV_ITEMS;
-    if (role === 'alumni') return ALUMNI_NAV_ITEMS;
-    // Participants and guests browse the exact public website navigation
+    if (isWorkspaceRoute) {
+      if (role === 'director') return DIRECTOR_NAV_ITEMS;
+      if (role === 'advisor') return ADVISOR_NAV_ITEMS;
+      if (role === 'core_team') return CORE_TEAM_NAV_ITEMS;
+      if (role === 'alumni') return ALUMNI_NAV_ITEMS;
+      return PUBLIC_NAV_ITEMS;
+    }
+
+    // Public website pages: all users browse public navigation smoothly
     return PUBLIC_NAV_ITEMS;
-  }, [user, role]);
+  }, [user, role, isWorkspaceRoute]);
 
   const activeIndex = useMemo(() => {
     // 1. Exact match first
@@ -192,7 +200,11 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
             <GooeyNav
               items={activeNavItems}
               activeIndex={activeIndex}
-              onChange={(_, item) => item.href && router.push(item.href)}
+              onChange={(_, item) => {
+                if (item.href && item.href !== pathname) {
+                  router.push(item.href);
+                }
+              }}
               theme={theme}
               color="#C01E30"
               activeTextColor="#ffffff"
