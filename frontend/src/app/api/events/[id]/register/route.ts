@@ -19,6 +19,10 @@ export async function POST(
     organization?: string;
     payment_ref?: string;
     payment_proof_ref?: string;
+    full_name?: string;
+    phone?: string;
+    college?: string;
+    enrollment_no?: string;
   };
   try {
     body = await request.json();
@@ -27,6 +31,26 @@ export async function POST(
   }
 
   const admin = createAdminClient();
+
+  // Automatically save/update participant details into public.profiles
+  // so the user never has to re-fill them for future events
+  try {
+    const profileUpdates: Record<string, string> = {};
+    if (body.full_name?.trim()) profileUpdates.full_name = body.full_name.trim();
+    if (body.phone?.trim()) profileUpdates.phone = body.phone.trim();
+    if (body.college?.trim()) {
+      profileUpdates.college = body.college.trim();
+    } else if (body.organization?.trim() && body.participant_category === 'student') {
+      profileUpdates.college = body.organization.trim();
+    }
+    if (body.enrollment_no?.trim()) profileUpdates.enrollment_no = body.enrollment_no.trim();
+
+    if (Object.keys(profileUpdates).length > 0) {
+      await admin.from('profiles').update(profileUpdates).eq('id', ctx!.id);
+    }
+  } catch (err) {
+    console.warn('[register] non-fatal profile sync error:', err);
+  }
 
   // Build RPC arguments. Only include p_track_id if a track was selected,
   // ensuring backwards compatibility with databases that have the 6-parameter

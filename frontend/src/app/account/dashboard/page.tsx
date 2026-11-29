@@ -53,7 +53,7 @@ export default async function DashboardPage() {
   const [profileResult, role, mfaResult, membershipResult] = await Promise.all([
     supabase
       .from('profiles')
-      .select('full_name, avatar_ref, designation, college, bio, linkedin_url, is_public, domain')
+      .select('full_name, avatar_ref, designation, college, bio, linkedin_url, is_public, domain, phone, enrollment_no')
       .eq('id', user.id)
       .single(),
     getUserRole(user.id),
@@ -221,6 +221,43 @@ export default async function DashboardPage() {
 
       {/* First-Time Affiliation Setup Dialog */}
       <OnboardingDialog role={role} />
+
+      {/* Profile Incomplete Notice for 1-Click Event Registrations */}
+      {(!profile?.phone || !profile?.college) && (
+        <section
+          className="card"
+          style={{
+            borderColor: 'rgba(192, 30, 48, 0.3)',
+            background: 'rgba(192, 30, 48, 0.04)',
+            padding: '20px 24px',
+            margin: 0,
+            borderRadius: 'var(--radius-panel)',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 14 }}>
+            <div style={{ maxWidth: 640 }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                <span style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--color-3-accent-personality)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  Action Recommended · First-Time Setup
+                </span>
+              </div>
+              <strong style={{ display: 'block', fontSize: '1rem', color: 'var(--text-primary)' }}>
+                Complete your attendee credentials for 1-click summit passes
+              </strong>
+              <p style={{ margin: '4px 0 0', fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                Save your phone number, college/school, and enrollment ID once. All future event registrations will auto-fill instantly without re-typing!
+              </p>
+            </div>
+            <Link
+              href="/account/profile"
+              className="btn btn-primary"
+              style={{ fontSize: '0.85rem', whiteSpace: 'nowrap', padding: '10px 18px' }}
+            >
+              Complete Profile Now →
+            </Link>
+          </div>
+        </section>
+      )}
 
       {/* Main Command Hub Grid */}
       <section>

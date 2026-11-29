@@ -18,6 +18,8 @@ export default function Account() {
   const [supabase] = useState(() => createClient());
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
   const [isEdcAffiliated, setIsEdcAffiliated] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
@@ -156,7 +158,13 @@ export default function Account() {
         const { error } = await supabase.auth.signUp({
           email,
           password,
-          options: { emailRedirectTo: callbackUrl },
+          options: {
+            emailRedirectTo: callbackUrl,
+            data: {
+              full_name: fullName.trim() || undefined,
+              phone: phone.trim() || undefined,
+            },
+          },
         });
         if (error) throw error;
         setMessage('Confirmation email sent! Please check your inbox to verify your account.');
@@ -526,6 +534,43 @@ export default function Account() {
 
         {/* Email / Password Form */}
         <form onSubmit={submit} style={{ display: 'grid', gap: 14 }}>
+          {mode === 'signup' && (
+            <>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>
+                  Full name <span style={{ color: '#C01E30' }}>*</span>
+                </label>
+                <SmoothInput
+                  type="text"
+                  autoComplete="name"
+                  placeholder="e.g. Rohan Sharma"
+                  required
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  wrapperClassName="bg-[var(--surface-subtle)] border-[var(--border-hairline)]"
+                />
+              </div>
+
+              <div>
+                <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>
+                  Phone number <span style={{ color: '#C01E30' }}>*</span>
+                </label>
+                <SmoothInput
+                  type="tel"
+                  autoComplete="tel"
+                  placeholder="+91 98765 43210"
+                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  wrapperClassName="bg-[var(--surface-subtle)] border-[var(--border-hairline)]"
+                />
+                <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 4, display: 'block' }}>
+                  Used for summit WhatsApp updates and digital admission passes.
+                </span>
+              </div>
+            </>
+          )}
+
           <div>
             <label style={{ display: 'block', fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>
               Email address
