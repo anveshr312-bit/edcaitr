@@ -76,10 +76,10 @@ export async function GET() {
       }
     }
 
-    if (role === 'core_team' || role === 'director') {
+    if (role === 'core_team' || role === 'director' || role === 'advisor') {
       // Check tasks assigned to user
       const { data: assignedTasks } = await supabase
-        .from('event_tasks')
+        .from('tasks')
         .select('id, title, status, event_id, events!event_id(title)')
         .eq('assignee_id', user.id)
         .neq('status', 'done')
@@ -93,35 +93,53 @@ export async function GET() {
             title: 'Assigned Event Task',
             description: `Task "${t.title}" for ${ev?.title ?? 'Event'} requires your action.`,
             category: 'task',
-            href: `/workspace/events/${t.event_id}/tasks`,
+            href: `/workspace/events/${t.event_id}/tasks#task-${t.id}`,
             timestamp: new Date().toISOString(),
             unread: t.status === 'todo',
           });
         });
       }
-    }
 
-    if (role === 'alumni' || role === 'director') {
-      // Check for messages
-      const { data: recentMsgs } = await supabase
-        .from('alumni_messages')
-        .select('id, created_at, body, sender_id, profiles!sender_id(full_name)')
-        .eq('recipient_id', user.id)
+      // Check recent task discussion comments and mentions
+      const { data: recentComments } = await supabase
+        .from('task_comments')
+        .select(`
+          id, body, created_at, task_id,
+          author:profiles!author_id(full_name),
+          task:tasks!task_id(title, event_id, assignee_id)
+        `)
+        .neq('author_id', user.id)
         .order('created_at', { ascending: false })
-        .limit(3);
+        .limit(6);
 
-      if (recentMsgs && recentMsgs.length > 0) {
-        recentMsgs.forEach((m) => {
-          const snd = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
-          notifications.push({
-            id: `msg-${m.id}`,
-            title: 'New Alumni Network Message',
-            description: `${snd?.full_name ?? 'A member'} sent you a message: "${m.body.slice(0, 40)}…"`,
-            category: 'message',
-            href: '/alumni/messages',
-            timestamp: m.created_at,
-            unread: true,
-          });
+      if (recentComments && recentComments.length > 0) {
+        const { data: myProfile } = await supabase
+          .from('profiles')
+          .select('full_name')
+          .eq('id', user.id)
+          .single();
+
+        const myFirstName = myProfile?.full_name?.split(' ')[0]?.toLowerCase() ?? '';
+
+        recentComments.forEach((c) => {
+          const author = Array.isArray(c.author) ? c.author[0] : c.author;
+          const task = Array.isArray(c.task) ? c.task[0] : c.task;
+          const authorName = author?.full_name ?? 'A teammate';
+          const taskTitle = task?.title ?? 'Task';
+          const isMentioned = myFirstName && c.body.toLowerCase().includes(`@${myFirstName}`);
+          const isMyTask = task?.assignee_id === user.id;
+
+          if (isMentioned || isMyTask) {
+            notifications.push({
+              id: `comment-${c.id}`,
+              title: isMentioned ? `Mentioned in ${taskTitle}` : `New comment on ${taskTitle}`,
+              description: `${authorName}: "${c.body.slice(0, 48)}…"`,
+              category: 'task',
+              href: `/workspace/events/${task?.event_id ?? ''}/tasks#task-${c.task_id}`,
+              timestamp: c.created_at,
+              unread: true,
+            });
+          }
         });
       }
     }

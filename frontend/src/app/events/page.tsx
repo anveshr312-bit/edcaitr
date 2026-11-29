@@ -7,6 +7,7 @@ import { BreadcrumbStructuredData } from '../../components/StructuredData';
 import { eventAvailability } from '../../lib/events/lifecycle';
 import { createClient } from '../../lib/supabase/server';
 import { Calendar, MapPin, Ticket, ArrowRight, Sparkles, Radio, Award, CheckCircle2, ExternalLink } from 'lucide-react';
+import SummitMediaGallery from '../../components/events/SummitMediaGallery';
 
 export const dynamic = 'force-dynamic';
 
@@ -576,14 +577,17 @@ export default async function EventsPage() {
         </section>
       )}
 
-      {/* ── PRIORITY 3: CONCLUDED CONCLAVES & ARCHIVES ── */}
+      {/* ── PRIORITY 3: DYNAMIC SUMMIT MEDIA GALLERY & RECAP ARCHIVE ── */}
+      <SummitMediaGallery />
+
+      {/* ── HISTORICAL CONCLAVE EDITIONS ── */}
       <section className="space-y-6 pt-6 border-t border-border/40">
         <div className="space-y-1">
           <h2 className="text-base sm:text-lg font-bold text-foreground tracking-tight">
-            Previous conclaves &amp; flagship editions
+            Institutional Milestones &amp; Flagship Legacy
           </h2>
           <p className="text-xs text-muted-foreground">
-            A historical archive of student entrepreneurship milestones at Acropolis Indore.
+            A historical timeline of student entrepreneurship milestones at Acropolis Indore.
           </p>
         </div>
 

@@ -14,9 +14,11 @@ interface RegRow {
 }
 
 export default function RegistrationsAdminClient({
+  eventId,
   registrations: initial,
   canVerifyPayments,
 }: {
+  eventId?: string;
   registrations: RegRow[];
   canVerifyPayments: boolean;
 }) {
@@ -70,13 +72,39 @@ export default function RegistrationsAdminClient({
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <input
-        type="search"
-        placeholder="Search participant, organization, or payment reference"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        style={{ maxWidth: 420 }}
-      />
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+        <input
+          type="search"
+          placeholder="Search participant, organization, or payment reference"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          style={{ maxWidth: 420, flex: '1 1 280px' }}
+        />
+
+        {eventId && (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <a
+              href={`/api/events/${eventId}/exports/badges`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn"
+              style={{ fontSize: 12, fontWeight: 600, padding: '8px 14px' }}
+              title="Print standard A4 badge sheets with attendee name and individual gate QR tokens"
+            >
+              📄 Printable QR Badges (PDF)
+            </a>
+            <a
+              href={`/api/events/${eventId}/exports/registrations?format=xlsx`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn"
+              style={{ fontSize: 12, fontWeight: 600, padding: '8px 14px' }}
+            >
+              📊 Export Excel (XLSX)
+            </a>
+          </div>
+        )}
+      </div>
 
       {message && (
         <p role="status" aria-live="polite" style={{ color: 'var(--accent-ink)', margin: 0 }}>

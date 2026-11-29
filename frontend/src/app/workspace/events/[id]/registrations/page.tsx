@@ -81,9 +81,23 @@ export default async function EventRegistrationsAdminPage({
               Attendee ticket passes, payment verification, and manual check-in status.
             </p>
           </div>
-          <Link href={`/workspace/events/${id}/checkin`} className="btn btn-primary" style={{ fontSize: 13, fontWeight: 600 }}>
-            QR Check-in →
-          </Link>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            {canManage && (
+              <a
+                href={`/api/events/${id}/exports/badges`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn"
+                style={{ fontSize: 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                title="Download printable A4 sheets of attendee badges with individual QR codes"
+              >
+                <span>Print QR Badges (PDF)</span>
+              </a>
+            )}
+            <Link href={`/workspace/events/${id}/checkin`} className="btn btn-primary" style={{ fontSize: 13, fontWeight: 600 }}>
+              QR Check-in →
+            </Link>
+          </div>
         </div>
       </div>
 
@@ -111,6 +125,7 @@ export default async function EventRegistrationsAdminPage({
 
       <div style={{ marginTop: 32 }}>
         <RegistrationsAdminClient
+          eventId={id}
           registrations={normalized}
           canVerifyPayments={Boolean(canManage)}
         />

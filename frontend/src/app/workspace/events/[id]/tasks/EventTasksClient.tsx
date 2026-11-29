@@ -25,6 +25,15 @@ interface Assignee {
   full_name: string;
 }
 
+interface CommentItem {
+  id: string;
+  task_id: string;
+  author_id: string;
+  author_name: string;
+  body: string;
+  created_at: string;
+}
+
 export default function EventTasksClient({
   eventId,
   teams,
@@ -50,6 +59,97 @@ export default function EventTasksClient({
   const [message, setMessage] = useState('');
   const [submissionDrafts, setSubmissionDrafts] = useState<Record<string, string>>({});
   const [blockerDrafts, setBlockerDrafts] = useState<Record<string, string>>({});
+  const [openComments, setOpenComments] = useState<Record<string, boolean>>({});
+  const [commentsByTask, setCommentsByTask] = useState<Record<string, CommentItem[]>>({});
+  const [loadingComments, setLoadingComments] = useState<Record<string, boolean>>({});
+  const [newCommentDrafts, setNewCommentDrafts] = useState<Record<string, string>>({});
+  const [postingComment, setPostingComment] = useState<Record<string, boolean>>({});
+
+  async function toggleComments(taskId: string) {
+    const nextState = !openComments[taskId];
+    setOpenComments((prev) => ({ ...prev, [taskId]: nextState }));
+
+    if (nextState && !commentsByTask[taskId]) {
+      setLoadingComments((prev) => ({ ...prev, [taskId]: true }));
+      try {
+        const res = await fetch(`/api/tasks/${taskId}/comments`);
+        const data = await res.json();
+        if (res.ok && data.comments) {
+          setCommentsByTask((prev) => ({ ...prev, [taskId]: data.comments }));
+        }
+      } catch {
+        // Fallback
+      } finally {
+        setLoadingComments((prev) => ({ ...prev, [taskId]: false }));
+      }
+    }
+  }
+
+  async function handleAddComment(taskId: string, e?: FormEvent) {
+    if (e) e.preventDefault();
+    const text = (newCommentDrafts[taskId] ?? '').trim();
+    if (!text) return;
+
+    setPostingComment((prev) => ({ ...prev, [taskId]: true }));
+    try {
+      const res = await fetch(`/api/tasks/${taskId}/comments`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ body: text }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? 'Failed to post comment');
+
+      const newComment: CommentItem = {
+        id: data.comment.id,
+        task_id: taskId,
+        author_id: data.comment.author_id,
+        author_name: 'You',
+        body: text,
+        created_at: new Date().toISOString(),
+      };
+
+      setCommentsByTask((prev) => ({
+        ...prev,
+        [taskId]: [...(prev[taskId] ?? []), newComment],
+      }));
+      setNewCommentDrafts((prev) => ({ ...prev, [taskId]: '' }));
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Comment failed.');
+    } finally {
+      setPostingComment((prev) => ({ ...prev, [taskId]: false }));
+    }
+  }
+
+  function insertMention(taskId: string, name: string) {
+    const first = name.split(' ')[0];
+    const current = newCommentDrafts[taskId] ?? '';
+    const updated = current ? `${current} @${first} ` : `@${first} `;
+    setNewCommentDrafts((prev) => ({ ...prev, [taskId]: updated }));
+  }
+
+  function renderFormattedComment(text: string) {
+    const parts = text.split(/(@\w+)/g);
+    return parts.map((part, i) => {
+      if (part.startsWith('@')) {
+        return (
+          <span
+            key={i}
+            style={{
+              fontWeight: 700,
+              color: 'var(--color-3-accent-personality)',
+              background: 'rgba(192, 30, 48, 0.12)',
+              padding: '1px 5px',
+              borderRadius: 4,
+            }}
+          >
+            {part}
+          </span>
+        );
+      }
+      return part;
+    });
+  }
 
   async function createTask(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -301,7 +401,142 @@ export default function EventTasksClient({
                     >
                       Report blocker
                     </button>
+                    <button
+                      type="button"
+                      className="btn-secondary"
+                      style={{
+                        fontSize: '0.82rem',
+                        padding: '6px 12px',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        border: '1px solid var(--border)',
+                        background: openComments[task.id] ? 'var(--surface)' : 'transparent',
+                      }}
+                      onClick={() => toggleComments(task.id)}
+                    >
+                      💬 Comments {commentsByTask[task.id]?.length ? `(${commentsByTask[task.id].length})` : ''}
+                    </button>
                   </div>
+
+                  {/* Task Discussion & @Mentions Section */}
+                  {openComments[task.id] && (
+                    <div
+                      style={{
+                        marginTop: 14,
+                        padding: '14px 16px',
+                        background: 'var(--surface)',
+                        borderRadius: 8,
+                        border: '1px solid var(--border)',
+                        display: 'grid',
+                        gap: 12,
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                          Task Discussion &amp; @Mentions
+                        </span>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
+                          Tip: Tag teammates with @name
+                        </span>
+                      </div>
+
+                      {/* Mentions quick picker */}
+                      {assignees.length > 0 && (
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                          <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Mention:</span>
+                          {assignees.map((a) => (
+                            <button
+                              key={a.id}
+                              type="button"
+                              style={{
+                                fontSize: '0.72rem',
+                                padding: '2px 8px',
+                                borderRadius: 12,
+                                border: '1px solid var(--border)',
+                                background: 'transparent',
+                                cursor: 'pointer',
+                                color: 'var(--text-primary)',
+                              }}
+                              onClick={() => insertMention(task.id, a.full_name)}
+                            >
+                              @{a.full_name.split(' ')[0]}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Existing comments */}
+                      {loadingComments[task.id] ? (
+                        <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
+                          Loading thread...
+                        </p>
+                      ) : commentsByTask[task.id]?.length ? (
+                        <div style={{ display: 'grid', gap: 8, maxHeight: 220, overflowY: 'auto' }}>
+                          {commentsByTask[task.id].map((c) => (
+                            <div
+                              key={c.id}
+                              style={{
+                                padding: '8px 12px',
+                                background: 'rgba(255, 255, 255, 0.03)',
+                                borderRadius: 6,
+                                borderLeft: '3px solid var(--color-3-accent-personality)',
+                                fontSize: '0.85rem',
+                              }}
+                            >
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  marginBottom: 4,
+                                  fontSize: '0.75rem',
+                                  color: 'var(--text-secondary)',
+                                }}
+                              >
+                                <strong style={{ color: 'var(--text-primary)' }}>{c.author_name}</strong>
+                                <span>{new Date(c.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                              </div>
+                              <div style={{ margin: 0, whiteSpace: 'pre-wrap', lineHeight: 1.4 }}>
+                                {renderFormattedComment(c.body)}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                          No comments yet. Mention a teammate to send them a task notification.
+                        </p>
+                      )}
+
+                      {/* Post comment input */}
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <input
+                          type="text"
+                          placeholder="Write a comment or feedback... (@name)"
+                          value={newCommentDrafts[task.id] ?? ''}
+                          onChange={(e) =>
+                            setNewCommentDrafts((prev) => ({ ...prev, [task.id]: e.target.value }))
+                          }
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' && !e.shiftKey) {
+                              e.preventDefault();
+                              void handleAddComment(task.id);
+                            }
+                          }}
+                          style={{ flex: 1, fontSize: '0.85rem' }}
+                        />
+                        <button
+                          type="button"
+                          className="btn-primary"
+                          disabled={postingComment[task.id] || !(newCommentDrafts[task.id]?.trim())}
+                          onClick={() => void handleAddComment(task.id)}
+                          style={{ fontSize: '0.82rem', padding: '6px 14px' }}
+                        >
+                          {postingComment[task.id] ? 'Posting...' : 'Post'}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </article>
               );
             })}
