@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useState, useMemo, type FormEvent } from 'react';
 
 interface TeamDef {
   code: string;
@@ -17,6 +17,14 @@ interface TeamMember {
   designation: string | null;
 }
 
+interface SpocMember {
+  id: string;
+  user_id: string;
+  is_primary: boolean;
+  full_name: string;
+  designation: string | null;
+}
+
 interface Candidate {
   id: string;
   full_name: string;
@@ -28,16 +36,19 @@ export default function EventTeamsClient({
   eventId,
   teams,
   initialMembers,
+  initialSpocs = [],
   candidates,
   canManage,
 }: {
   eventId: string;
   teams: TeamDef[];
   initialMembers: TeamMember[];
+  initialSpocs?: SpocMember[];
   candidates: Candidate[];
   canManage: boolean;
 }) {
   const [members, setMembers] = useState<TeamMember[]>(initialMembers);
+  const [spocs, setSpocs] = useState<SpocMember[]>(initialSpocs);
   const [selectedTeam, setSelectedTeam] = useState(teams[0]?.code ?? 'RD');
   const [search, setSearch] = useState('');
   const [selectedUserId, setSelectedUserId] = useState('');
@@ -45,12 +56,43 @@ export default function EventTeamsClient({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
-  const filteredCandidates = candidates.filter(
-    (c) =>
-      search.trim() === '' ||
-      c.full_name.toLowerCase().includes(search.toLowerCase()) ||
-      (c.designation ?? '').toLowerCase().includes(search.toLowerCase())
-  );
+  // Inline quick-add state for the Task Allocation Matrix
+  const [inlineOpCode, setInlineOpCode] = useState<string | null>(null);
+  const [inlineUserId, setInlineUserId] = useState('');
+  const [inlineIsCoord, setInlineIsCoord] = useState(false);
+
+  const filteredCandidates = useMemo(() => {
+    return candidates.filter(
+      (c) =>
+        search.trim() === '' ||
+        c.full_name.toLowerCase().includes(search.toLowerCase()) ||
+        (c.designation ?? '').toLowerCase().includes(search.toLowerCase())
+    );
+  }, [candidates, search]);
+
+  // Standard template operations list
+  const standardOperations = [
+    { code: 'STAGE', label: 'Stage', desc: 'Running order, stage setup, and session handovers' },
+    { code: 'AV', label: 'AV', desc: 'Audio, visuals, mic management, screen graphics' },
+    { code: 'CLIX', label: 'Clix', desc: 'Photography, shot lists, shortlisted photos' },
+    { code: 'ANCHORING', label: 'Anchoring', desc: 'Session anchors, transition scripts, cues' },
+    { code: 'RD', label: 'Registration', desc: 'Desk check-in, attendance sync, visitor help' },
+    { code: 'DOCS', label: 'Report', desc: 'Session notes, statistics, final documentation' },
+    { code: 'LOGISTICS', label: 'Logistics', desc: 'Equipment, supplies, stage setup & return' },
+    { code: 'SPOC', label: 'SPOC', desc: 'Single point of contact / overall event coordinators' },
+  ];
+
+  // Combine standard operations with any other configured operational teams
+  const allOperations = useMemo(() => {
+    const list = [...standardOperations];
+    const stdCodes = new Set(standardOperations.map((s) => s.code));
+    teams.forEach((t) => {
+      if (!stdCodes.has(t.code)) {
+        list.push({ code: t.code, label: t.name, desc: t.description });
+      }
+    });
+    return list;
+  }, [teams]);
 
   async function assignMember(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -84,7 +126,73 @@ export default function EventTeamsClient({
       ]);
       setSelectedUserId('');
       setIsCoordinator(false);
-      setMessage('Member assigned to operational team.');
+      setMessage('Member assigned to operational squad.');
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Assignment failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function quickAssignToOp(opCode: string, userId: string, isCoord: boolean) {
+    if (!userId) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      if (opCode === 'SPOC') {
+        const res = await fetch(`/api/events/${eventId}/spocs`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_id: userId,
+            is_primary: false,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error ?? 'Failed to assign SPOC.');
+
+        const candidate = candidates.find((c) => c.id === userId);
+        setSpocs((prev) => [
+          ...prev,
+          {
+            id: `spoc-${Date.now()}`,
+            user_id: userId,
+            is_primary: false,
+            full_name: candidate?.full_name ?? 'SPOC',
+            designation: candidate?.designation ?? null,
+          },
+        ]);
+        setMessage('Assigned as Event SPOC.');
+      } else {
+        const res = await fetch(`/api/events/${eventId}/team`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            user_id: userId,
+            team_code: opCode,
+            is_coordinator: isCoord,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error ?? 'Failed to assign member.');
+
+        const candidate = candidates.find((c) => c.id === userId);
+        setMembers((prev) => [
+          ...prev,
+          {
+            id: data.member.id,
+            user_id: userId,
+            team_code: opCode,
+            is_coordinator: isCoord,
+            full_name: candidate?.full_name ?? 'Member',
+            designation: candidate?.designation ?? null,
+          },
+        ]);
+        setMessage(`Assigned to ${opCode}.`);
+      }
+      setInlineOpCode(null);
+      setInlineUserId('');
+      setInlineIsCoord(false);
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'Assignment failed.');
     } finally {
@@ -104,6 +212,27 @@ export default function EventTeamsClient({
         throw new Error(d.error ?? 'Could not remove member.');
       }
       setMembers((prev) => prev.filter((m) => m.id !== memberId));
+      setMessage('Member removed.');
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Remove failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function removeSpoc(userId: string) {
+    setBusy(true);
+    setMessage('');
+    try {
+      const res = await fetch(`/api/events/${eventId}/spocs?user_id=${encodeURIComponent(userId)}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) {
+        const d = await res.json();
+        throw new Error(d.error ?? 'Could not unassign SPOC.');
+      }
+      setSpocs((prev) => prev.filter((s) => s.user_id !== userId));
+      setMessage('SPOC unassigned.');
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'Remove failed.');
     } finally {
@@ -112,13 +241,461 @@ export default function EventTeamsClient({
   }
 
   return (
-    <div style={{ display: 'grid', gap: 28 }}>
+    <div style={{ display: 'grid', gap: 32 }}>
+      {/* 1. Official Task Allocation Matrix Section */}
+      <section
+        style={{
+          background: 'var(--surface)',
+          border: '1px solid var(--border-hairline)',
+          borderRadius: 'var(--radius-panel)',
+          overflow: 'hidden',
+          boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
+        }}
+      >
+        {/* Header bar matching official EDC Crimson branding */}
+        <div
+          style={{
+            background: 'linear-gradient(135deg, #BD1931 0%, #8b1223 100%)',
+            padding: '18px 24px',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 16,
+            flexWrap: 'wrap',
+            color: '#fff',
+          }}
+        >
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+              <span
+                style={{
+                  background: 'rgba(255,255,255,0.2)',
+                  color: '#fff',
+                  fontSize: 10,
+                  fontWeight: 700,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.06em',
+                  padding: '2px 8px',
+                  borderRadius: 4,
+                }}
+              >
+                Official Matrix Template
+              </span>
+              <span style={{ fontSize: 12, opacity: 0.9 }}>
+                {members.length + spocs.length} Total Assignments
+              </span>
+            </div>
+            <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: '#fff' }}>
+              Task Allocation Matrix
+            </h2>
+            <p style={{ margin: '4px 0 0', fontSize: 13, opacity: 0.85 }}>
+              Live task allocation sheet. Edit operations and assigned members anytime. Ready for instant Excel and PDF export.
+            </p>
+          </div>
+
+          {canManage && (
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+              <a
+                href={`/api/events/${eventId}/exports/task-allocation?format=xlsx`}
+                download
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '8px 14px',
+                  borderRadius: 6,
+                  background: '#ffffff',
+                  color: '#BD1931',
+                  fontWeight: 600,
+                  fontSize: 13,
+                  textDecoration: 'none',
+                  boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                  transition: 'opacity 0.15s',
+                }}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="16" y1="13" x2="8" y2="13" />
+                  <line x1="16" y1="17" x2="8" y2="17" />
+                  <polyline points="10 9 9 9 8 9" />
+                </svg>
+                Export Excel (.xlsx)
+              </a>
+              <a
+                href={`/api/events/${eventId}/exports/task-allocation?format=pdf`}
+                download
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '8px 14px',
+                  borderRadius: 6,
+                  background: 'rgba(255, 255, 255, 0.15)',
+                  border: '1px solid rgba(255, 255, 255, 0.35)',
+                  color: '#ffffff',
+                  fontWeight: 600,
+                  fontSize: 13,
+                  textDecoration: 'none',
+                  transition: 'opacity 0.15s',
+                }}
+              >
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <path d="M9 15h6" />
+                  <path d="M9 11h6" />
+                </svg>
+                Export PDF (.pdf)
+              </a>
+            </div>
+          )}
+        </div>
+
+        {/* Status Message */}
+        {message && (
+          <div
+            style={{
+              padding: '10px 20px',
+              background: 'var(--accent-tint)',
+              borderBottom: '1px solid var(--border-hairline)',
+              fontSize: 13,
+              fontWeight: 500,
+              color: 'var(--accent-ink)',
+            }}
+          >
+            {message}
+          </div>
+        )}
+
+        {/* Matrix Table */}
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
+            <thead>
+              <tr style={{ background: '#BD1931', color: '#ffffff' }}>
+                <th
+                  style={{
+                    padding: '12px 20px',
+                    width: '28%',
+                    minWidth: 160,
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em',
+                    borderRight: '1px solid rgba(255,255,255,0.2)',
+                  }}
+                >
+                  Operations
+                </th>
+                <th
+                  style={{
+                    padding: '12px 20px',
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.04em',
+                  }}
+                >
+                  Assigned Members
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {allOperations.map((op, idx) => {
+                const isEven = idx % 2 === 0;
+                const rowBg = isEven ? 'var(--surface-subtle)' : 'var(--surface)';
+
+                // Members for this operation
+                let assignedChips: { id: string; name: string; isCoord?: boolean; isSpoc?: boolean; userId: string }[] = [];
+                if (op.code === 'SPOC') {
+                  const spocChips = spocs.map((s) => ({
+                    id: s.id,
+                    name: s.full_name,
+                    isCoord: true,
+                    isSpoc: true,
+                    userId: s.user_id,
+                  }));
+                  // Also include coordinators from other teams if any
+                  const coordChips = members
+                    .filter((m) => m.is_coordinator && !spocs.some((s) => s.user_id === m.user_id))
+                    .map((m) => ({
+                      id: m.id,
+                      name: m.full_name,
+                      isCoord: true,
+                      isSpoc: false,
+                      userId: m.user_id,
+                    }));
+                  assignedChips = [...spocChips, ...coordChips];
+                } else {
+                  assignedChips = members
+                    .filter((m) => m.team_code === op.code)
+                    .map((m) => ({
+                      id: m.id,
+                      name: m.full_name,
+                      isCoord: m.is_coordinator,
+                      isSpoc: false,
+                      userId: m.user_id,
+                    }));
+                }
+
+                const isAddingHere = inlineOpCode === op.code;
+
+                return (
+                  <tr
+                    key={op.code}
+                    style={{
+                      background: rowBg,
+                      borderBottom: '1px solid var(--border-hairline)',
+                      transition: 'background 0.15s',
+                    }}
+                  >
+                    {/* Col A: Operations */}
+                    <td
+                      style={{
+                        padding: '14px 20px',
+                        verticalAlign: 'top',
+                        borderRight: '1px solid var(--border-hairline)',
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span style={{ fontWeight: 700, fontSize: 14, color: 'var(--text-primary)' }}>
+                          {op.label}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: 10,
+                            padding: '1px 6px',
+                            borderRadius: 4,
+                            background: op.code === 'SPOC' ? 'rgba(192,30,48,0.1)' : 'var(--surface)',
+                            border: '1px solid var(--border-hairline)',
+                            color: op.code === 'SPOC' ? 'var(--color-3-accent-personality)' : 'var(--text-muted)',
+                            fontWeight: 600,
+                          }}
+                        >
+                          {op.code}
+                        </span>
+                      </div>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+                        {op.desc}
+                      </div>
+                    </td>
+
+                    {/* Col B: Assigned Members */}
+                    <td style={{ padding: '12px 20px', verticalAlign: 'middle' }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                        {assignedChips.length === 0 ? (
+                          <span style={{ fontSize: 13, color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                            No members assigned yet
+                          </span>
+                        ) : (
+                          assignedChips.map((chip) => (
+                            <span
+                              key={chip.id}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 6,
+                                padding: '4px 10px',
+                                borderRadius: 'var(--radius-control)',
+                                background: chip.isCoord ? 'rgba(192,30,48,0.08)' : 'var(--surface)',
+                                border: chip.isCoord ? '1px solid rgba(192,30,48,0.25)' : '1px solid var(--border-hairline)',
+                                color: chip.isCoord ? 'var(--color-3-accent-personality)' : 'var(--text-primary)',
+                                fontSize: 12.5,
+                                fontWeight: 500,
+                                boxShadow: '0 1px 2px rgba(0,0,0,0.03)',
+                              }}
+                            >
+                              <span>{chip.name}</span>
+                              {chip.isCoord && (
+                                <span
+                                  style={{
+                                    fontSize: 9.5,
+                                    fontWeight: 700,
+                                    textTransform: 'uppercase',
+                                    color: 'var(--color-3-accent-personality)',
+                                    background: 'rgba(192,30,48,0.12)',
+                                    padding: '1px 4px',
+                                    borderRadius: 3,
+                                  }}
+                                >
+                                  {chip.isSpoc ? 'SPOC' : 'Lead'}
+                                </span>
+                              )}
+                              {canManage && (
+                                <button
+                                  type="button"
+                                  disabled={busy}
+                                  onClick={() => {
+                                    if (chip.isSpoc) {
+                                      void removeSpoc(chip.userId);
+                                    } else {
+                                      void removeMember(chip.id);
+                                    }
+                                  }}
+                                  title="Unassign member"
+                                  style={{
+                                    background: 'none',
+                                    border: 'none',
+                                    cursor: 'pointer',
+                                    padding: '0 2px',
+                                    color: 'var(--text-muted)',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    fontSize: 14,
+                                    lineHeight: 1,
+                                    marginLeft: 2,
+                                  }}
+                                  onMouseEnter={(e) => (e.currentTarget.style.color = '#BD1931')}
+                                  onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
+                                >
+                                  ×
+                                </button>
+                              )}
+                            </span>
+                          ))
+                        )}
+
+                        {/* Inline Add Button */}
+                        {canManage && !isAddingHere && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setInlineOpCode(op.code);
+                              setInlineUserId('');
+                              setInlineIsCoord(false);
+                            }}
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 4,
+                              padding: '3px 9px',
+                              borderRadius: 'var(--radius-control)',
+                              background: 'transparent',
+                              border: '1px dashed var(--border-hairline)',
+                              color: 'var(--text-secondary)',
+                              fontSize: 12,
+                              fontWeight: 500,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            <span>+</span>
+                            <span>Add</span>
+                          </button>
+                        )}
+                      </div>
+
+                      {/* Inline Quick-Add Form for this Operation */}
+                      {canManage && isAddingHere && (
+                        <div
+                          style={{
+                            marginTop: 10,
+                            padding: '10px 14px',
+                            background: 'var(--surface)',
+                            border: '1px solid rgba(189,25,49,0.3)',
+                            borderRadius: 'var(--radius-control)',
+                            display: 'flex',
+                            gap: 10,
+                            flexWrap: 'wrap',
+                            alignItems: 'center',
+                          }}
+                        >
+                          <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>
+                            Assign to {op.label}:
+                          </span>
+                          <select
+                            value={inlineUserId}
+                            onChange={(e) => setInlineUserId(e.target.value)}
+                            style={{
+                              padding: '5px 10px',
+                              fontSize: 12.5,
+                              borderRadius: 4,
+                              border: '1px solid var(--border-hairline)',
+                              background: 'var(--surface-subtle)',
+                              minWidth: 200,
+                            }}
+                          >
+                            <option value="">Select core member...</option>
+                            {filteredCandidates.map((c) => (
+                              <option key={c.id} value={c.id}>
+                                {c.full_name} ({c.designation || c.role.replace('_', ' ')})
+                              </option>
+                            ))}
+                          </select>
+
+                          {op.code !== 'SPOC' && (
+                            <label
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 6,
+                                fontSize: 12,
+                                color: 'var(--text-secondary)',
+                                margin: 0,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={inlineIsCoord}
+                                onChange={(e) => setInlineIsCoord(e.target.checked)}
+                                style={{ margin: 0 }}
+                              />
+                              Team Coordinator
+                            </label>
+                          )}
+
+                          <button
+                            type="button"
+                            disabled={busy || !inlineUserId}
+                            onClick={() => void quickAssignToOp(op.code, inlineUserId, inlineIsCoord)}
+                            style={{
+                              padding: '5px 12px',
+                              fontSize: 12,
+                              fontWeight: 600,
+                              borderRadius: 4,
+                              background: '#BD1931',
+                              color: '#fff',
+                              border: 'none',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {busy ? 'Saving…' : 'Confirm'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setInlineOpCode(null);
+                              setInlineUserId('');
+                            }}
+                            style={{
+                              padding: '5px 10px',
+                              fontSize: 12,
+                              background: 'none',
+                              border: 'none',
+                              color: 'var(--text-muted)',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* 2. Detailed Squad Assignment Form */}
       {canManage && (
         <section className="card" style={{ maxWidth: 560 }}>
-          <h2>Assign Member to Operational Team</h2>
+          <h2 style={{ fontSize: '1.15rem', margin: '0 0 12px' }}>Quick Squad Assignment</h2>
           <form onSubmit={assignMember} style={{ maxWidth: '100%' }}>
             <label>
-              Operational Team
+              Operational Team / Squad
               <select value={selectedTeam} onChange={(e) => setSelectedTeam(e.target.value)}>
                 {teams.map((t) => (
                   <option key={t.code} value={t.code}>
@@ -128,7 +705,7 @@ export default function EventTeamsClient({
               </select>
             </label>
             <label>
-              Search Approved Core Team / Advisors
+              Search Approved Core Team / Operators
               <input
                 type="search"
                 placeholder="Filter by name or designation"
@@ -161,58 +738,59 @@ export default function EventTeamsClient({
               {busy ? 'Assigning…' : 'Assign to Team'}
             </button>
           </form>
-          {message && (
-            <p role="status" aria-live="polite" style={{ marginBottom: 0, color: 'var(--accent-ink)' }}>
-              {message}
-            </p>
-          )}
         </section>
       )}
 
-      <section className="grid">
-        {teams.map((team) => {
-          const teamMembers = members.filter((m) => m.team_code === team.code);
-          return (
-            <article key={team.code} className="card">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                <h3 style={{ margin: 0 }}>{team.name}</h3>
-                <span className="mono-meta">{teamMembers.length}</span>
-              </div>
-              <p className="card-meta" style={{ margin: 0, fontSize: '0.85rem' }}>
-                {team.description}
-              </p>
-              {teamMembers.length === 0 ? (
-                <p className="mono-meta" style={{ margin: 0 }}>
-                  No members assigned
+      {/* 3. Detailed Squad Cards Grid */}
+      <div>
+        <h3 style={{ fontSize: '1.1rem', margin: '0 0 16px', color: 'var(--text-primary)' }}>
+          Operational Squads ({teams.length})
+        </h3>
+        <section className="grid">
+          {teams.map((team) => {
+            const teamMembers = members.filter((m) => m.team_code === team.code);
+            return (
+              <article key={team.code} className="card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                  <h3 style={{ margin: 0 }}>{team.name}</h3>
+                  <span className="mono-meta">{teamMembers.length}</span>
+                </div>
+                <p className="card-meta" style={{ margin: 0, fontSize: '0.85rem' }}>
+                  {team.description}
                 </p>
-              ) : (
-                <ul style={{ paddingLeft: 18, margin: '8px 0 0' }}>
-                  {teamMembers.map((m) => (
-                    <li key={m.id} style={{ marginBottom: 6 }}>
-                      <strong>{m.full_name}</strong>
-                      {m.is_coordinator && (
-                        <span className="badge badge-accent" style={{ marginLeft: 6 }}>
-                          Coordinator
-                        </span>
-                      )}
-                      {canManage && (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => void removeMember(m.id)}
-                          style={{ padding: '2px 8px', fontSize: '0.78rem', marginLeft: 8 }}
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </article>
-          );
-        })}
-      </section>
+                {teamMembers.length === 0 ? (
+                  <p className="mono-meta" style={{ margin: 0 }}>
+                    No members assigned
+                  </p>
+                ) : (
+                  <ul style={{ paddingLeft: 18, margin: '8px 0 0' }}>
+                    {teamMembers.map((m) => (
+                      <li key={m.id} style={{ marginBottom: 6 }}>
+                        <strong>{m.full_name}</strong>
+                        {m.is_coordinator && (
+                          <span className="badge badge-accent" style={{ marginLeft: 6 }}>
+                            Coordinator
+                          </span>
+                        )}
+                        {canManage && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void removeMember(m.id)}
+                            style={{ padding: '2px 8px', fontSize: '0.78rem', marginLeft: 8 }}
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </article>
+            );
+          })}
+        </section>
+      </div>
     </div>
   );
 }

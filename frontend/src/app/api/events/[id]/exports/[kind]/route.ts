@@ -1,8 +1,22 @@
 import { NextResponse } from 'next/server';
+import path from 'path';
+import fs from 'fs';
 import ExcelJS from 'exceljs';
 import QRCode from 'qrcode';
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { createAdminClient, createSessionClient, getUserContext, requireRole } from '../../../../../../lib/auth/authorization';
+
+function getTemplateFilePath(filename: string): string {
+  const candidates = [
+    path.join(process.cwd(), 'src/data', filename),
+    path.join(process.cwd(), 'frontend/src/data', filename),
+    path.resolve(process.cwd(), '..', 'frontend/src/data', filename),
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p;
+  }
+  return candidates[0];
+}
 
 export function sanitizeSpreadsheetCell(value: unknown): string {
   const str = String(value ?? '').trim();
@@ -29,7 +43,7 @@ export async function GET(
   const { id: eventId, kind } = await context.params;
   const format = new URL(request.url).searchParams.get('format') === 'pdf' ? 'pdf' : 'xlsx';
 
-  if (!['tasks', 'registrations', 'attendance', 'badges'].includes(kind)) {
+  if (!['tasks', 'task-allocation', 'registrations', 'attendance', 'badges'].includes(kind)) {
     return NextResponse.json({ error: 'Invalid export type.' }, { status: 400 });
   }
 
@@ -189,6 +203,283 @@ export async function GET(
       headers: {
         'Content-Type': 'application/pdf',
         'Content-Disposition': `attachment; filename="${event?.slug || 'event'}-printable-badges.pdf"`,
+      },
+    });
+  }
+
+  if (kind === 'task-allocation') {
+    // 1. Fetch operational teams
+    const { data: teamsData } = await admin
+      .from('operational_teams')
+      .select('code, name, display_order')
+      .order('display_order');
+    const teams = teamsData ?? [];
+
+    // 2. Fetch event team members
+    const { data: membersData } = await admin
+      .from('event_team_members')
+      .select('team_code, is_coordinator, profiles!user_id(full_name)')
+      .eq('event_id', eventId);
+    const members = membersData ?? [];
+
+    // 3. Fetch event spocs
+    const { data: spocsData } = await admin
+      .from('event_spocs')
+      .select('is_primary, profiles!user_id(full_name)')
+      .eq('event_id', eventId);
+    const spocs = spocsData ?? [];
+
+    // Standard template order: Stage, AV, Clix, Anchoring, Registration, Report, Logistics, SPOC
+    const standardOperations = [
+      { code: 'STAGE', label: 'Stage' },
+      { code: 'AV', label: 'AV' },
+      { code: 'CLIX', label: 'Clix' },
+      { code: 'ANCHORING', label: 'Anchoring' },
+      { code: 'RD', label: 'Registration' },
+      { code: 'DOCS', label: 'Report' },
+      { code: 'LOGISTICS', label: 'Logistics' },
+      { code: 'SPOC', label: 'SPOC' },
+    ];
+
+    const operationRows: { operation: string; members: string }[] = [];
+
+    // Map members by team
+    const membersByTeam = new Map<string, string[]>();
+    for (const m of members) {
+      const p = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
+      const name = p?.full_name ? String(p.full_name).trim() : '';
+      if (!name) continue;
+      const list = membersByTeam.get(m.team_code) || [];
+      if (!list.includes(name)) list.push(name);
+      membersByTeam.set(m.team_code, list);
+    }
+
+    // SPOC list: event_spocs + coordinators from event_team_members
+    const spocNames: string[] = [];
+    for (const s of spocs) {
+      const p = Array.isArray(s.profiles) ? s.profiles[0] : s.profiles;
+      const name = p?.full_name ? String(p.full_name).trim() : '';
+      if (name && !spocNames.includes(name)) spocNames.push(name);
+    }
+    for (const m of members) {
+      if (m.is_coordinator) {
+        const p = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
+        const name = p?.full_name ? String(p.full_name).trim() : '';
+        if (name && !spocNames.includes(name)) spocNames.push(name);
+      }
+    }
+
+    // Populate standard operations in exact template order
+    for (const std of standardOperations) {
+      if (std.code === 'SPOC') {
+        operationRows.push({
+          operation: std.label,
+          members: spocNames.length > 0 ? spocNames.join(', ') : '—',
+        });
+      } else {
+        const assigned = membersByTeam.get(std.code) || [];
+        operationRows.push({
+          operation: std.label,
+          members: assigned.length > 0 ? assigned.join(', ') : '—',
+        });
+      }
+    }
+
+    // Include any additional teams from operational_teams not in standard 8
+    const standardCodes = new Set(standardOperations.map((s) => s.code));
+    for (const t of teams) {
+      if (!standardCodes.has(t.code)) {
+        const assigned = membersByTeam.get(t.code) || [];
+        operationRows.push({
+          operation: t.name,
+          members: assigned.length > 0 ? assigned.join(', ') : '—',
+        });
+      }
+    }
+
+    // Handle XLSX export
+    if (format === 'xlsx') {
+      const templatePath = getTemplateFilePath('EDC_Task_Allocation_Template.xlsx');
+      const workbook = new ExcelJS.Workbook();
+      if (fs.existsSync(templatePath)) {
+        await workbook.xlsx.readFile(templatePath);
+      }
+      let sheet = workbook.getWorksheet('Task Allocation') || workbook.worksheets[0];
+      if (!sheet) {
+        sheet = workbook.addWorksheet('Task Allocation');
+        sheet.addRow(['Operations', 'Assigned Members']);
+      }
+
+      // Clear template placeholder rows (preserve top 5 rows: logo banner & headers)
+      while (sheet.rowCount > 5) {
+        sheet.spliceRows(6, 1);
+      }
+
+      // Add dynamic operations rows
+      operationRows.forEach((item, idx) => {
+        const row = sheet.addRow([item.operation, item.members]);
+        const isEven = idx % 2 === 0;
+        const bg = isEven ? 'FFF7F7F7' : 'FFFFFFFF';
+        row.height = 20;
+
+        row.getCell(1).font = { name: 'Carlito', size: 11, color: { argb: 'FF222222' } };
+        row.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+        row.getCell(1).alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+
+        row.getCell(2).font = { name: 'Carlito', size: 11, color: { argb: 'FF222222' } };
+        row.getCell(2).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bg } };
+        row.getCell(2).alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+        row.getCell(2).border = { left: { style: 'thin', color: { argb: 'FF999999' } } };
+      });
+
+      const buffer = await workbook.xlsx.writeBuffer();
+      return new NextResponse(buffer as ArrayBuffer, {
+        headers: {
+          'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'Content-Disposition': `attachment; filename="${event?.slug || 'event'}-task-allocation.xlsx"`,
+        },
+      });
+    }
+
+    // Handle PDF export
+    const pdfDoc = await PDFDocument.create();
+    const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
+    const bold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+    const page = pdfDoc.addPage([595.28, 841.89]); // A4 portrait
+
+    const pageWidth = 595.28;
+    const pageHeight = 841.89;
+    const margin = 40;
+    const contentWidth = pageWidth - margin * 2;
+
+    let currentY = pageHeight - margin;
+
+    // Try embedding the EDC Banner PNG
+    const bannerPath = getTemplateFilePath('edc_banner_template.png');
+    if (fs.existsSync(bannerPath)) {
+      try {
+        const bannerBytes = fs.readFileSync(bannerPath);
+        const bannerImg = await pdfDoc.embedPng(bannerBytes);
+        const bannerWidth = 240;
+        const bannerHeight = (227 / 518) * bannerWidth;
+        currentY -= bannerHeight;
+        page.drawImage(bannerImg, {
+          x: margin + (contentWidth - bannerWidth) / 2,
+          y: currentY,
+          width: bannerWidth,
+          height: bannerHeight,
+        });
+        currentY -= 16;
+      } catch (err) {
+        console.error('Banner embed error:', err);
+      }
+    }
+
+    // Header Title
+    page.drawText('EVENT TASK ALLOCATION MATRIX', {
+      x: margin,
+      y: currentY,
+      size: 13,
+      font: bold,
+      color: rgb(0.741, 0.098, 0.192), // #BD1931
+    });
+
+    page.drawText(`Event: ${eventTitle}   |   Generated: ${new Date().toLocaleDateString('en-IN')}`, {
+      x: margin,
+      y: currentY - 14,
+      size: 9,
+      font,
+      color: rgb(0.4, 0.4, 0.45),
+    });
+
+    currentY -= 32;
+
+    // Table Header
+    const colAWidth = 140;
+    const headerHeight = 24;
+
+    page.drawRectangle({
+      x: margin,
+      y: currentY - headerHeight,
+      width: contentWidth,
+      height: headerHeight,
+      color: rgb(0.741, 0.098, 0.192),
+    });
+
+    page.drawText('Operations', {
+      x: margin + 14,
+      y: currentY - headerHeight + 7,
+      size: 11,
+      font: bold,
+      color: rgb(1, 1, 1),
+    });
+
+    page.drawText('Assigned Members', {
+      x: margin + colAWidth + 14,
+      y: currentY - headerHeight + 7,
+      size: 11,
+      font: bold,
+      color: rgb(1, 1, 1),
+    });
+
+    currentY -= headerHeight;
+
+    // Table rows
+    operationRows.forEach((item, idx) => {
+      const rowHeight = 24;
+      const isEven = idx % 2 === 0;
+      const bgColor = isEven ? rgb(0.968, 0.968, 0.968) : rgb(1, 1, 1);
+
+      page.drawRectangle({
+        x: margin,
+        y: currentY - rowHeight,
+        width: contentWidth,
+        height: rowHeight,
+        color: bgColor,
+        borderColor: rgb(0.88, 0.88, 0.88),
+        borderWidth: 0.5,
+      });
+
+      page.drawText(item.operation, {
+        x: margin + 14,
+        y: currentY - rowHeight + 7,
+        size: 10,
+        font: bold,
+        color: rgb(0.15, 0.15, 0.15),
+      });
+
+      page.drawLine({
+        start: { x: margin + colAWidth, y: currentY },
+        end: { x: margin + colAWidth, y: currentY - rowHeight },
+        color: rgb(0.85, 0.85, 0.85),
+        thickness: 0.5,
+      });
+
+      const memberText = item.members.length > 70 ? item.members.slice(0, 68) + '…' : item.members;
+      page.drawText(memberText, {
+        x: margin + colAWidth + 14,
+        y: currentY - rowHeight + 7,
+        size: 9.5,
+        font,
+        color: rgb(0.15, 0.15, 0.15),
+      });
+
+      currentY -= rowHeight;
+    });
+
+    page.drawText('Official Task Allocation Matrix · Entrepreneurship Development Cell, Acropolis Institute', {
+      x: margin,
+      y: 35,
+      size: 8,
+      font,
+      color: rgb(0.5, 0.5, 0.5),
+    });
+
+    const pdfBytes = await pdfDoc.save();
+    return new NextResponse(Buffer.from(pdfBytes), {
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="${event?.slug || 'event'}-task-allocation.pdf"`,
       },
     });
   }
