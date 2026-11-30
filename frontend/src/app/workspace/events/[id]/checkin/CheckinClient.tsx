@@ -5,6 +5,7 @@ import jsQR from 'jsqr';
 import {
   AlertTriangle,
   Camera,
+  CameraOff,
   CheckCircle2,
   Clock,
   Flashlight,
@@ -13,11 +14,14 @@ import {
   Loader2,
   QrCode,
   RefreshCw,
+  RotateCcw,
   ShieldAlert,
+  SwitchCamera,
   Ticket,
   UtensilsCrossed,
   Wifi,
   WifiOff,
+  X,
   XCircle,
 } from 'lucide-react';
 import { MEAL_THEMES, type MealType } from '../../../../../lib/events/foodCoupons';
@@ -59,13 +63,18 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
 
   // Camera & Scanner State
   const [cameraOn, setCameraOn] = useState(false);
+  const [isRequestingCamera, setIsRequestingCamera] = useState(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
   const [torchOn, setTorchOn] = useState(false);
   const [hasTorch, setHasTorch] = useState(false);
+
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const scanIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const lastScannedRef = useRef<{ token: string; timestamp: number } | null>(null);
 
   // Low Network / Offline State
   const [isOffline, setIsOffline] = useState(false);
@@ -205,11 +214,9 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
         });
 
         if (res.ok || res.status === 409) {
-          // Successfully synced or already recorded
           remaining = remaining.filter((q) => q.qr_token !== item.qr_token);
         }
       } catch {
-        // Stop syncing if connection breaks again
         break;
       }
     }
@@ -224,6 +231,18 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
     async (rawToken: string) => {
       const token = rawToken.trim();
       if (!token) return;
+
+      // Debounce repeat scans of same token within 2.5 seconds
+      const now = Date.now();
+      if (
+        lastScannedRef.current &&
+        lastScannedRef.current.token === token &&
+        now - lastScannedRef.current.timestamp < 2500
+      ) {
+        return;
+      }
+      lastScannedRef.current = { token, timestamp: now };
+
       setBusy(true);
 
       // Auto-detect coupon mode if token starts with EDC-COUPON
@@ -407,7 +426,6 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
 
-    // Use video dimensions
     canvas.width = video.videoWidth;
     canvas.height = video.videoHeight;
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
@@ -422,57 +440,117 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
     }
   }, [busy, processToken]);
 
-  // Camera toggle handler
-  async function toggleCamera() {
-    if (cameraOn) {
+  // Start Camera with explicit permissions & constraints
+  const startCamera = useCallback(
+    async (facing: 'environment' | 'user' = facingMode) => {
+      setIsRequestingCamera(true);
+      setCameraError(null);
+
+      // Clean up any existing stream & scan loops
       if (scanIntervalRef.current) {
         clearInterval(scanIntervalRef.current);
         scanIntervalRef.current = null;
       }
-      streamRef.current?.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-      setCameraOn(false);
-      setTorchOn(false);
-      setHasTorch(false);
-      return;
-    }
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop());
+        streamRef.current = null;
+      }
 
-    try {
-      const constraints: MediaStreamConstraints = {
-        video: {
-          facingMode: { ideal: 'environment' },
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-        },
-      };
+      if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+        setCameraError('Camera API is not supported in this browser. Please use Chrome/Safari or photo upload.');
+        setCameraOn(false);
+        setIsRequestingCamera(false);
+        return;
+      }
 
-      const stream = await navigator.mediaDevices.getUserMedia(constraints);
-      streamRef.current = stream;
+      try {
+        const constraints: MediaStreamConstraints = {
+          video: {
+            facingMode: { ideal: facing },
+            width: { ideal: 1280 },
+            height: { ideal: 720 },
+          },
+          audio: false,
+        };
 
-      // Check if torch capability exists on this phone
-      const videoTrack = stream.getVideoTracks()[0];
-      if (videoTrack) {
-        const capabilities = (videoTrack as any).getCapabilities?.() || {};
-        if (capabilities.torch) {
-          setHasTorch(true);
+        const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        streamRef.current = stream;
+
+        // Check torch capabilities
+        const videoTrack = stream.getVideoTracks()[0];
+        if (videoTrack) {
+          const capabilities = (videoTrack as any).getCapabilities?.() || {};
+          setHasTorch(Boolean(capabilities.torch));
         }
-      }
 
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-        await videoRef.current.play();
-      }
+        // Attach stream to video element
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.setAttribute('playsinline', 'true');
+          videoRef.current.setAttribute('autoplay', 'true');
+          videoRef.current.muted = true;
+          try {
+            await videoRef.current.play();
+          } catch {}
+        }
 
-      setCameraOn(true);
-      // Run universal jsQR scan every 220ms
-      scanIntervalRef.current = setInterval(scanVideoFrame, 220);
-    } catch {
-      setResult({
-        ok: false,
-        message: 'Camera permission denied or camera in use by another app.',
-        detail: 'You can still use the "Upload / Snap Photo" button below.',
-      });
+        setCameraOn(true);
+        setFacingMode(facing);
+        setCameraError(null);
+
+        // Run scanner frame processing every 200ms
+        scanIntervalRef.current = setInterval(scanVideoFrame, 200);
+      } catch (err: any) {
+        console.warn('Camera permission or device error:', err);
+        const name = err?.name;
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+          setCameraError('Camera permission was denied. Please allow camera access in your browser settings to scan tickets.');
+        } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+          setCameraError('No camera found on this device.');
+        } else if (name === 'NotReadableError' || name === 'TrackStartError') {
+          setCameraError('Camera is currently in use by another app. Please close other camera tabs.');
+        } else {
+          setCameraError('Could not start camera. Tap the button below to grant permission and retry.');
+        }
+        setCameraOn(false);
+      } finally {
+        setIsRequestingCamera(false);
+      }
+    },
+    [facingMode, scanVideoFrame]
+  );
+
+  // Stop camera
+  const stopCamera = useCallback(() => {
+    if (scanIntervalRef.current) {
+      clearInterval(scanIntervalRef.current);
+      scanIntervalRef.current = null;
     }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setCameraOn(false);
+    setTorchOn(false);
+    setHasTorch(false);
+  }, []);
+
+  // Toggle Camera on/off
+  async function toggleCamera() {
+    if (cameraOn) {
+      stopCamera();
+    } else {
+      await startCamera(facingMode);
+    }
+  }
+
+  // Switch between back and front cameras
+  async function switchFacingMode() {
+    const nextMode = facingMode === 'environment' ? 'user' : 'environment';
+    await startCamera(nextMode);
   }
 
   // Toggle phone torch / flashlight
@@ -527,262 +605,259 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
     e.target.value = '';
   }
 
-  // Cleanup camera stream and scan loops on unmount
+  // Auto-attempt starting camera on component mount
   useEffect(() => {
+    void startCamera('environment');
     return () => {
       if (scanIntervalRef.current) clearInterval(scanIntervalRef.current);
       streamRef.current?.getTracks().forEach((t) => t.stop());
     };
-  }, []);
+  }, [startCamera]);
 
   return (
-    <div className="mx-auto w-full max-w-xl space-y-4 px-1">
-      {/* Network & Offline Status Banner */}
-      <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-2 text-xs">
-        <div className="flex items-center gap-2">
-          {isOffline ? (
-            <WifiOff className="h-4 w-4 text-amber-500 shrink-0" />
-          ) : (
-            <Wifi className="h-4 w-4 text-emerald-500 shrink-0" />
-          )}
-          <span className="font-semibold text-[var(--color-2-mood)]">
-            {isOffline ? 'Low Network Mode' : 'Online Gate Scanner'}
-          </span>
-          <span className="text-[var(--text-muted)] text-[11px]">
-            ({stats.checkedIn}/{stats.total} checked in)
-          </span>
-        </div>
-
-        {offlineQueue.length > 0 && (
+    <div className="mx-auto w-full max-w-xl space-y-3 px-1">
+      {/* 1. TOP STATUS & QUICK MODE BAR */}
+      <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-2 shadow-xs">
+        {/* Mode Selector Tabs */}
+        <div className="inline-flex rounded-xl bg-[var(--surface-subtle)] p-1">
           <button
             type="button"
-            onClick={() => void syncOfflineQueue()}
-            disabled={syncingQueue || isOffline}
-            className="inline-flex items-center gap-1 rounded-lg bg-amber-500/15 px-2 py-1 text-[11px] font-bold text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 transition-all"
+            onClick={() => {
+              setMode('admission');
+              setResult(null);
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
+              mode === 'admission'
+                ? 'bg-[#C01E30] text-white shadow-xs'
+                : 'text-[var(--text-secondary)] hover:text-[var(--color-2-mood)]'
+            }`}
           >
-            <RefreshCw className={`h-3 w-3 ${syncingQueue ? 'animate-spin' : ''}`} />
-            <span>Sync {offlineQueue.length} Pending</span>
+            <Ticket className="h-3.5 w-3.5" />
+            <span>Admission</span>
           </button>
-        )}
-      </div>
-
-      {/* Mode Switcher Tabs */}
-      <div className="grid grid-cols-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-1.5 shadow-xs">
-        <button
-          type="button"
-          onClick={() => {
-            setMode('admission');
-            setResult(null);
-          }}
-          className={`flex items-center justify-center gap-2 rounded-xl py-3 text-xs sm:text-sm font-bold transition-all min-h-[46px] ${
-            mode === 'admission'
-              ? 'bg-[#C01E30] text-white shadow-md'
-              : 'text-[var(--text-secondary)] hover:text-[var(--color-2-mood)]'
-          }`}
-        >
-          <Ticket className="h-4 w-4" />
-          <span>Gate Admission Pass</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setMode('food');
-            setResult(null);
-          }}
-          className={`flex items-center justify-center gap-2 rounded-xl py-3 text-xs sm:text-sm font-bold transition-all min-h-[46px] ${
-            mode === 'food'
-              ? 'bg-emerald-600 text-white shadow-md'
-              : 'text-[var(--text-secondary)] hover:text-[var(--color-2-mood)]'
-          }`}
-        >
-          <UtensilsCrossed className="h-4 w-4" />
-          <span>Food Coupon Counter</span>
-        </button>
-      </div>
-
-      {/* Food Meal Filter Pills (When in Food mode) */}
-      {mode === 'food' && (
-        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface)] p-2.5">
-          <span className="text-[11px] font-semibold text-[var(--text-muted)] mr-1">
-            Active Session:
-          </span>
-          {(['all', 'breakfast', 'lunch', 'high_tea', 'dinner'] as const).map((m) => {
-            const isSel = selectedMeal === m;
-            return (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setSelectedMeal(m)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-semibold uppercase tracking-wider transition-all min-h-[36px] ${
-                  isSel
-                    ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40'
-                    : 'text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] border border-transparent'
-                }`}
-              >
-                {m === 'all' ? 'All Meals' : m.replace('_', ' ')}
-              </button>
-            );
-          })}
+          <button
+            type="button"
+            onClick={() => {
+              setMode('food');
+              setResult(null);
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
+              mode === 'food'
+                ? 'bg-emerald-600 text-white shadow-xs'
+                : 'text-[var(--text-secondary)] hover:text-[var(--color-2-mood)]'
+            }`}
+          >
+            <UtensilsCrossed className="h-3.5 w-3.5" />
+            <span>Meals</span>
+          </button>
         </div>
-      )}
 
-      {/* Main Scanner Card */}
-      <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-6 shadow-sm">
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
-              {mode === 'food' ? 'Food Coupon QR Token' : 'Gate Admission QR or Ticket Code'}
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                value={tokenInput}
-                onChange={(e) => setTokenInput(e.target.value)}
-                placeholder={
-                  mode === 'food'
-                    ? 'Scan coupon QR or paste EDC-COUPON:…'
-                    : 'Scan QR or type Ticket (e.g. EDC-AITR-…)'
-                }
-                autoFocus
-                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-3.5 pr-10 text-base sm:text-sm text-[var(--color-2-mood)] placeholder:text-[var(--text-muted)] focus:border-[#C01E30] focus:outline-none focus:ring-1 focus:ring-[#C01E30]"
-              />
-              <QrCode className="absolute right-3.5 top-3.5 h-5 w-5 text-[var(--text-muted)] pointer-events-none" />
-            </div>
+        {/* Checked In Count & Network Status */}
+        <div className="flex items-center gap-2 pr-1 text-xs">
+          <div className="flex items-center gap-1 text-[var(--color-2-mood)] font-bold">
+            <span className="text-[11px] text-[var(--text-muted)] font-normal">Checked in:</span>
+            <span>{stats.checkedIn}/{stats.total}</span>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-2.5">
-            <button
-              type="submit"
-              disabled={busy || !tokenInput.trim()}
-              className={`w-full sm:flex-1 inline-flex items-center justify-center gap-2 rounded-xl py-3.5 text-xs sm:text-sm font-bold text-white transition-all disabled:opacity-50 min-h-[46px] ${
-                mode === 'food'
-                  ? 'bg-emerald-600 hover:bg-emerald-700'
-                  : 'bg-[#C01E30] hover:bg-[#a01828]'
-              }`}
-            >
-              {busy ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : mode === 'food' ? (
-                <UtensilsCrossed className="h-4 w-4" />
-              ) : (
-                <CheckCircle2 className="h-4 w-4" />
-              )}
-              <span>{busy ? 'Verifying…' : mode === 'food' ? 'Redeem Meal Coupon' : 'Verify & Check In'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void toggleCamera()}
-              className={`w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border-hairline)] px-4 py-3 text-xs sm:text-sm font-semibold transition-all min-h-[46px] ${
-                cameraOn
-                  ? 'bg-rose-500/15 text-rose-600 border-rose-500/30'
-                  : 'bg-[var(--surface-subtle)] text-[var(--color-2-mood)] hover:bg-[var(--surface)]'
-              }`}
-            >
-              <Camera className="h-4 w-4" />
-              <span>{cameraOn ? 'Stop Camera' : 'Live Camera Scan'}</span>
-            </button>
+          <div
+            className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+              isOffline
+                ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+            }`}
+            title={isOffline ? 'Weak network - caching locally' : 'Live server connected'}
+          >
+            {isOffline ? <WifiOff className="h-3 w-3" /> : <Wifi className="h-3 w-3" />}
+            <span className="hidden sm:inline">{isOffline ? 'Offline' : 'Online'}</span>
           </div>
-
-          {/* Quick Fallback: Snap Photo or Select from Gallery */}
-          <div className="pt-1 flex items-center justify-between border-t border-[var(--border-hairline)] text-xs text-[var(--text-muted)]">
-            <span>Camera permission issue?</span>
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 font-semibold text-[#C01E30] hover:underline"
-            >
-              <ImageIcon className="h-3.5 w-3.5" />
-              <span>Snap / Upload QR Photo</span>
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              onChange={handlePhotoCapture}
-              className="hidden"
-            />
-          </div>
-        </form>
+        </div>
       </div>
 
-      {/* Live Camera Viewfinder with jsQR Overlay & Torch Control */}
-      {cameraOn && (
-        <div className="relative overflow-hidden rounded-2xl border border-[var(--border-hairline)] bg-black p-2 sm:p-3">
-          <div className="relative w-full aspect-square sm:aspect-video rounded-xl overflow-hidden bg-black">
-            <video
-              ref={videoRef}
-              muted
-              playsInline
-              autoPlay
-              className="w-full h-full object-cover rounded-xl"
-            />
-            {/* Viewfinder Target Rect */}
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-              <div className="h-48 w-48 sm:h-56 sm:w-56 rounded-2xl border-2 border-emerald-500/80 animate-pulse bg-emerald-500/10 flex flex-col items-center justify-between p-2">
-                <span className="text-[10px] uppercase font-bold text-emerald-400 bg-black/60 px-2 py-0.5 rounded-full">
-                  Align QR Inside
-                </span>
-                <span className="text-[9px] text-emerald-300 bg-black/60 px-1.5 py-0.5 rounded-full">
-                  Auto-Detecting…
+      {/* 2. THE CAMERA SCANNER VIEWFINDER - FIRST THING THE VOLUNTEER SEES */}
+      <div className="relative overflow-hidden rounded-2xl border-2 border-[var(--border-hairline)] bg-black shadow-lg">
+        {/* Video Screen container */}
+        <div className="relative w-full aspect-[4/3] sm:aspect-video overflow-hidden bg-neutral-950 flex items-center justify-center">
+          {/* Always rendered video tag with callback ref to guarantee immediate srcObject binding */}
+          <video
+            ref={(el) => {
+              videoRef.current = el;
+              if (el && streamRef.current && el.srcObject !== streamRef.current) {
+                el.srcObject = streamRef.current;
+                el.play().catch(() => {});
+              }
+            }}
+            muted
+            playsInline
+            autoPlay
+            className={`w-full h-full object-cover transition-opacity duration-300 ${
+              cameraOn ? 'opacity-100' : 'opacity-0 absolute pointer-events-none'
+            }`}
+          />
+
+          {/* Active Viewfinder Reticle Overlay */}
+          {cameraOn && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none p-4">
+              {/* Target Scan Reticle */}
+              <div className="relative h-48 w-48 sm:h-56 sm:w-56 rounded-2xl border-2 border-emerald-400/70 shadow-[0_0_24px_rgba(16,185,129,0.25)] flex flex-col items-center justify-between p-2">
+                {/* Corner Accents */}
+                <span className="absolute -top-1 -left-1 h-4 w-4 border-t-4 border-l-4 border-emerald-400 rounded-tl-md" />
+                <span className="absolute -top-1 -right-1 h-4 w-4 border-t-4 border-r-4 border-emerald-400 rounded-tr-md" />
+                <span className="absolute -bottom-1 -left-1 h-4 w-4 border-b-4 border-l-4 border-emerald-400 rounded-bl-md" />
+                <span className="absolute -bottom-1 -right-1 h-4 w-4 border-b-4 border-r-4 border-emerald-400 rounded-br-md" />
+
+                {/* Laser animation bar */}
+                <div className="w-full h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent animate-pulse my-auto" />
+
+                <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-300 bg-black/70 px-2.5 py-0.5 rounded-full border border-emerald-500/30">
+                  Align QR Inside Box
                 </span>
               </div>
             </div>
+          )}
 
-            {/* Flashlight / Torch Toggle for low-light halls */}
-            {hasTorch && (
+          {/* Camera Controls Overlay (Top Buttons) */}
+          {cameraOn && (
+            <div className="absolute top-2.5 right-2.5 flex items-center gap-2 z-10">
+              {hasTorch && (
+                <button
+                  type="button"
+                  onClick={() => void toggleTorch()}
+                  className={`rounded-full p-2.5 backdrop-blur-md transition-all ${
+                    torchOn
+                      ? 'bg-amber-500 text-black shadow-md'
+                      : 'bg-black/60 text-white hover:bg-black/80 border border-white/20'
+                  }`}
+                  title={torchOn ? 'Turn Off Flashlight' : 'Turn On Flashlight'}
+                >
+                  {torchOn ? <FlashlightOff className="h-4 w-4" /> : <Flashlight className="h-4 w-4" />}
+                </button>
+              )}
+
               <button
                 type="button"
-                onClick={() => void toggleTorch()}
-                className="absolute top-3 right-3 rounded-full bg-black/70 p-2.5 text-white hover:bg-black/90 transition-all border border-white/20"
-                title={torchOn ? 'Turn Flashlight Off' : 'Turn Flashlight On'}
+                onClick={() => void switchFacingMode()}
+                className="rounded-full bg-black/60 p-2.5 text-white hover:bg-black/80 backdrop-blur-md transition-all border border-white/20"
+                title="Flip to front/back camera"
               >
-                {torchOn ? (
-                  <FlashlightOff className="h-4 w-4 text-amber-400" />
-                ) : (
-                  <Flashlight className="h-4 w-4 text-white" />
-                )}
+                <SwitchCamera className="h-4 w-4" />
               </button>
-            )}
-          </div>
-          <div className="mt-2 text-center text-[11px] text-gray-400">
-            Powered by high-speed in-browser QR decoder · Works on all phones
-          </div>
-        </div>
-      )}
 
-      {/* Result Card */}
+              <button
+                type="button"
+                onClick={() => void toggleCamera()}
+                className="rounded-full bg-rose-600/90 p-2.5 text-white hover:bg-rose-700 backdrop-blur-md transition-all shadow-md"
+                title="Stop Camera"
+              >
+                <CameraOff className="h-4 w-4" />
+              </button>
+            </div>
+          )}
+
+          {/* Placeholder / Permission Request Screen when camera is not running */}
+          {!cameraOn && (
+            <div className="relative z-10 flex flex-col items-center justify-center p-6 text-center max-w-sm">
+              <div className="h-16 w-16 rounded-2xl bg-white/10 flex items-center justify-center mb-3 border border-white/10 text-white">
+                {isRequestingCamera ? (
+                  <Loader2 className="h-8 w-8 animate-spin text-emerald-400" />
+                ) : (
+                  <Camera className="h-8 w-8 text-emerald-400" />
+                )}
+              </div>
+
+              <h3 className="text-base font-bold text-white mb-1">
+                {isRequestingCamera ? 'Accessing Camera…' : 'Camera Scanner Ready'}
+              </h3>
+
+              <p className="text-xs text-gray-300 mb-4 leading-relaxed">
+                {cameraError ? (
+                  <span className="text-rose-300 font-medium">{cameraError}</span>
+                ) : (
+                  'Point your phone camera at an attendee’s ticket QR code to check them in instantly.'
+                )}
+              </p>
+
+              <button
+                type="button"
+                onClick={() => void startCamera(facingMode)}
+                disabled={isRequestingCamera}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-xs sm:text-sm font-bold text-white shadow-lg hover:bg-emerald-500 active:scale-95 transition-all min-h-[46px]"
+              >
+                {isRequestingCamera ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Camera className="h-4 w-4" />
+                )}
+                <span>{cameraError ? 'Allow Camera Permission & Retry' : 'Tap to Start Camera'}</span>
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Viewfinder Bottom Bar: Quick Snap Photo Fallback */}
+        <div className="flex items-center justify-between px-3 py-2 bg-neutral-900 border-t border-neutral-800 text-[11px] text-gray-400">
+          <div className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+            <span>High-Speed jsQR Scanner</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-1 font-semibold text-emerald-400 hover:text-emerald-300 transition-colors"
+          >
+            <ImageIcon className="h-3.5 w-3.5" />
+            <span>Snap / Upload Photo</span>
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            onChange={handlePhotoCapture}
+            className="hidden"
+          />
+        </div>
+      </div>
+
+      {/* 3. INSTANT SCAN FEEDBACK BANNER (Appears immediately below camera) */}
       {result && (
         <div
           role="status"
           aria-live="polite"
-          className={`rounded-2xl border p-4 sm:p-5 transition-all ${
+          className={`relative rounded-2xl border p-4 transition-all shadow-md animate-in fade-in duration-200 ${
             result.ok
-              ? 'border-emerald-500/30 bg-emerald-500/10'
+              ? 'border-emerald-500/40 bg-emerald-500/15'
               : result.isAlreadyRedeemed
               ? 'border-rose-500/40 bg-rose-500/15'
-              : 'border-amber-500/30 bg-amber-500/10'
+              : 'border-amber-500/40 bg-amber-500/15'
           }`}
         >
-          <div className="flex items-start gap-3">
+          <button
+            type="button"
+            onClick={() => setResult(null)}
+            className="absolute top-2.5 right-2.5 rounded-full p-1 text-[var(--text-muted)] hover:text-[var(--color-2-mood)] transition-colors"
+            title="Dismiss notification"
+          >
+            <X className="h-4 w-4" />
+          </button>
+
+          <div className="flex items-start gap-3 pr-6">
             {result.ok ? (
-              <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+              <CheckCircle2 className="h-6 w-6 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
             ) : result.isAlreadyRedeemed ? (
-              <ShieldAlert className="h-5 w-5 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+              <ShieldAlert className="h-6 w-6 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
             ) : (
-              <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <AlertTriangle className="h-6 w-6 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
             )}
 
-            <div className="space-y-1 flex-1">
+            <div className="space-y-1">
               <h4
-                className={`text-sm font-bold ${
+                className={`text-sm sm:text-base font-bold ${
                   result.ok
-                    ? 'text-emerald-700 dark:text-emerald-300'
+                    ? 'text-emerald-800 dark:text-emerald-200'
                     : result.isAlreadyRedeemed
-                    ? 'text-rose-700 dark:text-rose-300'
-                    : 'text-amber-700 dark:text-amber-300'
+                    ? 'text-rose-800 dark:text-rose-200'
+                    : 'text-amber-800 dark:text-amber-200'
                 }`}
               >
                 {result.message}
@@ -795,22 +870,114 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
               )}
 
               {result.offlineQueued && (
-                <div className="mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                  <Clock className="h-3.5 w-3.5" />
-                  <span>Will automatically upload to server when internet resumes.</span>
+                <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                  <Clock className="h-3 w-3" />
+                  <span>Will sync to cloud automatically when network resumes.</span>
                 </div>
               )}
 
               {result.isAlreadyRedeemed && (
-                <div className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-rose-500/20 px-2.5 py-1 text-[11px] font-bold text-rose-700 dark:text-rose-300">
-                  <XCircle className="h-3.5 w-3.5" />
-                  <span>STRICT POLICY: Repeat meal denied to prevent double-claiming.</span>
+                <div className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">
+                  <XCircle className="h-3 w-3" />
+                  <span>REPEAT SCAN DENIED: Already marked as attended.</span>
                 </div>
               )}
             </div>
           </div>
         </div>
       )}
+
+      {/* 4. MEAL SESSION FILTER PILLS (When in Food mode) */}
+      {mode === 'food' && (
+        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface)] p-2">
+          <span className="text-[11px] font-bold text-[var(--text-muted)] mr-1 uppercase">
+            Active Meal:
+          </span>
+          {(['all', 'breakfast', 'lunch', 'high_tea', 'dinner'] as const).map((m) => {
+            const isSel = selectedMeal === m;
+            return (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setSelectedMeal(m)}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold uppercase tracking-wider transition-all min-h-[34px] ${
+                  isSel
+                    ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40'
+                    : 'text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] border border-transparent'
+                }`}
+              >
+                {m === 'all' ? 'All' : m.replace('_', ' ')}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* 5. MANUAL TOKEN INPUT & BACKUP CHECK-IN FORM */}
+      <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-3.5 sm:p-4 shadow-xs">
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <div className="flex items-center justify-between">
+            <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+              Manual Ticket Code Input
+            </label>
+            <span className="text-[10px] text-[var(--text-muted)]">
+              (Use if attendee phone screen is cracked)
+            </span>
+          </div>
+
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <input
+                type="text"
+                value={tokenInput}
+                onChange={(e) => setTokenInput(e.target.value)}
+                placeholder={
+                  mode === 'food'
+                    ? 'Paste coupon token…'
+                    : 'Type Ticket Code (e.g. EDC-AITR-…)'
+                }
+                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3.5 py-2.5 pr-9 text-xs sm:text-sm text-[var(--color-2-mood)] placeholder:text-[var(--text-muted)] focus:border-[#C01E30] focus:outline-none focus:ring-1 focus:ring-[#C01E30]"
+              />
+              <QrCode className="absolute right-3 top-3 h-4 w-4 text-[var(--text-muted)] pointer-events-none" />
+            </div>
+
+            <button
+              type="submit"
+              disabled={busy || !tokenInput.trim()}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold text-white transition-all disabled:opacity-50 min-h-[42px] ${
+                mode === 'food'
+                  ? 'bg-emerald-600 hover:bg-emerald-700'
+                  : 'bg-[#C01E30] hover:bg-[#a01828]'
+              }`}
+            >
+              {busy ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4" />
+              )}
+              <span>Verify</span>
+            </button>
+          </div>
+        </form>
+
+        {/* Sync Offline Queue Button if items exist */}
+        {offlineQueue.length > 0 && (
+          <div className="mt-3 pt-2.5 border-t border-[var(--border-hairline)] flex items-center justify-between text-xs">
+            <span className="text-amber-600 dark:text-amber-400 font-medium">
+              {offlineQueue.length} check-in(s) stored locally
+            </span>
+            <button
+              type="button"
+              onClick={() => void syncOfflineQueue()}
+              disabled={syncingQueue || isOffline}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500/15 px-3 py-1 font-bold text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 transition-all disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${syncingQueue ? 'animate-spin' : ''}`} />
+              <span>{syncingQueue ? 'Syncing…' : 'Sync to Cloud Now'}</span>
+            </button>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

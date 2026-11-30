@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { ReceiptPrinter, type ReceiptPrinterStage } from '../../../../components/ReceiptPrinter';
+import { CheckCircle2, Download, Printer, RefreshCw } from 'lucide-react';
 
 interface Props {
   eventTitle: string;
@@ -14,9 +15,6 @@ interface Props {
   emailSentAt: string | null;
 }
 
-// Deterministic barcode line widths for cinema barcode rendering
-const barcodePattern = [2, 1, 3, 1, 1, 2, 4, 1, 2, 1, 3, 2, 1, 4, 1, 2, 3, 1, 2, 1, 1, 3, 2, 1, 4, 2, 1, 2, 3, 1, 1, 2];
-
 export default function TicketPrinterClient({
   eventTitle,
   eventVenue,
@@ -27,17 +25,14 @@ export default function TicketPrinterClient({
   qrDataUrl,
   emailSentAt,
 }: Props) {
-  const [stage, setStage] = useState<ReceiptPrinterStage>('processing');
+  // Start ready immediately on mobile so attendees never have to wait at the gate
+  const [stage, setStage] = useState<ReceiptPrinterStage>('complete');
 
   function runPrintAnimation() {
     setStage('processing');
-    setTimeout(() => setStage('printing'), 400);
-    setTimeout(() => setStage('complete'), 2200);
+    setTimeout(() => setStage('printing'), 150);
+    setTimeout(() => setStage('complete'), 600);
   }
-
-  useEffect(() => {
-    runPrintAnimation();
-  }, []);
 
   const eventDate = eventStartsAt ? new Date(eventStartsAt) : null;
   const dateFormatted = eventDate
@@ -45,7 +40,6 @@ export default function TicketPrinterClient({
         weekday: 'short',
         day: 'numeric',
         month: 'short',
-        year: 'numeric',
       })
     : 'Date TBA';
 
@@ -54,198 +48,147 @@ export default function TicketPrinterClient({
         hour: '2-digit',
         minute: '2-digit',
       })
-    : 'Time TBA';
+    : '';
 
   return (
-    <div style={{ display: 'grid', gap: 24, justifyItems: 'center', width: '100%', maxWidth: 440, margin: '0 auto' }}>
-      <ReceiptPrinter.Root stage={stage} feedMotion="stepped">
-        {/* Kiosk / Machine Head with dark EDC logo */}
-        <ReceiptPrinter.Machine>
-          <ReceiptPrinter.Header>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+    <div className="w-full max-w-[380px] mx-auto space-y-3">
+      <ReceiptPrinter.Root stage={stage} feedMotion="smooth" animate={true}>
+        {/* Sleek, ultra-compact Machine Dispenser Head */}
+        <ReceiptPrinter.Machine className="!p-2 !rounded-t-xl">
+          <ReceiptPrinter.Header className="!mb-1">
+            <div className="flex items-center gap-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/edc-logo-dark.webp"
                 alt="EDC Logo"
-                width={59}
-                height={20}
+                width={48}
+                height={16}
                 decoding="async"
-                style={{ height: 20, width: 'auto', objectFit: 'contain' }}
+                className="h-3.5 w-auto object-contain"
               />
-              <span style={{ fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.08em', color: '#fafafc' }}>
-                PASS DISPENSER
+              <span className="text-[10px] font-bold tracking-wider text-neutral-300 uppercase">
+                Gate Pass
               </span>
             </div>
-            <span className="mono-meta" style={{ color: '#c01e30', fontWeight: 700, fontSize: '0.72rem' }}>
-              #EDC-TKT
+            <span className="text-[10px] font-mono font-bold text-[#c01e30]">
+              #{ticketCode.slice(-6)}
             </span>
           </ReceiptPrinter.Header>
 
-          <ReceiptPrinter.Screen>
-            <ReceiptPrinter.Status />
+          <ReceiptPrinter.Screen className="!py-1">
+            <ReceiptPrinter.Status className="text-[11px]" />
           </ReceiptPrinter.Screen>
         </ReceiptPrinter.Machine>
 
-        {/* The Paper Ticket (PVR Cinema Pass) */}
+        {/* Compact, Single-Screen Paper Ticket */}
         <ReceiptPrinter.Output>
-          <ReceiptPrinter.Paper>
-            {/* Header: EDC Light Logo & PVR Badge */}
-            <div className="pvr-ticket-header">
-              <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', marginBottom: 6 }}>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/edc-logo-light.png"
-                  alt="Entrepreneurship Development Cell · Acropolis"
-                  style={{ height: 36, width: 'auto', objectFit: 'contain' }}
-                />
-              </div>
-              <div className="pvr-admit-badge">
-                ★ OFFICIAL ADMISSION PASS ★
-              </div>
-              <div style={{ fontSize: '0.6875rem', color: '#686d7a', marginTop: 4, fontFamily: 'var(--font-mono)' }}>
-                REF: PVR-EDC-{ticketCode.slice(-8)}
-              </div>
+          <ReceiptPrinter.Paper className="!px-3.5 !pt-3 !pb-4 text-center">
+            {/* Top Bar: Logo + Admission Badge */}
+            <div className="flex items-center justify-between pb-2 border-b border-neutral-200">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/edc-logo-light.png"
+                alt="EDC AITR"
+                className="h-5 w-auto object-contain"
+              />
+              <span className="inline-block bg-neutral-900 text-white text-[9px] font-bold tracking-widest px-2 py-0.5 rounded uppercase">
+                ★ {category.toUpperCase()} PASS ★
+              </span>
             </div>
 
-            {/* Event Name & Screen / Venue */}
-            <div style={{ textAlign: 'center', marginBottom: 12 }}>
-              <div style={{ fontSize: '0.6875rem', textTransform: 'uppercase', letterSpacing: '0.08em', color: '#c01e30', fontWeight: 700 }}>
-                {category.toUpperCase()} ACCESS
-              </div>
-              <h2 className="pvr-title">
+            {/* Event Name */}
+            <div className="mt-2 mb-1.5">
+              <h2 className="text-sm font-bold text-neutral-900 leading-tight tracking-tight line-clamp-1">
                 {eventTitle}
               </h2>
             </div>
 
-            {/* PVR Cinema Meta Grid */}
-            <div className="pvr-grid" style={{ borderTop: '1px solid rgba(17,19,24,0.08)', borderBottom: '1px solid rgba(17,19,24,0.08)' }}>
-              <div>
-                <div className="pvr-label">AUDI / VENUE</div>
-                <div className="pvr-value" style={{ fontSize: '0.8125rem' }}>
-                  {eventVenue || 'Campus Auditorium'}
-                </div>
+            {/* HERO QR Code Centerpiece - Instant visibility for scanning */}
+            <div className="my-1.5 p-2 bg-neutral-50 rounded-xl border border-neutral-200 inline-block shadow-inner">
+              <div className="relative p-1 bg-white rounded-lg shadow-xs">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={qrDataUrl}
+                  alt={`QR Ticket ${ticketCode}`}
+                  width={132}
+                  height={132}
+                  className="block mx-auto rounded"
+                />
               </div>
-              <div>
-                <div className="pvr-label">SHOW DATE</div>
-                <div className="pvr-value">{dateFormatted}</div>
+
+              {/* Bold Monospace Ticket Code */}
+              <div className="mt-1.5 font-mono text-xs font-bold tracking-wider text-neutral-900">
+                {ticketCode}
               </div>
-              <div>
-                <div className="pvr-label">SHOW TIME</div>
-                <div className="pvr-value">{timeFormatted}</div>
-              </div>
-              <div>
-                <div className="pvr-label">ADMIT</div>
-                <div className="pvr-value" style={{ color: '#c01e30' }}>01 PERSON</div>
-              </div>
-              <div style={{ gridColumn: 'span 2' }}>
-                <div className="pvr-label">TICKET HOLDER</div>
-                <div className="pvr-value" style={{ fontSize: '0.875rem' }}>{attendeeName}</div>
+
+              <div className="mt-0.5 flex items-center justify-center gap-1 text-[10px] font-semibold text-emerald-600">
+                <CheckCircle2 className="h-3 w-3" />
+                <span>Ready for Gate Scan</span>
               </div>
             </div>
 
-            {/* Perforated Stub Tear Line (PVR Cinema Notches) */}
-            <div className="pvr-perforation" aria-hidden="true">
-              <div className="pvr-perforation-line" />
-            </div>
-
-            {/* Ticket Stub / QR Verification Section */}
-            <div style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: '0.6875rem', fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#111318', marginBottom: 8 }}>
-                ENTRY VERIFICATION STUB
+            {/* Compact 2-Line Meta Details */}
+            <div className="mt-1 pt-1.5 border-t border-neutral-200 grid grid-cols-2 gap-x-2 gap-y-0.5 text-left text-[11px]">
+              <div>
+                <span className="text-[9px] uppercase font-bold text-neutral-500 block">Attendee</span>
+                <span className="font-semibold text-neutral-900 truncate block">{attendeeName}</span>
               </div>
 
-              {/* QR Code with Cinema Target Brackets */}
-              <div className="pvr-qr-box">
-                <div style={{ position: 'relative', padding: 8, background: '#ffffff', borderRadius: 6, display: 'inline-block' }}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={qrDataUrl}
-                    alt={`QR Ticket ${ticketCode}`}
-                    width={176}
-                    height={176}
-                    style={{ display: 'block', margin: '0 auto' }}
-                  />
-                </div>
-                <span style={{ fontSize: '0.75rem', fontFamily: 'var(--font-mono)', fontWeight: 700, color: '#111318', marginTop: 8 }}>
-                  {ticketCode}
-                </span>
-                <span style={{ fontSize: '0.6875rem', color: '#686d7a', marginTop: 2 }}>
-                  Scan at Registration &amp; Check-in (RD) Desk
+              <div>
+                <span className="text-[9px] uppercase font-bold text-neutral-500 block">Admit</span>
+                <span className="font-semibold text-[#c01e30] block">01 Person</span>
+              </div>
+
+              <div className="col-span-2 pt-0.5 mt-0.5 border-t border-dashed border-neutral-200">
+                <span className="text-[9px] uppercase font-bold text-neutral-500 block">Venue & Date</span>
+                <span className="font-semibold text-neutral-800 text-[10px] truncate block">
+                  {eventVenue || 'Campus Auditorium'} · {dateFormatted} {timeFormatted}
                 </span>
               </div>
-
-              {/* PVR Barcode */}
-              <div className="pvr-barcode" aria-hidden="true">
-                {barcodePattern.map((width, idx) => (
-                  <span
-                    key={idx}
-                    className="pvr-barcode-bar"
-                    style={{
-                      width: `${width}px`,
-                      marginRight: idx % 4 === 0 ? '2px' : '1px',
-                    }}
-                  />
-                ))}
-              </div>
-
-              {/* Terms and Affiliation */}
-              <p className="pvr-fineprint">
-                Entrepreneurship Development Cell (EDC) · Acropolis Institute of Technology &amp; Research (AITR)
-                <br />
-                Non-transferable · Valid with college photo ID · Admission subject to venue rules
-              </p>
             </div>
+
+            {/* 1-Line Minimal Disclaimer */}
+            <p className="mt-2 text-[9px] text-neutral-400 leading-none">
+              Non-transferable · Acropolis EDC · Valid with student ID
+            </p>
           </ReceiptPrinter.Paper>
         </ReceiptPrinter.Output>
       </ReceiptPrinter.Root>
 
-      {/* Interactive Controls (Hidden during print) */}
-      <div className="print-hide" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center' }}>
-        <button
-          type="button"
-          onClick={() => window.print()}
-          className="btn btn-primary"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <polyline points="6 9 6 2 18 2 18 9" />
-            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
-            <rect x="6" y="14" width="12" height="8" />
-          </svg>
-          Print Ticket
-        </button>
-
+      {/* Quick Action Buttons */}
+      <div className="print-hide flex items-center justify-center gap-2 pt-1">
         <a
           href={qrDataUrl}
           download={`ticket-${ticketCode}.png`}
-          className="btn"
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--color-2-mood)] hover:bg-[var(--surface-subtle)] shadow-xs transition-all"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-            <polyline points="7 10 12 15 17 10" />
-            <line x1="12" y1="15" x2="12" y2="3" />
-          </svg>
-          Save QR Code
+          <Download className="h-3.5 w-3.5 text-emerald-600" />
+          <span>Save QR</span>
         </a>
 
         <button
           type="button"
-          onClick={runPrintAnimation}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+          onClick={() => window.print()}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-[#C01E30] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#a01828] shadow-xs transition-all"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <polyline points="23 4 23 10 17 10" />
-            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
-          </svg>
-          Re-feed Ticket
+          <Printer className="h-3.5 w-3.5" />
+          <span>Print Pass</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={runPrintAnimation}
+          className="inline-flex items-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-2.5 py-2 text-xs text-[var(--text-secondary)] hover:text-[var(--color-2-mood)] transition-all"
+          title="Replay print animation"
+        >
+          <RefreshCw className="h-3.5 w-3.5" />
         </button>
       </div>
 
-      <p className="mono-meta print-hide" style={{ textAlign: 'center', margin: 0, fontSize: '0.75rem', color: '#686d7a' }}>
+      <p className="print-hide text-center text-[10px] text-[var(--text-muted)]">
         {emailSentAt
-          ? `✓ Ticket pass was emailed to your inbox on ${new Date(emailSentAt).toLocaleString('en-IN')}`
-          : '✓ Present this digital pass or printed copy at the gate on the event day.'}
+          ? `✓ Ticket sent to email on ${new Date(emailSentAt).toLocaleDateString('en-IN')}`
+          : '✓ Present this QR at the entrance gate for check-in.'}
       </p>
     </div>
   );

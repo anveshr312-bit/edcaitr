@@ -11,6 +11,7 @@ import {
   QrCode,
   Ticket,
   User,
+  UtensilsCrossed,
   XCircle,
 } from 'lucide-react';
 import { createClient } from '../../../../lib/supabase/server';
@@ -95,61 +96,38 @@ export default async function RegistrationDetailPage({
   }
 
   return (
-    <div className="mx-auto w-full max-w-[880px] px-4 py-8 sm:px-6 sm:py-12">
-      {/* Top Breadcrumb */}
-      <div className="mb-6 flex items-center gap-2 text-xs text-[var(--text-muted)]">
+    <div className="mx-auto w-full max-w-[560px] px-3 py-3 sm:px-6 sm:py-8 space-y-3">
+      {/* Sleek, Compact Breadcrumb & Quick Status Bar */}
+      <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
         <Link
           href="/portal/registrations"
           className="inline-flex items-center gap-1.5 font-medium transition-colors hover:text-[#C01E30]"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Registrations</span>
+          <span>My Registrations</span>
         </Link>
-        <span>/</span>
-        <span className="font-semibold text-[var(--color-2-mood)]">Admission Pass</span>
-      </div>
 
-      {/* Header Card */}
-      <div className="mb-8 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-6 sm:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="w-fit inline-flex items-center gap-2 rounded-full border border-[#C01E30]/20 bg-[#C01E30]/10 px-3 py-1 text-xs font-semibold text-[#C01E30] dark:text-[#E67C87]">
-              <Ticket className="h-3.5 w-3.5" />
-              <span>Verified Event Pass</span>
-            </div>
+        <div className="flex items-center gap-1.5">
+          <span
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+              isConfirmed
+                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+            }`}
+          >
+            {isConfirmed ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
+            <span>{isConfirmed ? 'Confirmed' : 'Pending'}</span>
+          </span>
 
-            <h1 className="mt-3 font-display text-2xl font-bold tracking-tight text-[var(--color-2-mood)] sm:text-3xl">
-              {ev?.title ?? 'Event Admission Pass'}
-            </h1>
-
-            <div className="mt-3 flex flex-wrap items-center gap-3 text-xs">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 font-semibold uppercase tracking-wider ${
-                  isConfirmed
-                    ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                    : 'border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-300'
-                }`}
-              >
-                {isConfirmed ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
-                <span>Status: {reg.status.replace('_', ' ')}</span>
-              </span>
-
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-1 font-medium text-[var(--text-secondary)]">
-                <CreditCard className="h-3 w-3" />
-                <span>Payment: {reg.payment_status.replace('_', ' ')}</span>
-              </span>
-
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-1 font-medium text-[var(--text-secondary)]">
-                <span>
-                  Attendance: {att ? `Checked in at ${new Date(att.checked_in_at).toLocaleTimeString('en-IN')}` : 'Not checked in'}
-                </span>
-              </span>
-            </div>
-          </div>
+          {att && (
+            <span className="inline-flex items-center rounded-full bg-blue-500/15 text-blue-700 dark:text-blue-300 px-2 py-0.5 text-[11px] font-semibold">
+              Checked In
+            </span>
+          )}
         </div>
       </div>
 
-      {/* Ticket QR Presentation */}
+      {/* Hero: Compact Ticket Pass (Zero scrolling on phones) */}
       {ticket && qrDataUrl ? (
         <TicketPrinterClient
           eventTitle={ev?.title ?? 'EDC AITR Event'}
@@ -162,19 +140,26 @@ export default async function RegistrationDetailPage({
           emailSentAt={ticket.email_sent_at ?? null}
         />
       ) : (
-        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-8 text-center sm:p-12">
-          <Clock className="mx-auto h-12 w-12 text-amber-500 opacity-80" />
-          <h2 className="mt-4 text-base font-bold text-[var(--color-2-mood)]">
+        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-6 text-center sm:p-10">
+          <Clock className="mx-auto h-10 w-10 text-amber-500 opacity-80" />
+          <h2 className="mt-3 text-sm font-bold text-[var(--color-2-mood)]">
             Registration Under Processing
           </h2>
-          <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)] max-w-md mx-auto">
+          <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)] max-w-sm mx-auto">
             Your admission pass and QR code will be generated once payment confirmation or seat allocation is verified by event administrators.
           </p>
         </div>
       )}
+
       {/* Food Coupons Section if meals are enabled */}
       {coupons.length > 0 && (
-        <FoodCouponsSection initialCoupons={coupons} registrationId={reg.id} />
+        <div className="pt-2">
+          <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[var(--color-2-mood)] uppercase tracking-wider">
+            <UtensilsCrossed className="h-3.5 w-3.5 text-emerald-600" />
+            <span>Event Food Coupons</span>
+          </div>
+          <FoodCouponsSection initialCoupons={coupons} registrationId={reg.id} />
+        </div>
       )}
     </div>
   );
