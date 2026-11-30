@@ -3,86 +3,76 @@
 import React, { useMemo, useState } from 'react';
 import { MARQUEE_GUESTS, PAST_SPEAKERS, PAST_INVESTORS, EDITORIAL_IMAGES, PARTNER_ORGANIZATIONS } from '../../data/seedData';
 import { GuestCoverflow } from '../ui/GuestCoverflow';
+import CircularCarousel, { type CircularCarouselItem } from '../ui/CircularCarousel';
 import { AccordionGallery, type AccordionGalleryItem } from '../ui/AccordionGallery';
 import { LogoLoop } from '../ui/LogoLoop';
 
 export function HomeSpeakersSection() {
-  const [guestCategory, setGuestCategory] = useState<'speakers' | 'investors' | 'all'>('speakers');
-
-  const filteredGuests = useMemo(() => {
-    if (guestCategory === 'speakers') return PAST_SPEAKERS;
-    if (guestCategory === 'investors') return PAST_INVESTORS;
-    return MARQUEE_GUESTS;
-  }, [guestCategory]);
-
   return (
     <section style={{ margin: '64px 0 36px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 12, marginBottom: 24, paddingBottom: 16, borderBottom: '1px solid var(--border-hairline)' }}>
         <div>
           <span style={{ display: 'block', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.14em', color: '#C01E30', marginBottom: 6 }}>
-            Speaker &amp; Investor Archive
+            Keynote Speakers Archive
           </span>
           <h2 style={{ margin: 0, fontSize: 'clamp(1.5rem, 2.8vw, 2.2rem)', fontWeight: 700, color: 'var(--text-primary)' }}>
             Guests We Hosted
           </h2>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
-          <button
-            type="button"
-            onClick={() => setGuestCategory('speakers')}
-            style={{
-              padding: '6px 14px',
-              borderRadius: 9999,
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: 'pointer',
-              border: guestCategory === 'speakers' ? 'none' : '1px solid var(--border-hairline)',
-              background: guestCategory === 'speakers' ? '#C01E30' : 'var(--surface-subtle)',
-              color: guestCategory === 'speakers' ? '#ffffff' : 'var(--text-secondary)',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            Keynote Speakers ({PAST_SPEAKERS.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setGuestCategory('investors')}
-            style={{
-              padding: '6px 14px',
-              borderRadius: 9999,
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: 'pointer',
-              border: guestCategory === 'investors' ? 'none' : '1px solid var(--border-hairline)',
-              background: guestCategory === 'investors' ? '#C01E30' : 'var(--surface-subtle)',
-              color: guestCategory === 'investors' ? '#ffffff' : 'var(--text-secondary)',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            Angel Investors &amp; VCs ({PAST_INVESTORS.length})
-          </button>
-          <button
-            type="button"
-            onClick={() => setGuestCategory('all')}
-            style={{
-              padding: '6px 14px',
-              borderRadius: 9999,
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: 'pointer',
-              border: guestCategory === 'all' ? 'none' : '1px solid var(--border-hairline)',
-              background: guestCategory === 'all' ? '#C01E30' : 'var(--surface-subtle)',
-              color: guestCategory === 'all' ? '#ffffff' : 'var(--text-secondary)',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            All ({MARQUEE_GUESTS.length})
-          </button>
+          <span style={{ padding: '6px 14px', borderRadius: 9999, fontSize: 12, fontWeight: 600, border: '1px solid var(--border-hairline)', background: 'var(--surface-subtle)', color: 'var(--text-secondary)' }}>
+            {PAST_SPEAKERS.length} Keynote Leaders &amp; Cultural Icons
+          </span>
         </div>
       </div>
 
       <div style={{ padding: '12px 0' }}>
-        <GuestCoverflow key={guestCategory} guests={filteredGuests} />
+        <GuestCoverflow guests={PAST_SPEAKERS} />
+      </div>
+    </section>
+  );
+}
+
+export function HomeInvestorsSection() {
+  const investorItems: CircularCarouselItem[] = useMemo(
+    () =>
+      PAST_INVESTORS.map((inv) => ({
+        src: inv.image || '',
+        alt: `${inv.name} — ${inv.designation}`,
+        title: inv.name,
+        subtitle: `${inv.designation} · ${inv.organization}`,
+      })),
+    []
+  );
+
+  return (
+    <section style={{ margin: '64px 0 36px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 12, marginBottom: 24, paddingBottom: 16, borderBottom: '1px solid var(--border-hairline)' }}>
+        <div>
+          <span style={{ display: 'block', fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.14em', color: '#C01E30', marginBottom: 6 }}>
+            Venture Capital &amp; Angel Syndicates
+          </span>
+          <h2 style={{ margin: 0, fontSize: 'clamp(1.5rem, 2.8vw, 2.2rem)', fontWeight: 700, color: 'var(--text-primary)' }}>
+            Angel Investors &amp; VCs
+          </h2>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
+          <span style={{ padding: '6px 14px', borderRadius: 9999, fontSize: 12, fontWeight: 600, border: '1px solid var(--border-hairline)', background: 'var(--surface-subtle)', color: 'var(--text-secondary)' }}>
+            {PAST_INVESTORS.length} Active Venture Partners &amp; PitchBiz Jury
+          </span>
+        </div>
+      </div>
+
+      <div style={{ width: '100%', height: '560px', position: 'relative' }}>
+        <CircularCarousel
+          items={investorItems}
+          preset="cylinder"
+          intro="rise"
+          cardWidth={220}
+          aspectRatio={1}
+          speed={14}
+          captions
+        />
       </div>
     </section>
   );

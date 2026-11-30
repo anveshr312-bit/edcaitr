@@ -351,7 +351,7 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
                     <img
                       src={guest.image}
                       alt={guest.alt}
-                      loading={isActive ? 'eager' : 'lazy'}
+                      loading="eager"
                       fetchPriority={isActive ? 'high' : 'auto'}
                       decoding="async"
                       draggable={false}
