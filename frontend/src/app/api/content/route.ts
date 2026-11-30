@@ -3,13 +3,24 @@ import fs from 'fs';
 import path from 'path';
 import defaultContent from '../../../data/siteContent.json';
 
-const CONTENT_PATH = path.join(process.cwd(), 'src/data/siteContent.json');
-const PUBLIC_CONTENT_PATH = path.join(process.cwd(), 'public/data/siteContent.json');
+export const dynamic = 'force-dynamic';
+
+function getContentFilePath() {
+  const possiblePaths = [
+    path.join(process.cwd(), 'src/data/siteContent.json'),
+    path.join(process.cwd(), 'frontend/src/data/siteContent.json'),
+  ];
+  for (const p of possiblePaths) {
+    if (fs.existsSync(p)) return p;
+  }
+  return possiblePaths[0];
+}
 
 export async function GET() {
   try {
-    if (fs.existsSync(CONTENT_PATH)) {
-      const data = fs.readFileSync(CONTENT_PATH, 'utf8');
+    const filePath = getContentFilePath();
+    if (fs.existsSync(filePath)) {
+      const data = fs.readFileSync(filePath, 'utf8');
       return NextResponse.json(JSON.parse(data));
     }
   } catch (err) {
@@ -35,10 +46,11 @@ export async function POST(req: Request) {
 
     const serialized = JSON.stringify(payload, null, 2);
 
+    const filePath = getContentFilePath();
     try {
-      fs.writeFileSync(CONTENT_PATH, serialized, 'utf8');
+      fs.writeFileSync(filePath, serialized, 'utf8');
     } catch (e) {
-      console.warn('Could not write to src/data/siteContent.json:', e);
+      console.warn('Could not write to siteContent.json:', e);
     }
 
     try {

@@ -67,7 +67,7 @@ export function HomeInvestorsSection() {
         </div>
       </div>
 
-      <div style={{ width: '100%', height: '560px', position: 'relative' }}>
+      <div style={{ width: '100%', height: 'clamp(380px, 55vh, 560px)', position: 'relative' }}>
         <Smooth3DSlideshow
           slides={investorSlides}
           cardWidth={420}

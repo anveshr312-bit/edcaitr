@@ -81,11 +81,12 @@ export default async function EventTasksPage({
             )}
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 8, marginTop: 16, flexWrap: 'wrap', alignItems: 'center' }}>
-          <Link href={`/workspace/events/${id}`} style={{ padding: '6px 14px', borderRadius: 'var(--radius-control)', background: 'var(--surface-subtle)', color: 'var(--text-secondary)', border: '1px solid var(--border-hairline)', textDecoration: 'none', fontSize: 13 }}>Overview</Link>
-          <Link href={`/workspace/events/${id}/teams`} style={{ padding: '6px 14px', borderRadius: 'var(--radius-control)', background: 'var(--surface-subtle)', color: 'var(--text-secondary)', border: '1px solid var(--border-hairline)', textDecoration: 'none', fontSize: 13 }}>Manage Allocations & Teams</Link>
+        {/* Sub-nav & Export Actions - Touch-friendly scrollable */}
+        <div className="workspace-tabs-scroll" style={{ marginTop: 16 }}>
+          <Link href={`/workspace/events/${id}`} style={{ padding: '8px 14px', borderRadius: 'var(--radius-control)', background: 'var(--surface-subtle)', color: 'var(--text-secondary)', border: '1px solid var(--border-hairline)', textDecoration: 'none', fontSize: 13, whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center' }}>Overview</Link>
+          <Link href={`/workspace/events/${id}/teams`} style={{ padding: '8px 14px', borderRadius: 'var(--radius-control)', background: 'var(--surface-subtle)', color: 'var(--text-secondary)', border: '1px solid var(--border-hairline)', textDecoration: 'none', fontSize: 13, whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center' }}>Manage Allocations & Teams</Link>
           {canManage && (
-            <div style={{ marginLeft: 'auto', display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <>
               <a
                 href={`/api/events/${id}/exports/task-allocation?format=xlsx`}
                 download
@@ -93,7 +94,7 @@ export default async function EventTasksPage({
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 6,
-                  padding: '6px 12px',
+                  padding: '8px 14px',
                   borderRadius: 'var(--radius-control)',
                   background: 'rgba(22, 101, 52, 0.1)',
                   border: '1px solid rgba(22, 101, 52, 0.3)',
@@ -101,6 +102,7 @@ export default async function EventTasksPage({
                   fontSize: 12,
                   fontWeight: 600,
                   textDecoration: 'none',
+                  whiteSpace: 'nowrap',
                 }}
               >
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -119,7 +121,7 @@ export default async function EventTasksPage({
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: 6,
-                  padding: '6px 12px',
+                  padding: '8px 14px',
                   borderRadius: 'var(--radius-control)',
                   background: 'rgba(192, 30, 48, 0.1)',
                   border: '1px solid rgba(192, 30, 48, 0.3)',
@@ -127,6 +129,7 @@ export default async function EventTasksPage({
                   fontSize: 12,
                   fontWeight: 600,
                   textDecoration: 'none',
+                  whiteSpace: 'nowrap',
                 }}
               >
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -137,7 +140,7 @@ export default async function EventTasksPage({
                 </svg>
                 Task Allocation (.pdf)
               </a>
-            </div>
+            </>
           )}
         </div>
       </div>

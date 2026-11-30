@@ -104,9 +104,9 @@ export default async function WorkspaceHomePage() {
               Assigned operational teams, active tasks, and accessible event workspaces.
             </p>
           </div>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <Link href="/workspace/content" className="btn btn-outline" style={{ fontSize: 13, background: 'var(--surface-subtle)' }}>
-              Site Content &amp; Guests CMS →
+          <div className="workspace-header-actions">
+            <Link href="/developer" className="btn btn-outline" style={{ fontSize: 13, background: 'var(--surface-subtle)' }}>
+              Developer Studio (Canva CMS) →
             </Link>
             <Link href="/workspace/events" className="btn btn-primary" style={{ fontSize: 13 }}>
               Event Management →
@@ -115,25 +115,30 @@ export default async function WorkspaceHomePage() {
         </div>
       </div>
 
-      {/* Stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(130px,1fr))', gap: 16, marginTop: 24 }}>
-        <div className="card" style={{ textAlign: 'center', padding: '18px 12px' }}>
-          <div style={{ fontSize: '2rem', fontWeight: 700 }}>{(myTeams ?? []).length}</div>
-          <div className="card-meta" style={{ margin: 0, fontSize: 12 }}>Team Assignments</div>
+      {/* Stats - Responsive 2x2 on Mobile, 4-across on Desktop */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4" style={{ marginTop: 20 }}>
+        <div className="card" style={{ textAlign: 'center', padding: '14px 10px' }}>
+          <div style={{ fontSize: '1.8rem', fontWeight: 700 }}>{(myTeams ?? []).length}</div>
+          <div className="card-meta" style={{ margin: 0, fontSize: 11 }}>Team Assignments</div>
         </div>
-        <div className="card" style={{ textAlign: 'center', padding: '18px 12px' }}>
-          <div style={{ fontSize: '2rem', fontWeight: 700, color: openTasks.length > 0 ? 'var(--color-3-accent-personality)' : 'var(--success)' }}>{openTasks.length}</div>
-          <div className="card-meta" style={{ margin: 0, fontSize: 12 }}>Open Tasks</div>
+        <div className="card" style={{ textAlign: 'center', padding: '14px 10px' }}>
+          <div style={{ fontSize: '1.8rem', fontWeight: 700, color: openTasks.length > 0 ? 'var(--color-3-accent-personality)' : 'var(--success)' }}>{openTasks.length}</div>
+          <div className="card-meta" style={{ margin: 0, fontSize: 11 }}>Open Tasks</div>
         </div>
-        {blockedTasks.length > 0 && (
-          <div className="card" style={{ textAlign: 'center', padding: '18px 12px', borderLeft: '3px solid var(--danger)' }}>
-            <div style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--danger)' }}>{blockedTasks.length}</div>
-            <div className="card-meta" style={{ margin: 0, fontSize: 12 }}>Blocked</div>
+        {blockedTasks.length > 0 ? (
+          <div className="card" style={{ textAlign: 'center', padding: '14px 10px', borderLeft: '3px solid var(--danger)' }}>
+            <div style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--danger)' }}>{blockedTasks.length}</div>
+            <div className="card-meta" style={{ margin: 0, fontSize: 11 }}>Blocked</div>
+          </div>
+        ) : (
+          <div className="card" style={{ textAlign: 'center', padding: '14px 10px' }}>
+            <div style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--success)' }}>0</div>
+            <div className="card-meta" style={{ margin: 0, fontSize: 11 }}>Blocked</div>
           </div>
         )}
-        <div className="card" style={{ textAlign: 'center', padding: '18px 12px' }}>
-          <div style={{ fontSize: '2rem', fontWeight: 700 }}>{(events ?? []).length}</div>
-          <div className="card-meta" style={{ margin: 0, fontSize: 12 }}>Total Events</div>
+        <div className="card" style={{ textAlign: 'center', padding: '14px 10px' }}>
+          <div style={{ fontSize: '1.8rem', fontWeight: 700 }}>{(events ?? []).length}</div>
+          <div className="card-meta" style={{ margin: 0, fontSize: 11 }}>Total Events</div>
         </div>
       </div>
 

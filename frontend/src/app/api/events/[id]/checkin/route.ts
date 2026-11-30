@@ -4,6 +4,65 @@ import { syncAttendanceToGoogleSheet } from '../../../../../lib/integrations/goo
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+// GET: Prefetch attendee roster for instant offline/low-network scanning at campus gates
+export async function GET(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const ctx = await getUserContext();
+  const authErr = requireRole(ctx, 'core_team');
+  if (authErr) {
+    return NextResponse.json(
+      { error: authErr.message },
+      { status: authErr.code === 'unauthenticated' ? 401 : 403 }
+    );
+  }
+
+  const { id: eventId } = await context.params;
+  const admin = createAdminClient();
+
+  const { data: registrations, error } = await admin
+    .from('registrations')
+    .select(`
+      id,
+      ticket_code,
+      qr_token,
+      status,
+      participant_category,
+      organization,
+      profiles!user_id(full_name),
+      attendance_logs(checked_in_at)
+    `)
+    .eq('event_id', eventId);
+
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  const attendees = (registrations ?? []).map((r: any) => {
+    const prof = Array.isArray(r.profiles) ? r.profiles[0] : r.profiles;
+    const att = Array.isArray(r.attendance_logs) ? r.attendance_logs[0] : r.attendance_logs;
+    return {
+      id: r.id,
+      ticket_code: r.ticket_code,
+      qr_token: r.qr_token,
+      participant_name: prof?.full_name || 'Participant',
+      participant_category: r.participant_category,
+      organization: r.organization,
+      status: r.status,
+      checked_in: Boolean(att?.checked_in_at),
+      checked_in_at: att?.checked_in_at || null,
+    };
+  });
+
+  return NextResponse.json({
+    event_id: eventId,
+    total: attendees.length,
+    checked_in_count: attendees.filter((a: any) => a.checked_in).length,
+    attendees,
+  });
+}
+
 export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> }

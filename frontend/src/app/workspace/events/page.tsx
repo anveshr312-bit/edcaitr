@@ -48,15 +48,17 @@ export default async function WorkspaceEventsPage() {
               Create events, assign Event Leads (SPOCs), and manage guest speakers.
             </p>
           </div>
-          <Link href="/workspace/events/new" className="btn btn-primary" style={{ fontSize: 13, flexShrink: 0 }}>
-            + Create Event
-          </Link>
+          <div className="workspace-header-actions">
+            <Link href="/workspace/events/new" className="btn btn-primary" style={{ fontSize: 13 }}>
+              + Create Event
+            </Link>
+          </div>
         </div>
       </div>
 
-      {/* Stats */}
+      {/* Stats - 2x2 on Mobile, 4-across on Desktop */}
       {events && events.length > 0 && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(110px,1fr))', gap: 12, marginTop: 24 }}>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4" style={{ marginTop: 20 }}>
           {(['draft', 'published', 'ongoing', 'closed'] as const).map(s => (
             <div key={s} className="card" style={{ textAlign: 'center', padding: '14px 10px' }}>
               <div style={{ fontSize: '1.6rem', fontWeight: 700, color: STATUS_COLOR[s] }}>{(events ?? []).filter(e => e.status === s).length}</div>

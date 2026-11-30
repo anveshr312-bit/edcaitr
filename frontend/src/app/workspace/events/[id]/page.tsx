@@ -73,8 +73,8 @@ export default async function ManageEventPage({
             {event.status}
           </span>
         </div>
-        {/* Sub-nav tabs */}
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        {/* Sub-nav tabs - Smooth Touch-Scrollable on Mobile */}
+        <div className="workspace-tabs-scroll">
           {[
             { label: 'Overview', href: `/workspace/events/${id}` },
             { label: 'Operational Teams', href: `/workspace/events/${id}/teams` },
@@ -83,12 +83,12 @@ export default async function ManageEventPage({
             { label: 'QR Check-in', href: `/workspace/events/${id}/checkin` },
             { label: 'Highlights & Closure', href: `/workspace/events/${id}/closure` },
           ].map(({ label, href }) => (
-            <Link key={href} href={href} style={{ padding: '6px 14px', borderRadius: 'var(--radius-control)', background: href === `/workspace/events/${id}` ? 'var(--color-3-accent-personality)' : 'var(--surface-subtle)', color: href === `/workspace/events/${id}` ? '#fff' : 'var(--text-secondary)', border: '1px solid var(--border-hairline)', textDecoration: 'none', fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap' }}>
+            <Link key={href} href={href} style={{ padding: '8px 14px', borderRadius: 'var(--radius-control)', background: href === `/workspace/events/${id}` ? 'var(--color-3-accent-personality)' : 'var(--surface-subtle)', color: href === `/workspace/events/${id}` ? '#fff' : 'var(--text-secondary)', border: '1px solid var(--border-hairline)', textDecoration: 'none', fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap', minHeight: 38, display: 'inline-flex', alignItems: 'center' }}>
               {label}
             </Link>
           ))}
           {event.status !== 'draft' && (
-            <Link href={`/events/${event.slug}`} style={{ padding: '6px 14px', borderRadius: 'var(--radius-control)', background: 'var(--surface)', color: 'var(--color-3-accent-personality)', border: '1px solid rgba(192,30,48,0.3)', textDecoration: 'none', fontSize: 13, fontWeight: 600 }}>
+            <Link href={`/events/${event.slug}`} style={{ padding: '8px 14px', borderRadius: 'var(--radius-control)', background: 'var(--surface)', color: 'var(--color-3-accent-personality)', border: '1px solid rgba(192,30,48,0.3)', textDecoration: 'none', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', minHeight: 38, display: 'inline-flex', alignItems: 'center' }}>
               Public page →
             </Link>
           )}

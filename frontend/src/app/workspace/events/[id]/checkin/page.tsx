@@ -64,9 +64,10 @@ export default async function EventCheckinPage({
             </p>
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <Link href={`/workspace/events/${id}`} style={{ padding: '6px 14px', borderRadius: 'var(--radius-control)', background: 'var(--surface-subtle)', color: 'var(--text-secondary)', border: '1px solid var(--border-hairline)', textDecoration: 'none', fontSize: 13 }}>Overview</Link>
-          <Link href={`/workspace/events/${id}/registrations`} style={{ padding: '6px 14px', borderRadius: 'var(--radius-control)', background: 'var(--surface-subtle)', color: 'var(--text-secondary)', border: '1px solid var(--border-hairline)', textDecoration: 'none', fontSize: 13 }}>Registrations</Link>
+        <div className="workspace-tabs-scroll">
+          <Link href={`/workspace/events/${id}`} style={{ padding: '8px 14px', borderRadius: 'var(--radius-control)', background: 'var(--surface-subtle)', color: 'var(--text-secondary)', border: '1px solid var(--border-hairline)', textDecoration: 'none', fontSize: 13, minHeight: 38, display: 'inline-flex', alignItems: 'center', whiteSpace: 'nowrap' }}>Overview</Link>
+          <Link href={`/workspace/events/${id}/registrations`} style={{ padding: '8px 14px', borderRadius: 'var(--radius-control)', background: 'var(--surface-subtle)', color: 'var(--text-secondary)', border: '1px solid var(--border-hairline)', textDecoration: 'none', fontSize: 13, minHeight: 38, display: 'inline-flex', alignItems: 'center', whiteSpace: 'nowrap' }}>Registrations</Link>
+          <Link href={`/workspace/events/${id}/tasks`} style={{ padding: '8px 14px', borderRadius: 'var(--radius-control)', background: 'var(--surface-subtle)', color: 'var(--text-secondary)', border: '1px solid var(--border-hairline)', textDecoration: 'none', fontSize: 13, minHeight: 38, display: 'inline-flex', alignItems: 'center', whiteSpace: 'nowrap' }}>Task Board</Link>
         </div>
       </div>
 

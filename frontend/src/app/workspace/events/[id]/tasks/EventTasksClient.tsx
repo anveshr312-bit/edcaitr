@@ -337,23 +337,25 @@ export default function EventTasksClient({
                     </p>
                   )}
 
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+                  <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 mt-3">
                     {task.status === 'todo' && (
-                      <button type="button" disabled={busy} onClick={() => void updateTask(task.id, { status: 'in_progress' })}>
+                      <button type="button" className="btn btn-primary" style={{ padding: '8px 16px', minHeight: 40 }} disabled={busy} onClick={() => void updateTask(task.id, { status: 'in_progress' })}>
                         Start work
                       </button>
                     )}
                     {(task.status === 'in_progress' || task.status === 'changes_requested') && (
-                      <>
+                      <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
                         <input
                           type="url"
                           placeholder="Drive / asset URL (optional)"
                           value={submissionDrafts[task.id] ?? task.submission_url ?? ''}
                           onChange={(e) => setSubmissionDrafts((d) => ({ ...d, [task.id]: e.target.value }))}
-                          style={{ minWidth: 220 }}
+                          style={{ flex: 1, minWidth: 200 }}
                         />
                         <button
                           type="button"
+                          className="btn btn-primary"
+                          style={{ padding: '8px 16px', minHeight: 40, whiteSpace: 'nowrap' }}
                           disabled={busy}
                           onClick={() =>
                             void updateTask(task.id, {
@@ -364,13 +366,14 @@ export default function EventTasksClient({
                         >
                           Submit for review
                         </button>
-                      </>
+                      </div>
                     )}
                     {canManage && task.status === 'submitted' && (
-                      <>
+                      <div className="flex gap-2">
                         <button
                           type="button"
-                          className="btn-primary"
+                          className="btn btn-primary"
+                          style={{ padding: '8px 16px', minHeight: 40 }}
                           disabled={busy}
                           onClick={() => void updateTask(task.id, { status: 'approved' })}
                         >
@@ -378,37 +381,46 @@ export default function EventTasksClient({
                         </button>
                         <button
                           type="button"
+                          className="btn btn-outline"
+                          style={{ padding: '8px 16px', minHeight: 40 }}
                           disabled={busy}
                           onClick={() => void updateTask(task.id, { status: 'changes_requested' })}
                         >
                           Request changes
                         </button>
-                      </>
+                      </div>
                     )}
-                    <input
-                      type="text"
-                      placeholder="Report a blocker..."
-                      value={blockerDrafts[task.id] ?? ''}
-                      onChange={(e) => setBlockerDrafts((d) => ({ ...d, [task.id]: e.target.value }))}
-                    />
-                    <button
-                      type="button"
-                      disabled={busy || !(blockerDrafts[task.id]?.trim())}
-                      onClick={() => {
-                        void updateTask(task.id, { blocker_note: blockerDrafts[task.id]?.trim() ?? '' });
-                        setBlockerDrafts((d) => ({ ...d, [task.id]: '' }));
-                      }}
-                    >
-                      Report blocker
-                    </button>
+                    <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
+                      <input
+                        type="text"
+                        placeholder="Report a blocker..."
+                        value={blockerDrafts[task.id] ?? ''}
+                        onChange={(e) => setBlockerDrafts((d) => ({ ...d, [task.id]: e.target.value }))}
+                        style={{ flex: 1, minWidth: 180 }}
+                      />
+                      <button
+                        type="button"
+                        className="btn"
+                        style={{ padding: '8px 14px', minHeight: 40, whiteSpace: 'nowrap' }}
+                        disabled={busy || !(blockerDrafts[task.id]?.trim())}
+                        onClick={() => {
+                          void updateTask(task.id, { blocker_note: blockerDrafts[task.id]?.trim() ?? '' });
+                          setBlockerDrafts((d) => ({ ...d, [task.id]: '' }));
+                        }}
+                      >
+                        Report blocker
+                      </button>
+                    </div>
                     <button
                       type="button"
                       className="btn-secondary"
                       style={{
                         fontSize: '0.82rem',
-                        padding: '6px 12px',
+                        padding: '8px 14px',
+                        minHeight: 40,
                         display: 'inline-flex',
                         alignItems: 'center',
+                        justifyContent: 'center',
                         gap: 6,
                         border: '1px solid var(--border)',
                         background: openComments[task.id] ? 'var(--surface)' : 'transparent',

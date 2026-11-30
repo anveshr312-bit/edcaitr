@@ -138,11 +138,24 @@ function __OriginkitBase_Smooth3DSlideshow(props: Smooth3DSlideshowProps) {
     // Loop is always on.
     const loop = true
     const [active, setActive] = useState(0)
+    const [viewportWidth, setViewportWidth] = useState<number>(1024)
 
-    // Keep active valid if the slide list changes.
     useEffect(() => {
-        setActive((a) => Math.max(0, Math.min(n - 1, a)))
-    }, [n])
+        if (typeof window === "undefined") return
+        const updateWidth = () => setViewportWidth(window.innerWidth)
+        updateWidth()
+        window.addEventListener("resize", updateWidth)
+        return () => window.removeEventListener("resize", updateWidth)
+    }, [])
+
+    const isMobile = viewportWidth < 640
+    const effectiveCardWidth = isMobile
+        ? Math.min(cardWidth, Math.max(260, viewportWidth - 52))
+        : cardWidth
+    const effectiveCardHeight = isMobile
+        ? Math.round((effectiveCardWidth / cardWidth) * cardHeight)
+        : cardHeight
+    const effectiveGap = isMobile ? Math.min(gap, 4) : gap
 
     // Lock input while a card is mid-move; release once it settles, so rapid
     // clicks/keys don't stack up and look jittery. Duration comes from the
@@ -170,6 +183,24 @@ function __OriginkitBase_Smooth3DSlideshow(props: Smooth3DSlideshowProps) {
         },
         [n, lock]
     )
+
+    // Touch swipe support for phones
+    const touchStartX = useRef<number | null>(null)
+    const onTouchStart = useCallback((e: React.TouchEvent) => {
+        touchStartX.current = e.touches[0].clientX
+    }, [])
+    const onTouchEnd = useCallback((e: React.TouchEvent) => {
+        if (touchStartX.current === null) return
+        const deltaX = e.changedTouches[0].clientX - touchStartX.current
+        if (deltaX > 35) step(-1)
+        else if (deltaX < -35) step(1)
+        touchStartX.current = null
+    }, [step])
+
+    // Keep active valid if the slide list changes.
+    useEffect(() => {
+        setActive((a) => Math.max(0, Math.min(n - 1, a)))
+    }, [n])
 
     const handleCardClick = useCallback(
         (i: number) => {
@@ -212,7 +243,7 @@ function __OriginkitBase_Smooth3DSlideshow(props: Smooth3DSlideshowProps) {
     // Rounded scale 0–20: boxy at 0, fully rounded (pill on the short axis) at 20.
     const effectiveRadius =
         (Math.max(0, Math.min(20, radius)) / 20) *
-        (Math.min(cardWidth, cardHeight) / 2)
+        (Math.min(effectiveCardWidth, effectiveCardHeight) / 2)
     // Inactive opacity: 100% = fully visible, 0% = hidden. Overlay is the inverse.
     const dim = 1 - Math.max(0, Math.min(100, opacity)) / 100
 
@@ -221,14 +252,15 @@ function __OriginkitBase_Smooth3DSlideshow(props: Smooth3DSlideshowProps) {
         position: "relative",
         width: "100%",
         height: "100%",
-        minWidth: 320,
-        minHeight: 360,
+        minWidth: 280,
+        minHeight: isMobile ? 320 : 360,
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        perspective: `${PERSPECTIVE}px`,
+        perspective: isMobile ? "900px" : `${PERSPECTIVE}px`,
         overflow: "hidden",
         outline: "none",
+        touchAction: "pan-y",
     }
 
     return (
@@ -238,12 +270,14 @@ function __OriginkitBase_Smooth3DSlideshow(props: Smooth3DSlideshowProps) {
             role="group"
             aria-roledescription="carousel"
             onKeyDown={isStatic ? undefined : onKeyDown}
+            onTouchStart={isStatic ? undefined : onTouchStart}
+            onTouchEnd={isStatic ? undefined : onTouchEnd}
         >
             <div
                 style={{
                     position: "relative",
-                    width: cardWidth,
-                    height: cardHeight,
+                    width: effectiveCardWidth,
+                    height: effectiveCardHeight,
                     transformStyle: "preserve-3d",
                 }}
             >
@@ -254,22 +288,22 @@ function __OriginkitBase_Smooth3DSlideshow(props: Smooth3DSlideshowProps) {
                         if (rel < -n / 2) rel += n
                     }
                     const ax = Math.abs(rel)
-                    const visible = ax <= MAX_VISIBLE
+                    const visible = ax <= (isMobile ? 1 : MAX_VISIBLE)
                     const isActive = rel === 0
-                    const sc = Math.max(0.4, 1 - ax * SCALE_STEP)
+                    const sc = Math.max(0.4, 1 - ax * (isMobile ? 0.22 : SCALE_STEP))
                     // Gap 0–20 → spacing 0 (stacked) to ~600px (far apart).
-                    const tx = rel * (gap * 30)
-                    const tz = -ax * DEPTH
-                    const ry = -rel * tilt
-                    const rz = rel * sideTilt
+                    const tx = rel * (effectiveGap * (isMobile ? 18 : 30))
+                    const tz = -ax * (isMobile ? 140 : DEPTH)
+                    const ry = -rel * (isMobile ? Math.min(tilt, 6) : tilt)
+                    const rz = rel * (isMobile ? Math.min(sideTilt, 4) : sideTilt)
                     const src = slide.image?.src || ""
 
                     const cardStyle: CSSProperties = {
                         position: "absolute",
                         left: "50%",
                         top: "50%",
-                        width: cardWidth,
-                        height: cardHeight,
+                        width: effectiveCardWidth,
+                        height: effectiveCardHeight,
                         borderRadius: effectiveRadius,
                         overflow: "hidden",
                         transformStyle: "preserve-3d",
@@ -281,6 +315,7 @@ function __OriginkitBase_Smooth3DSlideshow(props: Smooth3DSlideshowProps) {
                         pointerEvents:
                             visible && !isStatic && !autoplay ? "auto" : "none",
                         backgroundColor: "#1a1a1a",
+                        boxShadow: isActive ? "0 14px 28px rgba(0,0,0,0.35)" : "none",
                     }
 
                     return (
@@ -298,6 +333,8 @@ function __OriginkitBase_Smooth3DSlideshow(props: Smooth3DSlideshowProps) {
                                     src={src}
                                     alt={slide.image?.alt || slide.title || ""}
                                     draggable={false}
+                                    loading="lazy"
+                                    decoding="async"
                                     style={{
                                         position: "absolute",
                                         inset: 0,

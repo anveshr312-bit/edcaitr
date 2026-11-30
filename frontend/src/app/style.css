@@ -957,9 +957,79 @@ button:disabled {
   .skeleton-dark {
     animation: none;
   }
+}
 
+/* ─── Mobile Performance & Responsive Workspace Styles ─── */
+@media (max-width: 640px) {
+  .grid {
+    grid-template-columns: 1fr !important;
+    gap: 14px !important;
+  }
+
+  .card {
+    padding: 16px !important;
+    border-radius: 12px !important;
+    gap: 10px !important;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px !important; /* Prevents iOS auto-zoom on focus */
+    touch-action: manipulation;
+  }
+
+  .btn,
+  button {
+    touch-action: manipulation;
   }
 }
+
+/* Smooth Touch-Scrollable Tabs Track for Workspace & Event Navigation */
+.workspace-tabs-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding: 4px 2px 8px 2px;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.workspace-tabs-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.workspace-header-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 640px) {
+  .workspace-header-actions {
+    width: 100%;
+    margin-top: 12px;
+  }
+
+  .workspace-header-actions > * {
+    flex: 1 1 calc(50% - 6px);
+    text-align: center;
+    justify-content: center;
+  }
+}
+
+/* Low-power / Mobile performance optimizations */
+@media (max-width: 768px) {
+  .no-mobile-blur {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
+}
+
+
 
 
 
