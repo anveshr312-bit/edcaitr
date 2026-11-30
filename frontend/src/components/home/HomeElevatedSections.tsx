@@ -3,7 +3,7 @@
 import React, { useMemo, useState } from 'react';
 import { MARQUEE_GUESTS, PAST_SPEAKERS, PAST_INVESTORS, EDITORIAL_IMAGES, PARTNER_ORGANIZATIONS } from '../../data/seedData';
 import { GuestCoverflow } from '../ui/GuestCoverflow';
-import CircularCarousel, { type CircularCarouselItem } from '../ui/CircularCarousel';
+import Smooth3DSlideshow, { type Slide } from '../ui/Smooth3DSlideshow';
 import { AccordionGallery, type AccordionGalleryItem } from '../ui/AccordionGallery';
 import { LogoLoop } from '../ui/LogoLoop';
 
@@ -34,13 +34,14 @@ export function HomeSpeakersSection() {
 }
 
 export function HomeInvestorsSection() {
-  const investorItems: CircularCarouselItem[] = useMemo(
+  const investorSlides: Slide[] = useMemo(
     () =>
       PAST_INVESTORS.map((inv) => ({
-        src: inv.image || '',
-        alt: `${inv.name} — ${inv.designation}`,
-        title: inv.name,
-        subtitle: `${inv.designation} · ${inv.organization}`,
+        image: {
+          src: inv.image || '',
+          alt: `${inv.name} — ${inv.designation}`,
+        },
+        title: `${inv.name}\n${inv.organization} · ${inv.designation}`,
       })),
     []
   );
@@ -64,14 +65,17 @@ export function HomeInvestorsSection() {
       </div>
 
       <div style={{ width: '100%', height: '560px', position: 'relative' }}>
-        <CircularCarousel
-          items={investorItems}
-          preset="cylinder"
-          intro="rise"
-          cardWidth={220}
-          aspectRatio={1}
-          speed={14}
-          captions
+        <Smooth3DSlideshow
+          slides={investorSlides}
+          cardWidth={420}
+          cardHeight={480}
+          radius={4}
+          tilt={12}
+          sideTilt={7}
+          gap={7}
+          opacity={65}
+          showTitle={true}
+          titleColor="#ffffff"
         />
       </div>
     </section>
@@ -85,7 +89,7 @@ export function HomeAccordionSection() {
     () => [
       {
         image: EDITORIAL_IMAGES.summitStage,
-        label: 'FOKUS X E-Summit',
+        label: 'E-Summit',
         subtitle: 'Auditorium Main Stage · 2 Lakh+ Outreach',
         code: 'SUMMIT',
       },
@@ -109,7 +113,7 @@ export function HomeAccordionSection() {
       },
       {
         image: EDITORIAL_IMAGES.kriyetaSprint,
-        label: 'Kriyeta Hackathon Sprint',
+        label: 'Kriyeta Hackathon',
         subtitle: '48-Hour National Build Marathon',
         code: 'HACK',
       },

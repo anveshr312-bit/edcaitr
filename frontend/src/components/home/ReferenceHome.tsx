@@ -21,7 +21,7 @@ import { AccordionGallery } from '../ui/AccordionGallery';
 import { AnimatedContent } from '../ui/AnimatedContent';
 import { useHomeViewport } from './HomeHeroDrift';
 import { GuestCoverflow } from '../ui/GuestCoverflow';
-import CircularCarousel, { type CircularCarouselItem } from '../ui/CircularCarousel';
+import Smooth3DSlideshow, { type Slide } from '../ui/Smooth3DSlideshow';
 
 import { LiquidButton } from '../ui/LiquidButton';
 import { LogoLoop, type LogoNodeItem } from '../ui/LogoLoop';
@@ -79,13 +79,14 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
     [events]
   );
 
-  const investorCarouselItems: CircularCarouselItem[] = useMemo(
+  const investorSlides: Slide[] = useMemo(
     () =>
       PAST_INVESTORS.map((inv) => ({
-        src: inv.image || '',
-        alt: `${inv.name} — ${inv.designation}`,
-        title: inv.name,
-        subtitle: `${inv.designation} · ${inv.organization}`,
+        image: {
+          src: inv.image || '',
+          alt: `${inv.name} — ${inv.designation}`,
+        },
+        title: `${inv.name}\n${inv.organization} · ${inv.designation}`,
       })),
     []
   );
@@ -199,32 +200,19 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
         </div>
 
         <AnimatedContent distance={32} duration={0.7} threshold={0.1}>
-          <div style={{ width: '100%', height: '560px', position: 'relative' }}>
-            <CircularCarousel
-              items={investorCarouselItems}
-              preset="cylinder"
-              intro="rise"
-              cardWidth={220}
-              aspectRatio={1}
-              speed={14}
-              captions
+          <div className="w-full h-[480px] sm:h-[540px] md:h-[580px] relative flex items-center justify-center">
+            <Smooth3DSlideshow
+              slides={investorSlides}
+              cardWidth={viewport === 'mobile' ? 290 : viewport === 'tablet' ? 360 : 420}
+              cardHeight={viewport === 'mobile' ? 380 : viewport === 'tablet' ? 440 : 490}
+              radius={4}
+              tilt={12}
+              sideTilt={7}
+              gap={viewport === 'mobile' ? 5 : 7}
+              opacity={65}
+              showTitle={true}
+              titleColor="#ffffff"
             />
-          </div>
-
-          {/* Quick Portfolio & Network Directory */}
-          <div className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 border-t border-[var(--border-hairline)] pt-6">
-            {PAST_INVESTORS.map((inv) => (
-              <div
-                key={inv.id}
-                className="group relative flex flex-col justify-between p-3.5 rounded-[9px] bg-[var(--surface-subtle)]/60 hover:bg-[var(--surface-subtle)] border border-[var(--border-hairline)] hover:border-[#C01E30]/40 transition-all text-center"
-              >
-                <div>
-                  <p className="font-display text-sm font-bold text-[var(--color-2-mood)] line-clamp-1">{inv.name}</p>
-                  <p className="font-mono-data mt-1 text-[11px] text-[#C01E30] dark:text-[#D93848] font-medium">{inv.organization}</p>
-                </div>
-                <p className="mt-2 text-[11px] text-[var(--ink-muted)] line-clamp-1">{inv.designation}</p>
-              </div>
-            ))}
           </div>
         </AnimatedContent>
       </section>
