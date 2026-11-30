@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '../../../../../lib/supabase/server';
 import { getUserRole } from '../../../../../lib/auth/authorization';
 import EventTeamsClient from './EventTeamsClient';
+import EventSubNav from '../../../../../components/workspace/EventSubNav';
 
 export const dynamic = 'force-dynamic';
 
@@ -142,9 +143,8 @@ export default async function EventTeamsPage({
             </div>
           )}
         </div>
-        <div style={{ display: 'flex', gap: 8, marginTop: 16 }}>
-          <Link href={`/workspace/events/${id}`} style={{ padding: '6px 14px', borderRadius: 'var(--radius-control)', background: 'var(--surface-subtle)', color: 'var(--text-secondary)', border: '1px solid var(--border-hairline)', textDecoration: 'none', fontSize: 13 }}>Overview</Link>
-          <Link href={`/workspace/events/${id}/tasks`} style={{ padding: '6px 14px', borderRadius: 'var(--radius-control)', background: 'var(--surface-subtle)', color: 'var(--text-secondary)', border: '1px solid var(--border-hairline)', textDecoration: 'none', fontSize: 13 }}>Task Board</Link>
+        <div className="mt-4">
+          <EventSubNav eventId={id} />
         </div>
       </div>
 

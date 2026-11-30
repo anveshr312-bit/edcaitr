@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '../../../../../lib/supabase/server';
 import { getUserRole } from '../../../../../lib/auth/authorization';
 import RegistrationsAdminClient from './RegistrationsAdminClient';
+import EventSubNav from '../../../../../components/workspace/EventSubNav';
 
 export const dynamic = 'force-dynamic';
 
@@ -92,6 +93,9 @@ export default async function EventRegistrationsAdminPage({
               QR Check-in →
             </Link>
           </div>
+        </div>
+        <div className="mt-4">
+          <EventSubNav eventId={id} />
         </div>
       </div>
 

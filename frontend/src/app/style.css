@@ -347,6 +347,28 @@ button:disabled {
   cursor: wait;
 }
 
+/* ── Developer Studio Isolated Component Reset ── */
+.dev-studio button,
+.dev-studio button[type="button"],
+.dev-studio button[type="submit"] {
+  background-color: transparent;
+  border-color: transparent;
+  border-width: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  border-radius: 0;
+  box-shadow: none;
+  min-height: 0;
+  text-decoration: none;
+  cursor: pointer;
+}
+.dev-studio button:hover,
+.dev-studio button[type="submit"]:hover {
+  background-color: transparent;
+  border-color: transparent;
+}
+
 :focus-visible {
   outline: 2px solid var(--color-3-accent-personality);
   outline-offset: 2px;

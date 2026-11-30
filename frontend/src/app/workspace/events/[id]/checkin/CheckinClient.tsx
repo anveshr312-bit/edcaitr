@@ -440,6 +440,42 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
     }
   }, [busy, processToken]);
 
+  // Helper to query media stream across fallback constraints
+  async function acquireCameraStream(facing: 'environment' | 'user'): Promise<MediaStream> {
+    const attempts: MediaStreamConstraints[] = [
+      {
+        video: {
+          facingMode: { ideal: facing },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+        audio: false,
+      },
+      {
+        video: { facingMode: facing },
+        audio: false,
+      },
+      {
+        video: true,
+        audio: false,
+      },
+    ];
+
+    let lastError: any = null;
+    for (const c of attempts) {
+      try {
+        const s = await navigator.mediaDevices.getUserMedia(c);
+        if (s) return s;
+      } catch (err: any) {
+        lastError = err;
+        if (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError') {
+          throw err;
+        }
+      }
+    }
+    throw lastError || new Error('No camera stream available');
+  }
+
   // Start Camera with explicit permissions & constraints
   const startCamera = useCallback(
     async (facing: 'environment' | 'user' = facingMode) => {
@@ -464,16 +500,7 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
       }
 
       try {
-        const constraints: MediaStreamConstraints = {
-          video: {
-            facingMode: { ideal: facing },
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
-          },
-          audio: false,
-        };
-
-        const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        const stream = await acquireCameraStream(facing);
         streamRef.current = stream;
 
         // Check torch capabilities
@@ -483,34 +510,39 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
           setHasTorch(Boolean(capabilities.torch));
         }
 
-        // Attach stream to video element
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.setAttribute('playsinline', 'true');
-          videoRef.current.setAttribute('autoplay', 'true');
-          videoRef.current.muted = true;
+        // Attach stream to video element and guarantee active playback before showing
+        const video = videoRef.current;
+        if (video) {
+          video.srcObject = stream;
+          video.playsInline = true;
+          video.muted = true;
+          video.setAttribute('playsinline', 'true');
+          video.setAttribute('webkit-playsinline', 'true');
+
           try {
-            await videoRef.current.play();
-          } catch {}
+            await video.play();
+          } catch (playErr) {
+            console.warn('Video play deferred, waiting for user activation or stream render', playErr);
+          }
         }
 
         setCameraOn(true);
         setFacingMode(facing);
         setCameraError(null);
 
-        // Run scanner frame processing every 200ms
-        scanIntervalRef.current = setInterval(scanVideoFrame, 200);
+        // Run scanner frame processing every 180ms
+        scanIntervalRef.current = setInterval(scanVideoFrame, 180);
       } catch (err: any) {
         console.warn('Camera permission or device error:', err);
         const name = err?.name;
         if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-          setCameraError('Camera permission was denied. Please allow camera access in your browser settings to scan tickets.');
+          setCameraError('Camera permission was denied. Tap the button below to grant permission in your browser.');
         } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-          setCameraError('No camera found on this device.');
+          setCameraError('No camera found on this device. You can manually enter the ticket code or upload a photo.');
         } else if (name === 'NotReadableError' || name === 'TrackStartError') {
-          setCameraError('Camera is currently in use by another app. Please close other camera tabs.');
+          setCameraError('Camera is in use by another app or browser tab. Please close other tabs and retry.');
         } else {
-          setCameraError('Could not start camera. Tap the button below to grant permission and retry.');
+          setCameraError('Could not start camera. Tap the button below to retry with camera permissions.');
         }
         setCameraOn(false);
       } finally {
@@ -605,10 +637,32 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
     e.target.value = '';
   }
 
-  // Auto-attempt starting camera on component mount
+  // Auto-attempt starting camera on component mount if supported and allowed
   useEffect(() => {
-    void startCamera('environment');
+    let active = true;
+
+    if (typeof navigator !== 'undefined' && (navigator as any)?.permissions?.query) {
+      (navigator as any).permissions
+        .query({ name: 'camera' })
+        .then((permissionStatus: { state: string }) => {
+          if (!active) return;
+          if (permissionStatus.state === 'granted') {
+            void startCamera('environment');
+          } else {
+            // Keep camera off and invite volunteer to tap the button (prevents mobile gesture blocks)
+            setCameraOn(false);
+          }
+        })
+        .catch(() => {
+          // If query unsupported, attempt start safely
+          if (active) void startCamera('environment');
+        });
+    } else {
+      void startCamera('environment');
+    }
+
     return () => {
+      active = false;
       if (scanIntervalRef.current) clearInterval(scanIntervalRef.current);
       streamRef.current?.getTracks().forEach((t) => t.stop());
     };
@@ -677,7 +731,7 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
       <div className="relative overflow-hidden rounded-2xl border-2 border-[var(--border-hairline)] bg-black shadow-lg">
         {/* Video Screen container */}
         <div className="relative w-full aspect-[4/3] sm:aspect-video overflow-hidden bg-neutral-950 flex items-center justify-center">
-          {/* Always rendered video tag with callback ref to guarantee immediate srcObject binding */}
+          {/* Video element with native playsInline, muted and onPlaying events */}
           <video
             ref={(el) => {
               videoRef.current = el;
@@ -689,6 +743,7 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
             muted
             playsInline
             autoPlay
+            onPlaying={() => setCameraOn(true)}
             className={`w-full h-full object-cover transition-opacity duration-300 ${
               cameraOn ? 'opacity-100' : 'opacity-0 absolute pointer-events-none'
             }`}

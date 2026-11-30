@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '../../../../lib/supabase/server';
 import { getUserRole } from '../../../../lib/auth/authorization';
 import ManageEventClient from './ManageEventClient';
+import EventSubNav from '../../../../components/workspace/EventSubNav';
 
 export const dynamic = 'force-dynamic';
 
@@ -82,40 +83,8 @@ export default async function ManageEventPage({
           {event.title}
         </h1>
 
-        {/* Sub-nav tabs - Smooth Touch-Scrollable Bar */}
-        <div className="workspace-tabs-scroll pt-1 border-t border-[var(--border-hairline)]">
-          {[
-            { label: 'Overview', href: `/workspace/events/${id}` },
-            { label: 'Operational Teams', href: `/workspace/events/${id}/teams` },
-            { label: 'Task Board', href: `/workspace/events/${id}/tasks` },
-            { label: 'Registrations', href: `/workspace/events/${id}/registrations` },
-            { label: 'QR Check-in', href: `/workspace/events/${id}/checkin` },
-            { label: 'Highlights & Closure', href: `/workspace/events/${id}/closure` },
-          ].map(({ label, href }) => {
-            const isActive = href === `/workspace/events/${id}`;
-            return (
-              <Link
-                key={href}
-                href={href}
-                className={`inline-flex items-center justify-center px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all min-h-[38px] ${
-                  isActive
-                    ? 'bg-[#C01E30] text-white shadow-xs'
-                    : 'bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-hairline)]'
-                }`}
-              >
-                {label}
-              </Link>
-            );
-          })}
-          {event.status !== 'draft' && (
-            <Link
-              href={`/events/${event.slug}`}
-              className="inline-flex items-center justify-center px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap text-[#C01E30] bg-[#C01E30]/10 border border-[#C01E30]/20 min-h-[38px] hover:bg-[#C01E30]/20 transition-all"
-            >
-              Public Page →
-            </Link>
-          )}
-        </div>
+        {/* Unified, sleek, non-wrapping horizontal scroll tabs */}
+        <EventSubNav eventId={id} slug={event.status !== 'draft' ? event.slug : undefined} />
       </div>
 
       <div className="mt-4 sm:mt-6">

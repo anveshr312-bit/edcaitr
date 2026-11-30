@@ -30,6 +30,7 @@ import {
   Mic,
   Minus,
   Monitor,
+  Moon,
   MoveDown,
   MoveUp,
   Palette,
@@ -43,6 +44,7 @@ import {
   Sliders,
   Smartphone,
   Sparkles,
+  Sun,
   Tablet,
   Tag,
   Target,
@@ -54,11 +56,12 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import Smooth3DSlideshow, { type Slide } from '../../components/ui/Smooth3DSlideshow';
+import Smooth3DSlideshow from '../../components/ui/Smooth3DSlideshow';
 import { GuestCoverflow } from '../../components/ui/GuestCoverflow';
 
 type ViewportType = 'desktop' | 'tablet' | 'mobile';
 type ToolMode = 'inspect' | 'interact';
+type ThemeMode = 'dark' | 'light';
 
 export default function DeveloperStudioPage() {
   // ── Auth state ──
@@ -74,6 +77,8 @@ export default function DeveloperStudioPage() {
   const [selectedKey, setSelectedKey] = useState<string>('hero');
   const [toolMode, setToolMode] = useState<ToolMode>('inspect');
   const [viewport, setViewport] = useState<ViewportType>('desktop');
+  const [canvasTheme, setCanvasTheme] = useState<ThemeMode>('dark');
+  const [studioTheme, setStudioTheme] = useState<ThemeMode>('dark');
   const [zoomLevel, setZoomLevel] = useState<number>(100);
   const [searchFilter, setSearchFilter] = useState('');
   const [isSaving, setIsSaving] = useState(false);
@@ -158,7 +163,7 @@ export default function DeveloperStudioPage() {
 
       localStorage.setItem('edc_dev_token', 'edc_dev_session_secret');
       setIsAuthenticated(true);
-      showToast('Welcome to EDC OpenPencil Developer Studio!');
+      showToast('Welcome to EDC Developer Studio!');
     } catch (err: any) {
       setAuthError(err.message || 'Login failed');
     } finally {
@@ -302,6 +307,10 @@ export default function DeveloperStudioPage() {
     }
   }
 
+  // Theme-adaptive classes for Studio Frame
+  const isDarkStudio = studioTheme === 'dark';
+  const isDarkCanvas = canvasTheme === 'dark';
+
   // ───────────────────────────────────────────────
   // LOGIN SCREEN
   // ───────────────────────────────────────────────
@@ -327,7 +336,7 @@ export default function DeveloperStudioPage() {
               <Sparkles className="h-7 w-7" />
             </div>
             <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20 mb-2">
-              OpenPencil Engine · Figma-Grade Editor
+              Visual Editor · Dark &amp; Light Engine
             </span>
             <h1 className="text-2xl font-bold tracking-tight text-white">
               EDC Developer Studio
@@ -402,58 +411,82 @@ export default function DeveloperStudioPage() {
   }
 
   // ───────────────────────────────────────────────
-  // MAIN FIGMA-GRADE DEVELOPER STUDIO
+  // MAIN FIGMA & OPENPENCIL-GRADE DEVELOPER STUDIO
   // ───────────────────────────────────────────────
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#0a0c10] text-[#e1e4ea] font-sans select-none">
+    <div
+      className={`dev-studio flex h-screen w-screen flex-col overflow-hidden font-sans select-none ${
+        isDarkStudio
+          ? 'bg-[#0a0c10] text-[#e1e4ea]'
+          : 'bg-[#f0f2f5] text-[#111318]'
+      }`}
+    >
       {/* ── 1. TOP APP BAR ── */}
-      <header className="flex h-14 shrink-0 items-center justify-between border-b border-white/10 bg-[#12151c] px-3.5 z-30">
+      <header
+        className={`flex h-14 shrink-0 items-center justify-between border-b px-3.5 z-30 transition-colors ${
+          isDarkStudio
+            ? 'bg-[#12151c] border-white/10 text-white'
+            : 'bg-white border-neutral-200 text-neutral-900 shadow-xs'
+        }`}
+      >
         {/* Left: Brand & File State */}
         <div className="flex items-center gap-3">
           <Link
             href="/"
-            className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-white/5 transition-colors"
+            className={`flex items-center gap-2 rounded-lg p-1.5 transition-colors ${
+              isDarkStudio ? 'hover:bg-white/5' : 'hover:bg-neutral-100'
+            }`}
             title="View Public Site"
           >
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#C01E30] text-white font-black text-xs">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#C01E30] text-white font-black text-xs shadow-xs">
               E
             </div>
             <div className="hidden sm:block">
-              <span className="text-xs font-bold text-white tracking-wide block">
+              <span className="text-xs font-bold tracking-wide block leading-none">
                 EDC Studio
               </span>
-              <span className="text-[10px] font-mono text-emerald-400 block -mt-0.5">
-                OpenPencil Engine
+              <span className="text-[10px] font-mono text-emerald-500 block mt-0.5">
+                Visual Editor
               </span>
             </div>
           </Link>
 
-          <div className="hidden md:flex items-center gap-2 border-l border-white/10 pl-3">
-            <span className="text-[11px] font-mono text-neutral-400">siteContent.json</span>
+          <div
+            className={`hidden md:flex items-center gap-2 border-l pl-3 ${
+              isDarkStudio ? 'border-white/10' : 'border-neutral-200'
+            }`}
+          >
+            <span className="text-[11px] font-mono opacity-60">siteContent.json</span>
             {hasUnsavedChanges ? (
-              <span className="flex items-center gap-1 text-[10px] font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded-full border border-amber-400/20">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-ping" />
+              <span className="flex items-center gap-1 text-[10px] font-bold text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-500 animate-ping" />
                 Unsaved Edits
               </span>
             ) : (
-              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-full border border-emerald-400/20">
+              <span className="text-[10px] font-bold text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
                 ✓ Synced
               </span>
             )}
           </div>
         </div>
 
-        {/* Center: Tools & Viewport Controls (Figma Toolbar) */}
+        {/* Center: Tools, Viewport & Dual-Theme Controls */}
         <div className="flex items-center gap-2">
           {/* Tool Mode: Inspect (V) vs Interact (H) */}
-          <div className="flex rounded-lg bg-black/50 p-1 border border-white/10">
+          <div
+            className={`flex rounded-lg p-0.5 border ${
+              isDarkStudio
+                ? 'bg-black/50 border-white/10'
+                : 'bg-neutral-100 border-neutral-200'
+            }`}
+          >
             <button
               type="button"
               onClick={() => setToolMode('inspect')}
               className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition-all ${
                 toolMode === 'inspect'
-                  ? 'bg-cyan-500 text-black shadow-sm'
-                  : 'text-neutral-400 hover:text-white'
+                  ? 'bg-cyan-500 text-black shadow-xs'
+                  : 'opacity-70 hover:opacity-100'
               }`}
               title="Inspect & Click-to-Edit Mode (V)"
             >
@@ -465,8 +498,10 @@ export default function DeveloperStudioPage() {
               onClick={() => setToolMode('interact')}
               className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition-all ${
                 toolMode === 'interact'
-                  ? 'bg-white/20 text-white shadow-sm'
-                  : 'text-neutral-400 hover:text-white'
+                  ? isDarkStudio
+                    ? 'bg-white/20 text-white shadow-xs'
+                    : 'bg-white text-black shadow-xs border border-neutral-300'
+                  : 'opacity-70 hover:opacity-100'
               }`}
               title="Interactive Live Preview Mode (H)"
             >
@@ -476,59 +511,120 @@ export default function DeveloperStudioPage() {
           </div>
 
           {/* Viewport Frame Toggle */}
-          <div className="flex rounded-lg bg-black/50 p-1 border border-white/10">
+          <div
+            className={`flex rounded-lg p-0.5 border ${
+              isDarkStudio
+                ? 'bg-black/50 border-white/10'
+                : 'bg-neutral-100 border-neutral-200'
+            }`}
+          >
             <button
               type="button"
               onClick={() => setViewport('desktop')}
               className={`p-1.5 rounded-md transition-all ${
                 viewport === 'desktop'
-                  ? 'bg-white/20 text-white'
-                  : 'text-neutral-400 hover:text-white'
+                  ? isDarkStudio ? 'bg-white/20 text-white' : 'bg-white text-black shadow-xs'
+                  : 'opacity-60 hover:opacity-100'
               }`}
               title="Desktop View (1200px)"
             >
-              <Monitor className="h-4 w-4" />
+              <Monitor className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               onClick={() => setViewport('tablet')}
               className={`p-1.5 rounded-md transition-all ${
                 viewport === 'tablet'
-                  ? 'bg-white/20 text-white'
-                  : 'text-neutral-400 hover:text-white'
+                  ? isDarkStudio ? 'bg-white/20 text-white' : 'bg-white text-black shadow-xs'
+                  : 'opacity-60 hover:opacity-100'
               }`}
               title="Tablet View (768px)"
             >
-              <Tablet className="h-4 w-4" />
+              <Tablet className="h-3.5 w-3.5" />
             </button>
             <button
               type="button"
               onClick={() => setViewport('mobile')}
               className={`p-1.5 rounded-md transition-all ${
                 viewport === 'mobile'
-                  ? 'bg-white/20 text-white'
-                  : 'text-neutral-400 hover:text-white'
+                  ? isDarkStudio ? 'bg-white/20 text-white' : 'bg-white text-black shadow-xs'
+                  : 'opacity-60 hover:opacity-100'
               }`}
               title="Mobile View (375px)"
             >
-              <Smartphone className="h-4 w-4" />
+              <Smartphone className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          {/* Zoom Level */}
-          <div className="hidden lg:flex items-center gap-1 text-[11px] font-mono text-neutral-400 bg-black/40 px-2 py-1 rounded-lg border border-white/10">
+          {/* 🌟 CANVAS THEME TOGGLE (User's primary requirement: edit in both Dark & Light theme) */}
+          <div
+            className={`flex items-center rounded-lg p-0.5 border ${
+              isDarkStudio
+                ? 'bg-black/50 border-white/10'
+                : 'bg-neutral-100 border-neutral-200'
+            }`}
+            title="Preview Canvas Theme (Test website in Light & Dark modes)"
+          >
+            <button
+              type="button"
+              onClick={() => setCanvasTheme('dark')}
+              className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs font-bold transition-all ${
+                canvasTheme === 'dark'
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'opacity-60 hover:opacity-100'
+              }`}
+            >
+              <Moon className="h-3 w-3" />
+              <span className="hidden md:inline">Dark Canvas</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setCanvasTheme('light')}
+              className={`flex items-center gap-1 rounded-md px-2 py-1 text-xs font-bold transition-all ${
+                canvasTheme === 'light'
+                  ? 'bg-amber-400 text-black shadow-xs'
+                  : 'opacity-60 hover:opacity-100'
+              }`}
+            >
+              <Sun className="h-3 w-3" />
+              <span className="hidden md:inline">Light Canvas</span>
+            </button>
+          </div>
+
+          {/* Studio Shell Theme Toggle */}
+          <button
+            type="button"
+            onClick={() => setStudioTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+            className={`p-1.5 rounded-lg border transition-all ${
+              isDarkStudio
+                ? 'border-white/10 bg-white/5 text-neutral-300 hover:text-white'
+                : 'border-neutral-200 bg-white text-neutral-700 hover:text-black shadow-xs'
+            }`}
+            title={`Switch Studio Shell to ${isDarkStudio ? 'Light' : 'Dark'} Mode`}
+          >
+            {isDarkStudio ? <Sun className="h-3.5 w-3.5 text-amber-400" /> : <Moon className="h-3.5 w-3.5 text-indigo-600" />}
+          </button>
+
+          {/* Zoom Segmented Controls */}
+          <div
+            className={`hidden lg:flex items-center rounded-lg border text-[11px] font-mono px-1 py-0.5 ${
+              isDarkStudio
+                ? 'bg-black/40 border-white/10 text-neutral-300'
+                : 'bg-white border-neutral-200 text-neutral-700 shadow-xs'
+            }`}
+          >
             <button
               type="button"
               onClick={() => setZoomLevel((z) => Math.max(50, z - 10))}
-              className="hover:text-white"
+              className="px-1.5 py-0.5 hover:opacity-100 opacity-60 font-bold"
             >
               -
             </button>
-            <span>{zoomLevel}%</span>
+            <span className="px-1 font-semibold">{zoomLevel}%</span>
             <button
               type="button"
               onClick={() => setZoomLevel((z) => Math.min(150, z + 10))}
-              className="hover:text-white"
+              className="px-1.5 py-0.5 hover:opacity-100 opacity-60 font-bold"
             >
               +
             </button>
@@ -537,11 +633,15 @@ export default function DeveloperStudioPage() {
 
         {/* Right: Publish, Handover & Actions */}
         <div className="flex items-center gap-2">
-          {/* Quick Actions Dropdown / Icons */}
+          {/* Quick Actions */}
           <button
             type="button"
             onClick={handleExportJson}
-            className="hidden sm:flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-neutral-300 hover:bg-white/10 hover:text-white transition-colors"
+            className={`hidden sm:flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
+              isDarkStudio
+                ? 'border-white/10 bg-white/5 text-neutral-300 hover:bg-white/10 hover:text-white'
+                : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 shadow-xs'
+            }`}
             title="Download JSON Backup"
           >
             <Download className="h-3.5 w-3.5" />
@@ -551,7 +651,11 @@ export default function DeveloperStudioPage() {
           <button
             type="button"
             onClick={() => jsonImportRef.current?.click()}
-            className="hidden sm:flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-neutral-300 hover:bg-white/10 hover:text-white transition-colors"
+            className={`hidden sm:flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
+              isDarkStudio
+                ? 'border-white/10 bg-white/5 text-neutral-300 hover:bg-white/10 hover:text-white'
+                : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 shadow-xs'
+            }`}
             title="Import JSON Backup"
           >
             <Upload className="h-3.5 w-3.5" />
@@ -568,14 +672,16 @@ export default function DeveloperStudioPage() {
           <button
             type="button"
             onClick={() => setSelectedKey('handover')}
-            className={`flex items-center gap-1 rounded-lg border border-white/10 px-2.5 py-1.5 text-xs transition-colors ${
+            className={`flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs transition-colors ${
               selectedKey === 'handover'
-                ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-                : 'bg-white/5 text-neutral-300 hover:bg-white/10 hover:text-white'
+                ? 'bg-amber-500/20 text-amber-500 border-amber-500/40 font-bold'
+                : isDarkStudio
+                ? 'border-white/10 bg-white/5 text-neutral-300 hover:bg-white/10 hover:text-white'
+                : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 shadow-xs'
             }`}
             title="Handover & Password"
           >
-            <Key className="h-3.5 w-3.5 text-amber-400" />
+            <Key className="h-3.5 w-3.5 text-amber-500" />
             <span className="hidden md:inline">Handover</span>
           </button>
 
@@ -601,7 +707,7 @@ export default function DeveloperStudioPage() {
           <button
             type="button"
             onClick={handleLogout}
-            className="rounded-lg p-1.5 text-neutral-400 hover:bg-rose-500/20 hover:text-rose-300 transition-colors"
+            className="rounded-lg p-1.5 text-neutral-400 hover:bg-rose-500/20 hover:text-rose-500 transition-colors"
             title="Sign out of developer mode"
           >
             <LogOut className="h-4 w-4" />
@@ -612,14 +718,20 @@ export default function DeveloperStudioPage() {
       {/* ── 2. THREE-PANE FIGMA WORKSPACE ── */}
       <div className="flex flex-1 overflow-hidden relative">
         {/* ── LEFT PANE: LAYERS & SECTION TREE (Figma Layer Hierarchy) ── */}
-        <aside className="w-64 sm:w-72 shrink-0 border-r border-white/10 bg-[#12151c] flex flex-col z-20">
-          <div className="p-3 border-b border-white/10">
+        <aside
+          className={`w-64 sm:w-72 shrink-0 border-r flex flex-col z-20 transition-colors ${
+            isDarkStudio
+              ? 'bg-[#12151c] border-white/10'
+              : 'bg-white border-neutral-200 shadow-xs'
+          }`}
+        >
+          <div className={`p-3 border-b ${isDarkStudio ? 'border-white/10' : 'border-neutral-200'}`}>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-1.5">
-                <Layers className="h-3.5 w-3.5 text-cyan-400" />
+              <span className="text-[11px] font-bold uppercase tracking-wider opacity-60 flex items-center gap-1.5">
+                <Layers className="h-3.5 w-3.5 text-cyan-500" />
                 <span>Layers &amp; Elements</span>
               </span>
-              <span className="text-[10px] font-mono text-neutral-500">
+              <span className="text-[10px] font-mono opacity-50">
                 All Editable
               </span>
             </div>
@@ -630,9 +742,13 @@ export default function DeveloperStudioPage() {
                 value={searchFilter}
                 onChange={(e) => setSearchFilter(e.target.value)}
                 placeholder="Search buttons, roles, sections…"
-                className="w-full rounded-lg border border-white/10 bg-black/40 px-2.5 py-1.5 pr-7 text-xs text-white placeholder-neutral-500 focus:border-cyan-400 focus:outline-none"
+                className={`w-full rounded-lg border px-2.5 py-1.5 pr-7 text-xs focus:outline-none ${
+                  isDarkStudio
+                    ? 'border-white/10 bg-black/40 text-white placeholder-neutral-500 focus:border-cyan-400'
+                    : 'border-neutral-200 bg-neutral-50 text-neutral-900 placeholder-neutral-400 focus:border-cyan-500'
+                }`}
               />
-              <Search className="absolute right-2 top-2 h-3.5 w-3.5 text-neutral-500" />
+              <Search className="absolute right-2 top-2 h-3.5 w-3.5 opacity-40 pointer-events-none" />
             </div>
           </div>
 
@@ -640,218 +756,127 @@ export default function DeveloperStudioPage() {
           <div className="flex-1 overflow-y-auto p-2 space-y-4 text-xs">
             {/* SECTION: HOME PAGE */}
             <div>
-              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider opacity-50">
                 Home Page
               </div>
               <div className="space-y-0.5">
-                <button
-                  type="button"
-                  onClick={() => setSelectedKey('hero')}
-                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-colors ${
-                    selectedKey.startsWith('hero')
-                      ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
-                      : 'hover:bg-white/5 text-neutral-300'
-                  }`}
-                >
-                  <span className="flex items-center gap-2 truncate">
-                    <Zap className="h-3.5 w-3.5 text-amber-400" />
-                    <span>Hero Section &amp; Buttons</span>
-                  </span>
-                  <span className="text-[10px] font-mono text-neutral-500">2 CTA</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedKey('summit')}
-                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-colors ${
-                    selectedKey.startsWith('summit')
-                      ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
-                      : 'hover:bg-white/5 text-neutral-300'
-                  }`}
-                >
-                  <span className="flex items-center gap-2 truncate">
-                    <Sparkles className="h-3.5 w-3.5 text-[#C01E30]" />
-                    <span>E-Summit Conclave</span>
-                  </span>
-                  <span className="text-[10px] font-mono text-neutral-500">Flagship</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedKey('speakers')}
-                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-colors ${
-                    selectedKey.startsWith('speakers')
-                      ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
-                      : 'hover:bg-white/5 text-neutral-300'
-                  }`}
-                >
-                  <span className="flex items-center gap-2 truncate">
-                    <Mic className="h-3.5 w-3.5 text-indigo-400" />
-                    <span>Keynote Speakers</span>
-                  </span>
-                  <span className="text-[10px] font-mono text-neutral-500">
-                    {content.speakers?.length || 0}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedKey('investors')}
-                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-colors ${
-                    selectedKey.startsWith('investors')
-                      ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
-                      : 'hover:bg-white/5 text-neutral-300'
-                  }`}
-                >
-                  <span className="flex items-center gap-2 truncate">
-                    <Users className="h-3.5 w-3.5 text-emerald-400" />
-                    <span>Angel Investors &amp; VCs</span>
-                  </span>
-                  <span className="text-[10px] font-mono text-neutral-500">
-                    {content.investors?.length || 0}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedKey('initiatives')}
-                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-colors ${
-                    selectedKey.startsWith('initiatives')
-                      ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
-                      : 'hover:bg-white/5 text-neutral-300'
-                  }`}
-                >
-                  <span className="flex items-center gap-2 truncate">
-                    <Grid className="h-3.5 w-3.5 text-rose-400" />
-                    <span>Initiatives &amp; Hackathons</span>
-                  </span>
-                  <span className="text-[10px] font-mono text-neutral-500">
-                    {content.initiatives?.length || 6}
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedKey('metrics')}
-                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-colors ${
-                    selectedKey.startsWith('metrics')
-                      ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
-                      : 'hover:bg-white/5 text-neutral-300'
-                  }`}
-                >
-                  <span className="flex items-center gap-2 truncate">
-                    <Hash className="h-3.5 w-3.5 text-purple-400" />
-                    <span>Audited Impact Numbers</span>
-                  </span>
-                  <span className="text-[10px] font-mono text-neutral-500">
-                    {content.metrics?.length || 6}
-                  </span>
-                </button>
+                {[
+                  { id: 'hero', label: 'Hero Section & Buttons', count: '2 CTA', icon: Zap, iconColor: 'text-amber-500' },
+                  { id: 'summit', label: 'E-Summit Conclave', count: 'Flagship', icon: Sparkles, iconColor: 'text-[#C01E30]' },
+                  { id: 'speakers', label: 'Keynote Speakers', count: content.speakers?.length || 0, icon: Mic, iconColor: 'text-indigo-500' },
+                  { id: 'investors', label: 'Angel Investors & VCs', count: content.investors?.length || 0, icon: Users, iconColor: 'text-emerald-500' },
+                  { id: 'initiatives', label: 'Initiatives & Hackathons', count: content.initiatives?.length || 6, icon: Grid, iconColor: 'text-rose-500' },
+                  { id: 'metrics', label: 'Audited Impact Numbers', count: content.metrics?.length || 6, icon: Hash, iconColor: 'text-purple-500' },
+                ]
+                  .filter((item) => !searchFilter || item.label.toLowerCase().includes(searchFilter.toLowerCase()))
+                  .map((item) => {
+                    const isSelected = selectedKey.startsWith(item.id);
+                    const IconComponent = item.icon;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setSelectedKey(item.id)}
+                        className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-all ${
+                          isSelected
+                            ? isDarkStudio
+                              ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
+                              : 'bg-cyan-50 text-cyan-800 font-bold border border-cyan-300 shadow-xs'
+                            : isDarkStudio
+                            ? 'hover:bg-white/5 text-neutral-300'
+                            : 'hover:bg-neutral-100 text-neutral-700'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 truncate">
+                          <IconComponent className={`h-3.5 w-3.5 ${item.iconColor}`} />
+                          <span>{item.label}</span>
+                        </span>
+                        <span className="text-[10px] font-mono opacity-50">{item.count}</span>
+                      </button>
+                    );
+                  })}
               </div>
             </div>
 
-            {/* SECTION: TEAM & ROLES (Requested explicitly by user) */}
+            {/* SECTION: TEAM & ROLES */}
             <div>
-              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-neutral-400 flex items-center justify-between">
+              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider opacity-50 flex items-center justify-between">
                 <span>Team &amp; Roles</span>
-                <span className="text-[9px] text-cyan-400 font-bold">Full Control</span>
+                <span className="text-[9px] text-cyan-500 font-bold">Full Control</span>
               </div>
               <div className="space-y-0.5">
                 <button
                   type="button"
                   onClick={() => setSelectedKey('team')}
-                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-colors ${
+                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-all ${
                     selectedKey.startsWith('team')
-                      ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
-                      : 'hover:bg-white/5 text-neutral-300'
+                      ? isDarkStudio
+                        ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
+                        : 'bg-cyan-50 text-cyan-800 font-bold border border-cyan-300 shadow-xs'
+                      : isDarkStudio
+                      ? 'hover:bg-white/5 text-neutral-300'
+                      : 'hover:bg-neutral-100 text-neutral-700'
                   }`}
                 >
                   <span className="flex items-center gap-2 truncate">
-                    <Users className="h-3.5 w-3.5 text-emerald-400" />
+                    <Users className="h-3.5 w-3.5 text-emerald-500" />
                     <span>All Anchors, Leads &amp; Roles</span>
                   </span>
-                  <span className="text-[10px] font-mono text-neutral-500">
+                  <span className="text-[10px] font-mono opacity-50">
                     {content.team?.length || 8}
                   </span>
                 </button>
               </div>
             </div>
 
-            {/* SECTION: GLOBAL BUTTONS & CTAS */}
+            {/* SECTION: GLOBAL BUTTONS & BANNER */}
             <div>
-              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider opacity-50">
                 Global Buttons &amp; Banner
               </div>
               <div className="space-y-0.5">
-                <button
-                  type="button"
-                  onClick={() => setSelectedKey('announcement')}
-                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-colors ${
-                    selectedKey === 'announcement'
-                      ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
-                      : 'hover:bg-white/5 text-neutral-300'
-                  }`}
-                >
-                  <span className="flex items-center gap-2 truncate">
-                    <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-                    <span>Top Announcement Marquee</span>
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedKey('globalCtas')}
-                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-colors ${
-                    selectedKey === 'globalCtas'
-                      ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
-                      : 'hover:bg-white/5 text-neutral-300'
-                  }`}
-                >
-                  <span className="flex items-center gap-2 truncate">
-                    <Target className="h-3.5 w-3.5 text-cyan-400" />
-                    <span>Global Action Buttons</span>
-                  </span>
-                  <span className="text-[10px] font-mono text-neutral-500">4 CTAs</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedKey('footer')}
-                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-colors ${
-                    selectedKey === 'footer'
-                      ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
-                      : 'hover:bg-white/5 text-neutral-300'
-                  }`}
-                >
-                  <span className="flex items-center gap-2 truncate">
-                    <Phone className="h-3.5 w-3.5 text-blue-400" />
-                    <span>Footer, Contact &amp; Socials</span>
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => setSelectedKey('theme')}
-                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-colors ${
-                    selectedKey === 'theme'
-                      ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
-                      : 'hover:bg-white/5 text-neutral-300'
-                  }`}
-                >
-                  <span className="flex items-center gap-2 truncate">
-                    <Palette className="h-3.5 w-3.5 text-fuchsia-400" />
-                    <span>Theme Accents &amp; Colors</span>
-                  </span>
-                </button>
+                {[
+                  { id: 'announcement', label: 'Top Announcement Marquee', icon: Sparkles, iconColor: 'text-amber-500' },
+                  { id: 'globalCtas', label: 'Global Action Buttons', icon: Target, iconColor: 'text-cyan-500', count: '4 CTAs' },
+                  { id: 'footer', label: 'Footer, Contact & Socials', icon: Phone, iconColor: 'text-blue-500' },
+                  { id: 'theme', label: 'Theme Accents & Colors', icon: Palette, iconColor: 'text-fuchsia-500' },
+                ]
+                  .filter((item) => !searchFilter || item.label.toLowerCase().includes(searchFilter.toLowerCase()))
+                  .map((item) => {
+                    const isSelected = selectedKey === item.id;
+                    const IconComponent = item.icon;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setSelectedKey(item.id)}
+                        className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-all ${
+                          isSelected
+                            ? isDarkStudio
+                              ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
+                              : 'bg-cyan-50 text-cyan-800 font-bold border border-cyan-300 shadow-xs'
+                            : isDarkStudio
+                            ? 'hover:bg-white/5 text-neutral-300'
+                            : 'hover:bg-neutral-100 text-neutral-700'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 truncate">
+                          <IconComponent className={`h-3.5 w-3.5 ${item.iconColor}`} />
+                          <span>{item.label}</span>
+                        </span>
+                        {item.count && <span className="text-[10px] font-mono opacity-50">{item.count}</span>}
+                      </button>
+                    );
+                  })}
               </div>
             </div>
 
             {/* Quick Reset */}
-            <div className="pt-2 border-t border-white/10">
+            <div className={`pt-2 border-t ${isDarkStudio ? 'border-white/10' : 'border-neutral-200'}`}>
               <button
                 type="button"
                 onClick={handleResetDefaults}
-                className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-neutral-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-neutral-400 hover:text-rose-500 hover:bg-rose-500/10 transition-colors"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Reset to Factory Defaults</span>
@@ -860,10 +885,12 @@ export default function DeveloperStudioPage() {
           </div>
         </aside>
 
-        {/* ── CENTER PANE: THE CANVAS (Live Interactive Preview Frame) ── */}
+        {/* ── CENTER PANE: THE CANVAS (Live Interactive Preview Frame with DUAL THEME PREVIEW) ── */}
         <main
           ref={canvasRef}
-          className="flex-1 overflow-auto bg-[#07090e] flex items-start justify-center p-4 sm:p-8 relative"
+          className={`flex-1 overflow-auto flex items-start justify-center p-4 sm:p-8 relative transition-colors ${
+            isDarkStudio ? 'bg-[#07090e]' : 'bg-[#e5e7eb]'
+          }`}
         >
           {/* Zoom & Viewport Wrapper */}
           <div
@@ -872,34 +899,44 @@ export default function DeveloperStudioPage() {
               transformOrigin: 'top center',
               transition: 'transform 0.15s ease-out, width 0.25s ease-out',
             }}
-            className={`bg-[#0e1015] border border-white/10 shadow-2xl rounded-2xl overflow-hidden transition-all ${
+            className={`shadow-2xl rounded-2xl overflow-hidden border transition-all ${
               viewport === 'desktop'
                 ? 'w-full max-w-[1240px]'
                 : viewport === 'tablet'
                 ? 'w-[768px]'
                 : 'w-[375px]'
+            } ${
+              isDarkCanvas
+                ? 'bg-[#0e1015] border-white/10 text-white'
+                : 'bg-[#fafbfc] border-neutral-300 text-neutral-900 shadow-md'
             }`}
           >
             {/* Device Header Bar */}
-            <div className="flex items-center justify-between px-4 py-2 bg-[#12151c] border-b border-white/10 text-[11px] text-neutral-400 font-mono">
+            <div
+              className={`flex items-center justify-between px-4 py-2 text-[11px] font-mono border-b ${
+                isDarkCanvas
+                  ? 'bg-[#12151c] border-white/10 text-neutral-400'
+                  : 'bg-neutral-100 border-neutral-200 text-neutral-600'
+              }`}
+            >
               <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80 inline-block" />
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-500/80 inline-block" />
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/80 inline-block" />
-                <span className="ml-2 font-bold text-white">
-                  edc-aitr.ac.in · {viewport.toUpperCase()}
+                <span className="h-2.5 w-2.5 rounded-full bg-rose-500 inline-block" />
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-500 inline-block" />
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 inline-block" />
+                <span className="ml-2 font-bold opacity-90">
+                  edc-aitr.ac.in · {viewport.toUpperCase()} · {canvasTheme.toUpperCase()} PREVIEW
                 </span>
               </div>
               <div className="flex items-center gap-2">
                 {toolMode === 'inspect' && (
-                  <span className="text-cyan-400 font-bold bg-cyan-400/10 px-2 py-0.5 rounded border border-cyan-400/30">
-                    Inspect Tool Active: Click any item to edit
+                  <span className="text-cyan-500 font-bold bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/30">
+                    Inspect Tool: Click any element to edit
                   </span>
                 )}
               </div>
             </div>
 
-            {/* LIVE CANVAS MOCKUP & DIRECT EDITABLE REGIONS */}
+            {/* LIVE CANVAS MOCKUP - ADAPTS SEAMLESSLY TO BOTH DARK & LIGHT THEMES */}
             <div className="p-4 sm:p-8 space-y-12">
               {/* 1. TOP ANNOUNCEMENT BANNER */}
               {content.announcement?.enabled && (
@@ -907,15 +944,25 @@ export default function DeveloperStudioPage() {
                   onClick={(e) => handleElementClick('announcement', e)}
                   className={`group relative rounded-xl border p-2.5 text-center text-xs transition-all cursor-pointer ${
                     selectedKey === 'announcement'
-                      ? 'border-cyan-400 bg-cyan-400/10 ring-2 ring-cyan-400/40'
-                      : 'border-amber-500/30 bg-amber-500/10 hover:border-cyan-400/80'
+                      ? 'border-cyan-500 bg-cyan-500/10 ring-2 ring-cyan-500/40'
+                      : isDarkCanvas
+                      ? 'border-amber-500/30 bg-amber-500/10 hover:border-cyan-400'
+                      : 'border-amber-400 bg-amber-50 text-amber-900 hover:border-cyan-500'
                   }`}
                 >
                   <span className="absolute -top-3 left-3 rounded bg-cyan-500 px-1.5 py-0.5 text-[9px] font-bold text-black uppercase opacity-0 group-hover:opacity-100 transition-opacity">
                     Announcement Banner
                   </span>
-                  <div className="flex items-center justify-center gap-2 font-semibold text-amber-300">
-                    <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+                  <div
+                    className={`flex items-center justify-center gap-2 font-semibold ${
+                      isDarkCanvas ? 'text-amber-300' : 'text-amber-900'
+                    }`}
+                  >
+                    <span
+                      className={`rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                        isDarkCanvas ? 'bg-amber-500/20' : 'bg-amber-200 text-amber-950'
+                      }`}
+                    >
                       {content.announcement.badge || 'ANN'}
                     </span>
                     <span>{content.announcement.text}</span>
@@ -929,25 +976,41 @@ export default function DeveloperStudioPage() {
                 onClick={(e) => handleElementClick('hero', e)}
                 className={`group relative rounded-2xl border p-6 sm:p-10 text-center transition-all cursor-pointer ${
                   selectedKey.startsWith('hero')
-                    ? 'border-cyan-400 bg-cyan-400/5 ring-2 ring-cyan-400/40'
-                    : 'border-white/5 hover:border-cyan-400/60'
+                    ? 'border-cyan-500 bg-cyan-500/5 ring-2 ring-cyan-500/40'
+                    : isDarkCanvas
+                    ? 'border-white/5 hover:border-cyan-400/60'
+                    : 'border-neutral-200 bg-white hover:border-cyan-500/60 shadow-xs'
                 }`}
               >
                 <span className="absolute -top-3 left-4 rounded bg-cyan-500 px-2 py-0.5 text-[9px] font-bold text-black uppercase opacity-0 group-hover:opacity-100 transition-opacity">
                   Hero Section (Click to Edit)
                 </span>
 
-                <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-neutral-300 mb-4">
+                <div
+                  className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs mb-4 ${
+                    isDarkCanvas
+                      ? 'border-white/10 bg-white/5 text-neutral-300'
+                      : 'border-neutral-200 bg-neutral-100 text-neutral-700'
+                  }`}
+                >
                   <span className="h-1.5 w-1.5 rounded-full bg-[#C01E30]" />
                   <span>{content.hero?.eyebrow}</span>
                 </div>
 
-                <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white max-w-3xl mx-auto leading-tight">
+                <h1
+                  className={`text-3xl sm:text-5xl font-extrabold tracking-tight max-w-3xl mx-auto leading-tight ${
+                    isDarkCanvas ? 'text-white' : 'text-neutral-900'
+                  }`}
+                >
                   {content.hero?.headline}{' '}
                   <span className="text-[#C01E30]">{content.hero?.headlineAccent}</span>
                 </h1>
 
-                <p className="mt-4 text-sm sm:text-base text-neutral-400 max-w-2xl mx-auto leading-relaxed">
+                <p
+                  className={`mt-4 text-sm sm:text-base max-w-2xl mx-auto leading-relaxed ${
+                    isDarkCanvas ? 'text-neutral-400' : 'text-neutral-600'
+                  }`}
+                >
                   {content.hero?.description}
                 </p>
 
@@ -955,10 +1018,10 @@ export default function DeveloperStudioPage() {
                 <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
                   <div
                     onClick={(e) => handleElementClick('hero.primaryBtn', e)}
-                    className={`rounded-xl px-5 py-2.5 text-xs sm:text-sm font-bold transition-all ${
+                    className={`rounded-xl px-5 py-2.5 text-xs sm:text-sm font-bold transition-all shadow-md ${
                       selectedKey === 'hero.primaryBtn'
-                        ? 'ring-2 ring-cyan-400 bg-[#C01E30] text-white shadow-lg'
-                        : 'bg-[#C01E30] text-white hover:ring-2 hover:ring-cyan-400'
+                        ? 'ring-2 ring-cyan-500 bg-[#C01E30] text-white'
+                        : 'bg-[#C01E30] text-white hover:ring-2 hover:ring-cyan-500'
                     }`}
                   >
                     {content.hero?.primaryBtn?.label || 'Explore Live Events'} →
@@ -966,10 +1029,14 @@ export default function DeveloperStudioPage() {
 
                   <div
                     onClick={(e) => handleElementClick('hero.secondaryBtn', e)}
-                    className={`rounded-xl border border-white/20 bg-white/5 px-5 py-2.5 text-xs sm:text-sm font-semibold transition-all ${
+                    className={`rounded-xl border px-5 py-2.5 text-xs sm:text-sm font-semibold transition-all ${
                       selectedKey === 'hero.secondaryBtn'
-                        ? 'ring-2 ring-cyan-400 text-white'
-                        : 'text-neutral-300 hover:ring-2 hover:ring-cyan-400'
+                        ? 'ring-2 ring-cyan-500'
+                        : 'hover:ring-2 hover:ring-cyan-500'
+                    } ${
+                      isDarkCanvas
+                        ? 'border-white/20 bg-white/5 text-neutral-200'
+                        : 'border-neutral-300 bg-white text-neutral-800 shadow-xs'
                     }`}
                   >
                     {content.hero?.secondaryBtn?.label || 'Sign In to Portal'}
@@ -982,46 +1049,68 @@ export default function DeveloperStudioPage() {
                 onClick={(e) => handleElementClick('summit', e)}
                 className={`group relative rounded-2xl border p-6 sm:p-8 transition-all cursor-pointer ${
                   selectedKey.startsWith('summit')
-                    ? 'border-cyan-400 bg-cyan-400/5 ring-2 ring-cyan-400/40'
-                    : 'border-white/5 hover:border-cyan-400/60'
+                    ? 'border-cyan-500 bg-cyan-500/5 ring-2 ring-cyan-500/40'
+                    : isDarkCanvas
+                    ? 'border-white/5 hover:border-cyan-400/60'
+                    : 'border-neutral-200 bg-white hover:border-cyan-500/60 shadow-xs'
                 }`}
               >
                 <span className="absolute -top-3 left-4 rounded bg-cyan-500 px-2 py-0.5 text-[9px] font-bold text-black uppercase opacity-0 group-hover:opacity-100 transition-opacity">
                   E-Summit Section
                 </span>
 
-                <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
+                <div
+                  className={`flex items-center justify-between border-b pb-3 mb-4 ${
+                    isDarkCanvas ? 'border-white/10' : 'border-neutral-200'
+                  }`}
+                >
                   <span className="text-[10px] font-bold uppercase tracking-widest text-[#C01E30]">
                     {content.summit?.badge}
                   </span>
-                  <span className="text-xs text-neutral-400">EDC AITR · Annual Conclave</span>
+                  <span className="text-xs opacity-60">EDC AITR · Annual Conclave</span>
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
                   <div>
-                    <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+                    <h2
+                      className={`text-2xl sm:text-3xl font-extrabold ${
+                        isDarkCanvas ? 'text-white' : 'text-neutral-900'
+                      }`}
+                    >
                       {content.summit?.title}
                     </h2>
-                    <p className="text-sm font-semibold text-neutral-300 mt-1">
+                    <p
+                      className={`text-sm font-semibold mt-1 ${
+                        isDarkCanvas ? 'text-neutral-300' : 'text-neutral-700'
+                      }`}
+                    >
                       {content.summit?.subtitle}
                     </p>
                     <div className="mt-4 space-y-1 text-xs">
-                      <div className="text-amber-400 font-semibold">
+                      <div className="text-amber-500 font-semibold">
                         📅 {content.summit?.datesText}
                       </div>
-                      <div className="text-neutral-400">
+                      <div className="opacity-70">
                         📍 {content.summit?.venue}
                       </div>
                     </div>
                   </div>
 
                   <div>
-                    <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
+                    <p
+                      className={`text-xs sm:text-sm leading-relaxed ${
+                        isDarkCanvas ? 'text-neutral-300' : 'text-neutral-600'
+                      }`}
+                    >
                       {content.summit?.summary}
                     </p>
                     <div
                       onClick={(e) => handleElementClick('summit.primaryBtn', e)}
-                      className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-neutral-800 px-4 py-2 text-xs font-bold text-white hover:ring-2 hover:ring-cyan-400 transition-all"
+                      className={`mt-4 inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-bold transition-all ${
+                        isDarkCanvas
+                          ? 'bg-neutral-800 text-white hover:ring-2 hover:ring-cyan-400'
+                          : 'bg-neutral-900 text-white hover:ring-2 hover:ring-cyan-500 shadow-xs'
+                      }`}
                     >
                       <span>{content.summit?.primaryBtn?.label || 'View Conclave Details'}</span>
                       <ArrowUpRight className="h-3.5 w-3.5" />
@@ -1035,8 +1124,10 @@ export default function DeveloperStudioPage() {
                 onClick={(e) => handleElementClick('speakers', e)}
                 className={`group relative rounded-2xl border p-5 sm:p-6 transition-all cursor-pointer ${
                   selectedKey.startsWith('speakers')
-                    ? 'border-cyan-400 bg-cyan-400/5 ring-2 ring-cyan-400/40'
-                    : 'border-white/5 hover:border-cyan-400/60'
+                    ? 'border-cyan-500 bg-cyan-500/5 ring-2 ring-cyan-500/40'
+                    : isDarkCanvas
+                    ? 'border-white/5 hover:border-cyan-400/60'
+                    : 'border-neutral-200 bg-white hover:border-cyan-500/60 shadow-xs'
                 }`}
               >
                 <span className="absolute -top-3 left-4 rounded bg-cyan-500 px-2 py-0.5 text-[9px] font-bold text-black uppercase opacity-0 group-hover:opacity-100 transition-opacity">
@@ -1048,14 +1139,32 @@ export default function DeveloperStudioPage() {
                     <span className="text-[10px] font-bold uppercase tracking-wider text-[#C01E30]">
                       Keynote Speakers Archive
                     </span>
-                    <h3 className="text-xl font-bold text-white">Guests We Hosted</h3>
+                    <h3
+                      className={`text-xl font-bold ${
+                        isDarkCanvas ? 'text-white' : 'text-neutral-900'
+                      }`}
+                    >
+                      Guests We Hosted
+                    </h3>
                   </div>
-                  <span className="rounded-full bg-white/10 px-3 py-1 text-xs text-neutral-300">
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs border ${
+                      isDarkCanvas
+                        ? 'bg-white/10 border-white/10 text-neutral-300'
+                        : 'bg-neutral-100 border-neutral-200 text-neutral-700'
+                    }`}
+                  >
                     {content.speakers?.length || 0} Speakers
                   </span>
                 </div>
 
-                <div className="overflow-hidden rounded-xl border border-white/10 bg-black/40 p-3">
+                <div
+                  className={`overflow-hidden rounded-xl border p-3 ${
+                    isDarkCanvas
+                      ? 'border-white/10 bg-black/40'
+                      : 'border-neutral-200 bg-neutral-100'
+                  }`}
+                >
                   <GuestCoverflow guests={(content.speakers || []).slice(0, 8)} />
                 </div>
               </div>
@@ -1065,8 +1174,10 @@ export default function DeveloperStudioPage() {
                 onClick={(e) => handleElementClick('investors', e)}
                 className={`group relative rounded-2xl border p-5 sm:p-6 transition-all cursor-pointer ${
                   selectedKey.startsWith('investors')
-                    ? 'border-cyan-400 bg-cyan-400/5 ring-2 ring-cyan-400/40'
-                    : 'border-white/5 hover:border-cyan-400/60'
+                    ? 'border-cyan-500 bg-cyan-500/5 ring-2 ring-cyan-500/40'
+                    : isDarkCanvas
+                    ? 'border-white/5 hover:border-cyan-400/60'
+                    : 'border-neutral-200 bg-white hover:border-cyan-500/60 shadow-xs'
                 }`}
               >
                 <span className="absolute -top-3 left-4 rounded bg-cyan-500 px-2 py-0.5 text-[9px] font-bold text-black uppercase opacity-0 group-hover:opacity-100 transition-opacity">
@@ -1078,14 +1189,32 @@ export default function DeveloperStudioPage() {
                     <span className="text-[10px] font-bold uppercase tracking-wider text-[#C01E30]">
                       Venture Capital &amp; Angel Syndicates
                     </span>
-                    <h3 className="text-xl font-bold text-white">Angel Investors &amp; VCs</h3>
+                    <h3
+                      className={`text-xl font-bold ${
+                        isDarkCanvas ? 'text-white' : 'text-neutral-900'
+                      }`}
+                    >
+                      Angel Investors &amp; VCs
+                    </h3>
                   </div>
-                  <span className="rounded-full bg-white/10 px-3 py-1 text-xs text-neutral-300">
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs border ${
+                      isDarkCanvas
+                        ? 'bg-white/10 border-white/10 text-neutral-300'
+                        : 'bg-neutral-100 border-neutral-200 text-neutral-700'
+                    }`}
+                  >
                     {content.investors?.length || 0} Investors
                   </span>
                 </div>
 
-                <div className="w-full h-[320px] relative flex items-center justify-center bg-black/40 rounded-xl border border-white/10 overflow-hidden">
+                <div
+                  className={`w-full h-[320px] relative flex items-center justify-center rounded-xl border overflow-hidden ${
+                    isDarkCanvas
+                      ? 'bg-black/40 border-white/10'
+                      : 'bg-neutral-100 border-neutral-200'
+                  }`}
+                >
                   <Smooth3DSlideshow
                     slides={(content.investors || []).map((inv: any) => ({
                       image: { src: inv.image || '', alt: inv.name },
@@ -1099,18 +1228,20 @@ export default function DeveloperStudioPage() {
                     gap={6}
                     opacity={70}
                     showTitle={true}
-                    titleColor="#ffffff"
+                    titleColor={isDarkCanvas ? '#ffffff' : '#111318'}
                   />
                 </div>
               </div>
 
-              {/* 6. TEAM, ANCHORS & ROLES SECTION (User's primary requirement) */}
+              {/* 6. TEAM, ANCHORS & ROLES SECTION */}
               <div
                 onClick={(e) => handleElementClick('team', e)}
                 className={`group relative rounded-2xl border p-5 sm:p-6 transition-all cursor-pointer ${
                   selectedKey.startsWith('team')
-                    ? 'border-cyan-400 bg-cyan-400/5 ring-2 ring-cyan-400/40'
-                    : 'border-white/5 hover:border-cyan-400/60'
+                    ? 'border-cyan-500 bg-cyan-500/5 ring-2 ring-cyan-500/40'
+                    : isDarkCanvas
+                    ? 'border-white/5 hover:border-cyan-400/60'
+                    : 'border-neutral-200 bg-white hover:border-cyan-500/60 shadow-xs'
                 }`}
               >
                 <span className="absolute -top-3 left-4 rounded bg-cyan-500 px-2 py-0.5 text-[9px] font-bold text-black uppercase opacity-0 group-hover:opacity-100 transition-opacity">
@@ -1122,9 +1253,15 @@ export default function DeveloperStudioPage() {
                     <span className="text-[10px] font-bold uppercase tracking-wider text-[#C01E30]">
                       Leadership &amp; Execution Roles
                     </span>
-                    <h3 className="text-xl font-bold text-white">EDC Anchors &amp; Core Team</h3>
+                    <h3
+                      className={`text-xl font-bold ${
+                        isDarkCanvas ? 'text-white' : 'text-neutral-900'
+                      }`}
+                    >
+                      EDC Anchors &amp; Core Team
+                    </h3>
                   </div>
-                  <span className="rounded-full bg-emerald-500/15 text-emerald-400 px-3 py-1 text-xs font-bold border border-emerald-500/30">
+                  <span className="rounded-full bg-emerald-500/15 text-emerald-500 px-3 py-1 text-xs font-bold border border-emerald-500/30">
                     {content.team?.length || 0} Configured Roles
                   </span>
                 </div>
@@ -1137,11 +1274,13 @@ export default function DeveloperStudioPage() {
                       onClick={(e) => handleElementClick(`team.${idx}`, e)}
                       className={`rounded-xl border p-3 text-center transition-all ${
                         selectedKey === `team.${idx}`
-                          ? 'border-cyan-400 bg-cyan-400/15 shadow-md'
-                          : 'border-white/10 bg-white/5 hover:border-cyan-400/50'
+                          ? 'border-cyan-500 bg-cyan-500/15 shadow-md'
+                          : isDarkCanvas
+                          ? 'border-white/10 bg-white/5 hover:border-cyan-400/50'
+                          : 'border-neutral-200 bg-neutral-50 hover:border-cyan-500 shadow-xs'
                       }`}
                     >
-                      <div className="h-14 w-14 rounded-full mx-auto mb-2 overflow-hidden bg-neutral-800 border border-white/20 flex items-center justify-center">
+                      <div className="h-14 w-14 rounded-full mx-auto mb-2 overflow-hidden bg-neutral-200 dark:bg-neutral-800 border border-neutral-300 dark:border-white/20 flex items-center justify-center">
                         {member.image ? (
                           // eslint-disable-next-line @next/next/no-img-element
                           <img
@@ -1150,14 +1289,24 @@ export default function DeveloperStudioPage() {
                             className="h-full w-full object-cover"
                           />
                         ) : (
-                          <User className="h-6 w-6 text-neutral-400" />
+                          <User className="h-6 w-6 opacity-40" />
                         )}
                       </div>
-                      <h4 className="text-xs font-bold text-white truncate">{member.name}</h4>
+                      <h4
+                        className={`text-xs font-bold truncate ${
+                          isDarkCanvas ? 'text-white' : 'text-neutral-900'
+                        }`}
+                      >
+                        {member.name}
+                      </h4>
                       <p className="text-[10px] text-[#C01E30] font-semibold truncate">
                         {member.designation}
                       </p>
-                      <span className="mt-1 inline-block text-[9px] uppercase tracking-wider text-neutral-400 bg-black/40 px-2 py-0.5 rounded-full">
+                      <span
+                        className={`mt-1 inline-block text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                          isDarkCanvas ? 'bg-black/40 text-neutral-400' : 'bg-neutral-200 text-neutral-700'
+                        }`}
+                      >
                         {member.role?.replace('_', ' ')}
                       </span>
                     </div>
@@ -1170,8 +1319,10 @@ export default function DeveloperStudioPage() {
                 onClick={(e) => handleElementClick('initiatives', e)}
                 className={`group relative rounded-2xl border p-5 sm:p-6 transition-all cursor-pointer ${
                   selectedKey.startsWith('initiatives')
-                    ? 'border-cyan-400 bg-cyan-400/5 ring-2 ring-cyan-400/40'
-                    : 'border-white/5 hover:border-cyan-400/60'
+                    ? 'border-cyan-500 bg-cyan-500/5 ring-2 ring-cyan-500/40'
+                    : isDarkCanvas
+                    ? 'border-white/5 hover:border-cyan-400/60'
+                    : 'border-neutral-200 bg-white hover:border-cyan-500/60 shadow-xs'
                 }`}
               >
                 <span className="absolute -top-3 left-4 rounded bg-cyan-500 px-2 py-0.5 text-[9px] font-bold text-black uppercase opacity-0 group-hover:opacity-100 transition-opacity">
@@ -1183,9 +1334,21 @@ export default function DeveloperStudioPage() {
                     <span className="text-[10px] font-bold uppercase tracking-wider text-[#C01E30]">
                       Flagship Programs
                     </span>
-                    <h3 className="text-xl font-bold text-white">Our Year-Round Initiatives</h3>
+                    <h3
+                      className={`text-xl font-bold ${
+                        isDarkCanvas ? 'text-white' : 'text-neutral-900'
+                      }`}
+                    >
+                      Our Year-Round Initiatives
+                    </h3>
                   </div>
-                  <span className="rounded-full bg-white/10 px-3 py-1 text-xs text-neutral-300">
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs border ${
+                      isDarkCanvas
+                        ? 'bg-white/10 border-white/10 text-neutral-300'
+                        : 'bg-neutral-100 border-neutral-200 text-neutral-700'
+                    }`}
+                  >
                     {content.initiatives?.length || 0} Programs
                   </span>
                 </div>
@@ -1195,13 +1358,23 @@ export default function DeveloperStudioPage() {
                     <div
                       key={init.code || idx}
                       onClick={(e) => handleElementClick(`initiatives.${idx}`, e)}
-                      className="rounded-xl border border-white/10 bg-white/5 p-3 text-left hover:border-cyan-400 transition-colors"
+                      className={`rounded-xl border p-3 text-left transition-colors ${
+                        isDarkCanvas
+                          ? 'border-white/10 bg-white/5 hover:border-cyan-400'
+                          : 'border-neutral-200 bg-neutral-50 hover:border-cyan-500 shadow-xs'
+                      }`}
                     >
                       <span className="text-[10px] font-mono font-bold text-[#C01E30]">
                         {init.code} · {init.cadence}
                       </span>
-                      <h4 className="text-xs font-bold text-white mt-1">{init.title}</h4>
-                      <p className="text-[11px] text-neutral-400 mt-1 line-clamp-2">
+                      <h4
+                        className={`text-xs font-bold mt-1 ${
+                          isDarkCanvas ? 'text-white' : 'text-neutral-900'
+                        }`}
+                      >
+                        {init.title}
+                      </h4>
+                      <p className="text-[11px] opacity-70 mt-1 line-clamp-2">
                         {init.summary}
                       </p>
                     </div>
@@ -1214,8 +1387,10 @@ export default function DeveloperStudioPage() {
                 onClick={(e) => handleElementClick('metrics', e)}
                 className={`group relative rounded-2xl border p-5 sm:p-6 transition-all cursor-pointer ${
                   selectedKey.startsWith('metrics')
-                    ? 'border-cyan-400 bg-cyan-400/5 ring-2 ring-cyan-400/40'
-                    : 'border-white/5 hover:border-cyan-400/60'
+                    ? 'border-cyan-500 bg-cyan-500/5 ring-2 ring-cyan-500/40'
+                    : isDarkCanvas
+                    ? 'border-white/5 hover:border-cyan-400/60'
+                    : 'border-neutral-200 bg-white hover:border-cyan-500/60 shadow-xs'
                 }`}
               >
                 <span className="absolute -top-3 left-4 rounded bg-cyan-500 px-2 py-0.5 text-[9px] font-bold text-black uppercase opacity-0 group-hover:opacity-100 transition-opacity">
@@ -1223,8 +1398,14 @@ export default function DeveloperStudioPage() {
                 </span>
 
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-xl font-bold text-white">Numbers That We Hit</h3>
-                  <span className="text-xs text-neutral-400">Audited Outcomes</span>
+                  <h3
+                    className={`text-xl font-bold ${
+                      isDarkCanvas ? 'text-white' : 'text-neutral-900'
+                    }`}
+                  >
+                    Numbers That We Hit
+                  </h3>
+                  <span className="text-xs opacity-60">Audited Outcomes</span>
                 </div>
 
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -1232,11 +1413,21 @@ export default function DeveloperStudioPage() {
                     <div
                       key={m.label || idx}
                       onClick={(e) => handleElementClick(`metrics.${idx}`, e)}
-                      className="rounded-xl border border-white/10 bg-black/40 p-3 hover:border-cyan-400 transition-colors"
+                      className={`rounded-xl border p-3 transition-colors ${
+                        isDarkCanvas
+                          ? 'border-white/10 bg-black/40 hover:border-cyan-400'
+                          : 'border-neutral-200 bg-neutral-50 hover:border-cyan-500 shadow-xs'
+                      }`}
                     >
                       <div className="text-xl font-extrabold text-[#C01E30]">{m.value}</div>
-                      <div className="text-xs font-bold text-white mt-0.5">{m.label}</div>
-                      <div className="text-[10px] text-neutral-400 mt-1 line-clamp-1">{m.detail}</div>
+                      <div
+                        className={`text-xs font-bold mt-0.5 ${
+                          isDarkCanvas ? 'text-white' : 'text-neutral-900'
+                        }`}
+                      >
+                        {m.label}
+                      </div>
+                      <div className="text-[10px] opacity-70 mt-1 line-clamp-1">{m.detail}</div>
                     </div>
                   ))}
                 </div>
@@ -1247,8 +1438,10 @@ export default function DeveloperStudioPage() {
                 onClick={(e) => handleElementClick('globalCtas', e)}
                 className={`group relative rounded-2xl border p-6 text-center transition-all cursor-pointer ${
                   selectedKey === 'globalCtas' || selectedKey === 'footer'
-                    ? 'border-cyan-400 bg-cyan-400/5 ring-2 ring-cyan-400/40'
-                    : 'border-white/5 hover:border-cyan-400/60'
+                    ? 'border-cyan-500 bg-cyan-500/5 ring-2 ring-cyan-500/40'
+                    : isDarkCanvas
+                    ? 'border-white/5 hover:border-cyan-400/60'
+                    : 'border-neutral-200 bg-white hover:border-cyan-500/60 shadow-xs'
                 }`}
               >
                 <span className="absolute -top-3 left-4 rounded bg-cyan-500 px-2 py-0.5 text-[9px] font-bold text-black uppercase opacity-0 group-hover:opacity-100 transition-opacity">
@@ -1259,15 +1452,31 @@ export default function DeveloperStudioPage() {
                   <span className="rounded-full bg-[#C01E30] px-4 py-2 text-xs font-bold text-white shadow">
                     {content.globalCtas?.joinEdc?.label || 'Apply to Join EDC'}
                   </span>
-                  <span className="rounded-full border border-white/20 bg-white/5 px-4 py-2 text-xs font-bold text-white">
+                  <span
+                    className={`rounded-full border px-4 py-2 text-xs font-bold ${
+                      isDarkCanvas
+                        ? 'border-white/20 bg-white/5 text-white'
+                        : 'border-neutral-300 bg-white text-neutral-800 shadow-xs'
+                    }`}
+                  >
                     {content.globalCtas?.partnerWithUs?.label || 'Request Partnership Deck'}
                   </span>
-                  <span className="rounded-full border border-white/20 bg-white/5 px-4 py-2 text-xs font-bold text-white">
+                  <span
+                    className={`rounded-full border px-4 py-2 text-xs font-bold ${
+                      isDarkCanvas
+                        ? 'border-white/20 bg-white/5 text-white'
+                        : 'border-neutral-300 bg-white text-neutral-800 shadow-xs'
+                    }`}
+                  >
                     {content.globalCtas?.contactDesk?.label || 'Submit Startup Brief'}
                   </span>
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between text-xs text-neutral-400">
+                <div
+                  className={`mt-6 pt-4 border-t flex flex-wrap items-center justify-between text-xs opacity-70 ${
+                    isDarkCanvas ? 'border-white/10' : 'border-neutral-200'
+                  }`}
+                >
                   <span>{content.footer?.email || 'edc@acropolis.in'}</span>
                   <span>{content.footer?.phone || '+91 731 473 0000'}</span>
                   <span className="truncate max-w-xs">{content.footer?.address}</span>
@@ -1278,16 +1487,26 @@ export default function DeveloperStudioPage() {
         </main>
 
         {/* ── RIGHT PANE: DEEP PROPERTY INSPECTOR (Figma-Style Inspector) ── */}
-        <aside className="w-80 sm:w-96 shrink-0 border-l border-white/10 bg-[#12151c] flex flex-col z-20 overflow-y-auto">
+        <aside
+          className={`w-80 sm:w-96 shrink-0 border-l flex flex-col z-20 overflow-y-auto transition-colors ${
+            isDarkStudio
+              ? 'bg-[#12151c] border-white/10'
+              : 'bg-white border-neutral-200 shadow-xs'
+          }`}
+        >
           {/* Header of Inspector */}
-          <div className="p-3.5 border-b border-white/10 bg-[#161a24] flex items-center justify-between">
+          <div
+            className={`p-3.5 border-b flex items-center justify-between ${
+              isDarkStudio ? 'bg-[#161a24] border-white/10' : 'bg-neutral-100 border-neutral-200'
+            }`}
+          >
             <div className="flex items-center gap-2">
-              <Sliders className="h-4 w-4 text-cyan-400" />
-              <span className="text-xs font-bold uppercase tracking-wider text-white">
+              <Sliders className="h-4 w-4 text-cyan-500" />
+              <span className="text-xs font-bold uppercase tracking-wider">
                 Properties Inspector
               </span>
             </div>
-            <span className="text-[10px] font-mono text-cyan-400 bg-cyan-400/10 px-2 py-0.5 rounded border border-cyan-400/20">
+            <span className="text-[10px] font-mono text-cyan-500 bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/20">
               {selectedKey}
             </span>
           </div>
@@ -1297,13 +1516,17 @@ export default function DeveloperStudioPage() {
             {/* ── CASE 1: HERO SECTION OR HERO BUTTONS ── */}
             {selectedKey.startsWith('hero') && (
               <div className="space-y-4">
-                <div className="flex items-center gap-2 text-white font-bold text-sm border-b border-white/10 pb-2">
-                  <Zap className="h-4 w-4 text-amber-400" />
+                <div
+                  className={`flex items-center gap-2 font-bold text-sm border-b pb-2 ${
+                    isDarkStudio ? 'border-white/10' : 'border-neutral-200'
+                  }`}
+                >
+                  <Zap className="h-4 w-4 text-amber-500" />
                   <span>Hero Section &amp; Buttons</span>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                  <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                     Top Eyebrow Badge
                   </label>
                   <input
@@ -1315,12 +1538,16 @@ export default function DeveloperStudioPage() {
                         hero: { ...prev.hero, eyebrow: e.target.value },
                       }))
                     }
-                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                    className={`w-full rounded-lg border px-3 py-2 focus:outline-none ${
+                      isDarkStudio
+                        ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                        : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                    }`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                  <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                     Main Headline
                   </label>
                   <input
@@ -1332,12 +1559,16 @@ export default function DeveloperStudioPage() {
                         hero: { ...prev.hero, headline: e.target.value },
                       }))
                     }
-                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                    className={`w-full rounded-lg border px-3 py-2 focus:outline-none ${
+                      isDarkStudio
+                        ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                        : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                    }`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                  <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                     Headline Accent Word (Red text)
                   </label>
                   <input
@@ -1349,12 +1580,16 @@ export default function DeveloperStudioPage() {
                         hero: { ...prev.hero, headlineAccent: e.target.value },
                       }))
                     }
-                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-[#C01E30] font-bold focus:border-cyan-400 focus:outline-none"
+                    className={`w-full rounded-lg border px-3 py-2 text-[#C01E30] font-bold focus:outline-none ${
+                      isDarkStudio
+                        ? 'border-white/10 bg-black/40 focus:border-cyan-400'
+                        : 'border-neutral-300 bg-white focus:border-cyan-500 shadow-xs'
+                    }`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                  <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                     Narrative Pitch / Description
                   </label>
                   <textarea
@@ -1366,18 +1601,26 @@ export default function DeveloperStudioPage() {
                         hero: { ...prev.hero, description: e.target.value },
                       }))
                     }
-                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none leading-relaxed"
+                    className={`w-full rounded-lg border px-3 py-2 focus:outline-none leading-relaxed ${
+                      isDarkStudio
+                        ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                        : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                    }`}
                   />
                 </div>
 
                 {/* Primary Button Controls */}
-                <div className="rounded-xl border border-white/10 bg-black/30 p-3 space-y-3">
-                  <div className="flex items-center justify-between text-white font-bold text-xs">
+                <div
+                  className={`rounded-xl border p-3 space-y-3 ${
+                    isDarkStudio ? 'border-white/10 bg-black/30' : 'border-neutral-200 bg-neutral-50 shadow-xs'
+                  }`}
+                >
+                  <div className="flex items-center justify-between font-bold text-xs">
                     <span>Primary Action Button</span>
-                    <span className="text-[10px] text-cyan-400">#hero-btn-1</span>
+                    <span className="text-[10px] text-cyan-500">#hero-btn-1</span>
                   </div>
                   <div>
-                    <label className="block text-[10px] text-neutral-400 uppercase mb-1">
+                    <label className="block text-[10px] opacity-60 uppercase mb-1">
                       Button Label
                     </label>
                     <input
@@ -1392,11 +1635,15 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className="w-full rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 text-white focus:border-cyan-400 focus:outline-none"
+                      className={`w-full rounded-lg border px-2.5 py-1.5 focus:outline-none ${
+                        isDarkStudio
+                          ? 'border-white/10 bg-black/50 text-white focus:border-cyan-400'
+                          : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500'
+                      }`}
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] text-neutral-400 uppercase mb-1">
+                    <label className="block text-[10px] opacity-60 uppercase mb-1">
                       Button Link / Destination
                     </label>
                     <input
@@ -1411,19 +1658,27 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className="w-full rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 text-white focus:border-cyan-400 focus:outline-none font-mono text-[11px]"
+                      className={`w-full rounded-lg border px-2.5 py-1.5 font-mono text-[11px] focus:outline-none ${
+                        isDarkStudio
+                          ? 'border-white/10 bg-black/50 text-white focus:border-cyan-400'
+                          : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500'
+                      }`}
                     />
                   </div>
                 </div>
 
                 {/* Secondary Button Controls */}
-                <div className="rounded-xl border border-white/10 bg-black/30 p-3 space-y-3">
-                  <div className="flex items-center justify-between text-white font-bold text-xs">
+                <div
+                  className={`rounded-xl border p-3 space-y-3 ${
+                    isDarkStudio ? 'border-white/10 bg-black/30' : 'border-neutral-200 bg-neutral-50 shadow-xs'
+                  }`}
+                >
+                  <div className="flex items-center justify-between font-bold text-xs">
                     <span>Secondary Action Button</span>
-                    <span className="text-[10px] text-cyan-400">#hero-btn-2</span>
+                    <span className="text-[10px] text-cyan-500">#hero-btn-2</span>
                   </div>
                   <div>
-                    <label className="block text-[10px] text-neutral-400 uppercase mb-1">
+                    <label className="block text-[10px] opacity-60 uppercase mb-1">
                       Button Label
                     </label>
                     <input
@@ -1438,11 +1693,15 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className="w-full rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 text-white focus:border-cyan-400 focus:outline-none"
+                      className={`w-full rounded-lg border px-2.5 py-1.5 focus:outline-none ${
+                        isDarkStudio
+                          ? 'border-white/10 bg-black/50 text-white focus:border-cyan-400'
+                          : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500'
+                      }`}
                     />
                   </div>
                   <div>
-                    <label className="block text-[10px] text-neutral-400 uppercase mb-1">
+                    <label className="block text-[10px] opacity-60 uppercase mb-1">
                       Button Link / Destination
                     </label>
                     <input
@@ -1457,7 +1716,11 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className="w-full rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 text-white focus:border-cyan-400 focus:outline-none font-mono text-[11px]"
+                      className={`w-full rounded-lg border px-2.5 py-1.5 font-mono text-[11px] focus:outline-none ${
+                        isDarkStudio
+                          ? 'border-white/10 bg-black/50 text-white focus:border-cyan-400'
+                          : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500'
+                      }`}
                     />
                   </div>
                 </div>
@@ -1467,13 +1730,17 @@ export default function DeveloperStudioPage() {
             {/* ── CASE 2: E-SUMMIT FLAGSHIP CONCLAVE ── */}
             {selectedKey.startsWith('summit') && (
               <div className="space-y-4">
-                <div className="flex items-center gap-2 text-white font-bold text-sm border-b border-white/10 pb-2">
+                <div
+                  className={`flex items-center gap-2 font-bold text-sm border-b pb-2 ${
+                    isDarkStudio ? 'border-white/10' : 'border-neutral-200'
+                  }`}
+                >
                   <Sparkles className="h-4 w-4 text-[#C01E30]" />
                   <span>E-Summit Conclave</span>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                  <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                     Event Title
                   </label>
                   <input
@@ -1485,12 +1752,16 @@ export default function DeveloperStudioPage() {
                         summit: { ...prev.summit, title: e.target.value },
                       }))
                     }
-                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-bold focus:border-cyan-400 focus:outline-none"
+                    className={`w-full rounded-lg border px-3 py-2 font-bold focus:outline-none ${
+                      isDarkStudio
+                        ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                        : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                    }`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                  <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                     Subtitle
                   </label>
                   <input
@@ -1502,12 +1773,16 @@ export default function DeveloperStudioPage() {
                         summit: { ...prev.summit, subtitle: e.target.value },
                       }))
                     }
-                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                    className={`w-full rounded-lg border px-3 py-2 focus:outline-none ${
+                      isDarkStudio
+                        ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                        : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                    }`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                  <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                     Top Badge Text
                   </label>
                   <input
@@ -1519,12 +1794,16 @@ export default function DeveloperStudioPage() {
                         summit: { ...prev.summit, badge: e.target.value },
                       }))
                     }
-                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                    className={`w-full rounded-lg border px-3 py-2 focus:outline-none ${
+                      isDarkStudio
+                        ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                        : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                    }`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                  <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                     Dates Notice (No fixed dates)
                   </label>
                   <input
@@ -1536,12 +1815,16 @@ export default function DeveloperStudioPage() {
                         summit: { ...prev.summit, datesText: e.target.value },
                       }))
                     }
-                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-amber-300 font-semibold focus:border-cyan-400 focus:outline-none"
+                    className={`w-full rounded-lg border px-3 py-2 text-amber-500 font-semibold focus:outline-none ${
+                      isDarkStudio
+                        ? 'border-white/10 bg-black/40 focus:border-cyan-400'
+                        : 'border-neutral-300 bg-white focus:border-cyan-500 shadow-xs'
+                    }`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                  <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                     Venue
                   </label>
                   <input
@@ -1553,12 +1836,16 @@ export default function DeveloperStudioPage() {
                         summit: { ...prev.summit, venue: e.target.value },
                       }))
                     }
-                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                    className={`w-full rounded-lg border px-3 py-2 focus:outline-none ${
+                      isDarkStudio
+                        ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                        : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                    }`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                  <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                     Conclave Summary
                   </label>
                   <textarea
@@ -1570,12 +1857,16 @@ export default function DeveloperStudioPage() {
                         summit: { ...prev.summit, summary: e.target.value },
                       }))
                     }
-                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none leading-relaxed"
+                    className={`w-full rounded-lg border px-3 py-2 focus:outline-none leading-relaxed ${
+                      isDarkStudio
+                        ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                        : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                    }`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                  <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                     Button Label &amp; Link
                   </label>
                   <div className="grid grid-cols-2 gap-2">
@@ -1592,7 +1883,11 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                      className={`rounded-lg border px-3 py-2 focus:outline-none ${
+                        isDarkStudio
+                          ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                          : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                      }`}
                     />
                     <input
                       type="text"
@@ -1607,19 +1902,27 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-mono text-[11px] focus:border-cyan-400 focus:outline-none"
+                      className={`rounded-lg border px-3 py-2 font-mono text-[11px] focus:outline-none ${
+                        isDarkStudio
+                          ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                          : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                      }`}
                     />
                   </div>
                 </div>
               </div>
             )}
 
-            {/* ── CASE 3: TEAM, ANCHORS & ROLES (Full Role Editor) ── */}
+            {/* ── CASE 3: TEAM, ANCHORS & ROLES ── */}
             {selectedKey.startsWith('team') && (
               <div className="space-y-4">
-                <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                  <div className="flex items-center gap-2 text-white font-bold text-sm">
-                    <Users className="h-4 w-4 text-emerald-400" />
+                <div
+                  className={`flex items-center justify-between border-b pb-2 ${
+                    isDarkStudio ? 'border-white/10' : 'border-neutral-200'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 font-bold text-sm">
+                    <Users className="h-4 w-4 text-emerald-500" />
                     <span>Team Anchors &amp; Roles</span>
                   </div>
                   <button
@@ -1643,7 +1946,7 @@ export default function DeveloperStudioPage() {
                       setSelectedKey('team.0');
                       showToast('New team role created! Edit details below.');
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-500"
+                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-500 shadow-xs"
                   >
                     <Plus className="h-3 w-3" />
                     <span>Add Role</span>
@@ -1651,7 +1954,11 @@ export default function DeveloperStudioPage() {
                 </div>
 
                 {/* Team member selector pills */}
-                <div className="flex gap-1.5 overflow-x-auto pb-2 border-b border-white/10">
+                <div
+                  className={`flex gap-1.5 overflow-x-auto pb-2 border-b ${
+                    isDarkStudio ? 'border-white/10' : 'border-neutral-200'
+                  }`}
+                >
                   {(content.team || []).map((m: any, idx: number) => (
                     <button
                       key={m.id || idx}
@@ -1659,8 +1966,10 @@ export default function DeveloperStudioPage() {
                       onClick={() => setSelectedKey(`team.${idx}`)}
                       className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all ${
                         selectedKey === `team.${idx}`
-                          ? 'bg-cyan-500 text-black shadow'
-                          : 'bg-white/5 text-neutral-300 hover:bg-white/10'
+                          ? 'bg-cyan-500 text-black shadow-xs'
+                          : isDarkStudio
+                          ? 'bg-white/5 text-neutral-300 hover:bg-white/10'
+                          : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
                       }`}
                     >
                       {m.name || `Member ${idx + 1}`}
@@ -1673,14 +1982,12 @@ export default function DeveloperStudioPage() {
                   const idxStr = selectedKey.split('.')[1];
                   const currentIdx = idxStr ? parseInt(idxStr, 10) : 0;
                   const member = content.team?.[currentIdx] || content.team?.[0];
-                  if (!member) return <p className="text-neutral-400">No member selected.</p>;
+                  if (!member) return <p className="opacity-60">No member selected.</p>;
 
                   return (
                     <div className="space-y-3.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-white">
-                          Editing Role #{currentIdx + 1}
-                        </span>
+                        <span className="text-xs font-bold">Editing Role #{currentIdx + 1}</span>
                         <div className="flex items-center gap-1">
                           <button
                             type="button"
@@ -1697,7 +2004,9 @@ export default function DeveloperStudioPage() {
                               }
                             }}
                             disabled={currentIdx === 0}
-                            className="p-1 rounded bg-white/5 hover:bg-white/10 disabled:opacity-30"
+                            className={`p-1 rounded disabled:opacity-30 ${
+                              isDarkStudio ? 'bg-white/5 hover:bg-white/10' : 'bg-neutral-100 hover:bg-neutral-200'
+                            }`}
                             title="Move Up"
                           >
                             <MoveUp className="h-3.5 w-3.5" />
@@ -1717,7 +2026,9 @@ export default function DeveloperStudioPage() {
                               }
                             }}
                             disabled={currentIdx >= (content.team?.length || 0) - 1}
-                            className="p-1 rounded bg-white/5 hover:bg-white/10 disabled:opacity-30"
+                            className={`p-1 rounded disabled:opacity-30 ${
+                              isDarkStudio ? 'bg-white/5 hover:bg-white/10' : 'bg-neutral-100 hover:bg-neutral-200'
+                            }`}
                             title="Move Down"
                           >
                             <MoveDown className="h-3.5 w-3.5" />
@@ -1735,7 +2046,7 @@ export default function DeveloperStudioPage() {
                                 showToast('Role deleted.');
                               }
                             }}
-                            className="p-1 rounded bg-rose-500/20 text-rose-300 hover:bg-rose-500/30"
+                            className="p-1 rounded bg-rose-500/20 text-rose-500 hover:bg-rose-500/30"
                             title="Delete this role"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -1744,8 +2055,12 @@ export default function DeveloperStudioPage() {
                       </div>
 
                       {/* Photo preview and upload */}
-                      <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/40 p-3">
-                        <div className="h-16 w-16 rounded-xl overflow-hidden bg-neutral-800 border border-white/20 shrink-0 flex items-center justify-center">
+                      <div
+                        className={`flex items-center gap-3 rounded-xl border p-3 ${
+                          isDarkStudio ? 'border-white/10 bg-black/40' : 'border-neutral-200 bg-neutral-50 shadow-xs'
+                        }`}
+                      >
+                        <div className="h-16 w-16 rounded-xl overflow-hidden bg-neutral-200 dark:bg-neutral-800 border shrink-0 flex items-center justify-center">
                           {member.image ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
@@ -1754,17 +2069,17 @@ export default function DeveloperStudioPage() {
                               className="h-full w-full object-cover"
                             />
                           ) : (
-                            <User className="h-8 w-8 text-neutral-500" />
+                            <User className="h-8 w-8 opacity-40" />
                           )}
                         </div>
                         <div className="space-y-1.5 flex-1">
-                          <label className="block text-[10px] text-neutral-400 uppercase font-bold">
+                          <label className="block text-[10px] opacity-60 uppercase font-bold">
                             Profile Picture
                           </label>
                           <button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-cyan-500"
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-cyan-500 shadow-xs"
                           >
                             <Upload className="h-3.5 w-3.5" />
                             <span>Upload Photo</span>
@@ -1791,7 +2106,7 @@ export default function DeveloperStudioPage() {
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                        <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                           Full Name
                         </label>
                         <input
@@ -1804,13 +2119,17 @@ export default function DeveloperStudioPage() {
                               return { ...prev, team: list };
                             })
                           }
-                          className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-bold focus:border-cyan-400 focus:outline-none"
+                          className={`w-full rounded-lg border px-3 py-2 font-bold focus:outline-none ${
+                            isDarkStudio
+                              ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                              : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                          }`}
                         />
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                          <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                             Official Designation
                           </label>
                           <input
@@ -1823,12 +2142,16 @@ export default function DeveloperStudioPage() {
                                 return { ...prev, team: list };
                               })
                             }
-                            className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                            className={`w-full rounded-lg border px-3 py-2 focus:outline-none ${
+                              isDarkStudio
+                                ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                                : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                            }`}
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                          <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                             Role Tier
                           </label>
                           <select
@@ -1840,7 +2163,11 @@ export default function DeveloperStudioPage() {
                                 return { ...prev, team: list };
                               })
                             }
-                            className="w-full rounded-lg border border-white/10 bg-black/40 px-2 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                            className={`w-full rounded-lg border px-2 py-2 focus:outline-none ${
+                              isDarkStudio
+                                ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                                : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                            }`}
                           >
                             <option value="director">Directorate</option>
                             <option value="advisor">Faculty Advisor</option>
@@ -1850,7 +2177,7 @@ export default function DeveloperStudioPage() {
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                        <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                           Domain / Department
                         </label>
                         <input
@@ -1863,13 +2190,16 @@ export default function DeveloperStudioPage() {
                               return { ...prev, team: list };
                             })
                           }
-                          placeholder="e.g. Technical Architecture, Corporate Relations"
-                          className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                          className={`w-full rounded-lg border px-3 py-2 focus:outline-none ${
+                            isDarkStudio
+                              ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                              : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                          }`}
                         />
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                        <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                           Bio / Responsibilities
                         </label>
                         <textarea
@@ -1882,13 +2212,17 @@ export default function DeveloperStudioPage() {
                               return { ...prev, team: list };
                             })
                           }
-                          className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                          className={`w-full rounded-lg border px-3 py-2 focus:outline-none ${
+                            isDarkStudio
+                              ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                              : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                          }`}
                         />
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                          <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                             LinkedIn URL
                           </label>
                           <input
@@ -1901,12 +2235,16 @@ export default function DeveloperStudioPage() {
                                 return { ...prev, team: list };
                               })
                             }
-                            className="w-full rounded-lg border border-white/10 bg-black/40 px-2 py-1.5 text-white font-mono text-[11px] focus:border-cyan-400 focus:outline-none"
+                            className={`w-full rounded-lg border px-2 py-1.5 font-mono text-[11px] focus:outline-none ${
+                              isDarkStudio
+                                ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                                : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                            }`}
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                          <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                             Email
                           </label>
                           <input
@@ -1919,7 +2257,11 @@ export default function DeveloperStudioPage() {
                                 return { ...prev, team: list };
                               })
                             }
-                            className="w-full rounded-lg border border-white/10 bg-black/40 px-2 py-1.5 text-white font-mono text-[11px] focus:border-cyan-400 focus:outline-none"
+                            className={`w-full rounded-lg border px-2 py-1.5 font-mono text-[11px] focus:outline-none ${
+                              isDarkStudio
+                                ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                                : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                            }`}
                           />
                         </div>
                       </div>
@@ -1932,9 +2274,13 @@ export default function DeveloperStudioPage() {
             {/* ── CASE 4: SPEAKERS ARCHIVE ── */}
             {selectedKey.startsWith('speakers') && (
               <div className="space-y-4">
-                <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                  <div className="flex items-center gap-2 text-white font-bold text-sm">
-                    <Mic className="h-4 w-4 text-indigo-400" />
+                <div
+                  className={`flex items-center justify-between border-b pb-2 ${
+                    isDarkStudio ? 'border-white/10' : 'border-neutral-200'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 font-bold text-sm">
+                    <Mic className="h-4 w-4 text-indigo-500" />
                     <span>Keynote Speakers</span>
                   </div>
                   <button
@@ -1958,7 +2304,7 @@ export default function DeveloperStudioPage() {
                       setSelectedKey('speakers.0');
                       showToast('New speaker added!');
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-indigo-500"
+                    className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-indigo-500 shadow-xs"
                   >
                     <Plus className="h-3 w-3" />
                     <span>Add Speaker</span>
@@ -1966,7 +2312,11 @@ export default function DeveloperStudioPage() {
                 </div>
 
                 {/* Speaker Selector Pills */}
-                <div className="flex gap-1.5 overflow-x-auto pb-2 border-b border-white/10">
+                <div
+                  className={`flex gap-1.5 overflow-x-auto pb-2 border-b ${
+                    isDarkStudio ? 'border-white/10' : 'border-neutral-200'
+                  }`}
+                >
                   {(content.speakers || []).map((s: any, idx: number) => (
                     <button
                       key={s.id || idx}
@@ -1974,8 +2324,10 @@ export default function DeveloperStudioPage() {
                       onClick={() => setSelectedKey(`speakers.${idx}`)}
                       className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all ${
                         selectedKey === `speakers.${idx}`
-                          ? 'bg-cyan-500 text-black shadow'
-                          : 'bg-white/5 text-neutral-300 hover:bg-white/10'
+                          ? 'bg-cyan-500 text-black shadow-xs'
+                          : isDarkStudio
+                          ? 'bg-white/5 text-neutral-300 hover:bg-white/10'
+                          : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
                       }`}
                     >
                       {s.name || `Speaker ${idx + 1}`}
@@ -1988,14 +2340,12 @@ export default function DeveloperStudioPage() {
                   const idxStr = selectedKey.split('.')[1];
                   const currentIdx = idxStr ? parseInt(idxStr, 10) : 0;
                   const speaker = content.speakers?.[currentIdx] || content.speakers?.[0];
-                  if (!speaker) return <p className="text-neutral-400">No speaker selected.</p>;
+                  if (!speaker) return <p className="opacity-60">No speaker selected.</p>;
 
                   return (
                     <div className="space-y-3.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-white">
-                          Speaker #{currentIdx + 1}
-                        </span>
+                        <span className="text-xs font-bold">Speaker #{currentIdx + 1}</span>
                         <button
                           type="button"
                           onClick={() => {
@@ -2009,14 +2359,14 @@ export default function DeveloperStudioPage() {
                               showToast('Speaker removed.');
                             }
                           }}
-                          className="p-1 rounded bg-rose-500/20 text-rose-300 hover:bg-rose-500/30"
+                          className="p-1 rounded bg-rose-500/20 text-rose-500 hover:bg-rose-500/30"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                        <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                           Speaker Name
                         </label>
                         <input
@@ -2029,13 +2379,17 @@ export default function DeveloperStudioPage() {
                               return { ...prev, speakers: list };
                             })
                           }
-                          className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-bold focus:border-cyan-400 focus:outline-none"
+                          className={`w-full rounded-lg border px-3 py-2 font-bold focus:outline-none ${
+                            isDarkStudio
+                              ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                              : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                          }`}
                         />
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                          <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                             Designation
                           </label>
                           <input
@@ -2048,12 +2402,16 @@ export default function DeveloperStudioPage() {
                                 return { ...prev, speakers: list };
                               })
                             }
-                            className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                            className={`w-full rounded-lg border px-3 py-2 focus:outline-none ${
+                              isDarkStudio
+                                ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                                : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                            }`}
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                          <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                             Organization
                           </label>
                           <input
@@ -2066,14 +2424,18 @@ export default function DeveloperStudioPage() {
                                 return { ...prev, speakers: list };
                               })
                             }
-                            className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                            className={`w-full rounded-lg border px-3 py-2 focus:outline-none ${
+                              isDarkStudio
+                                ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                                : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                            }`}
                           />
                         </div>
                       </div>
 
                       {/* Photo URL & Offset */}
                       <div>
-                        <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                        <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                           Image Source / URL
                         </label>
                         <input
@@ -2086,14 +2448,18 @@ export default function DeveloperStudioPage() {
                               return { ...prev, speakers: list };
                             })
                           }
-                          className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-mono text-[11px] focus:border-cyan-400 focus:outline-none"
+                          className={`w-full rounded-lg border px-3 py-2 font-mono text-[11px] focus:outline-none ${
+                            isDarkStudio
+                              ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                              : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                          }`}
                         />
                       </div>
 
                       <div>
-                        <div className="flex justify-between text-[11px] text-neutral-400 mb-1">
+                        <div className="flex justify-between text-[11px] opacity-60 mb-1">
                           <span>Vertical Face Offset</span>
-                          <span className="font-mono text-cyan-400">{speaker.offsetY || 0}px</span>
+                          <span className="font-mono text-cyan-500">{speaker.offsetY || 0}px</span>
                         </div>
                         <input
                           type="range"
@@ -2110,7 +2476,7 @@ export default function DeveloperStudioPage() {
                               return { ...prev, speakers: list };
                             })
                           }
-                          className="w-full accent-cyan-400"
+                          className="w-full accent-cyan-500"
                         />
                       </div>
                     </div>
@@ -2122,9 +2488,13 @@ export default function DeveloperStudioPage() {
             {/* ── CASE 5: ANGEL INVESTORS & VCS ── */}
             {selectedKey.startsWith('investors') && (
               <div className="space-y-4">
-                <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                  <div className="flex items-center gap-2 text-white font-bold text-sm">
-                    <Users className="h-4 w-4 text-emerald-400" />
+                <div
+                  className={`flex items-center justify-between border-b pb-2 ${
+                    isDarkStudio ? 'border-white/10' : 'border-neutral-200'
+                  }`}
+                >
+                  <div className="flex items-center gap-2 font-bold text-sm">
+                    <Users className="h-4 w-4 text-emerald-500" />
                     <span>Angel Investors &amp; VCs</span>
                   </div>
                   <button
@@ -2147,7 +2517,7 @@ export default function DeveloperStudioPage() {
                       setSelectedKey('investors.0');
                       showToast('New investor added!');
                     }}
-                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-500"
+                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-500 shadow-xs"
                   >
                     <Plus className="h-3 w-3" />
                     <span>Add Investor</span>
@@ -2155,7 +2525,11 @@ export default function DeveloperStudioPage() {
                 </div>
 
                 {/* Investor Selector Pills */}
-                <div className="flex gap-1.5 overflow-x-auto pb-2 border-b border-white/10">
+                <div
+                  className={`flex gap-1.5 overflow-x-auto pb-2 border-b ${
+                    isDarkStudio ? 'border-white/10' : 'border-neutral-200'
+                  }`}
+                >
                   {(content.investors || []).map((inv: any, idx: number) => (
                     <button
                       key={inv.id || idx}
@@ -2163,8 +2537,10 @@ export default function DeveloperStudioPage() {
                       onClick={() => setSelectedKey(`investors.${idx}`)}
                       className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all ${
                         selectedKey === `investors.${idx}`
-                          ? 'bg-cyan-500 text-black shadow'
-                          : 'bg-white/5 text-neutral-300 hover:bg-white/10'
+                          ? 'bg-cyan-500 text-black shadow-xs'
+                          : isDarkStudio
+                          ? 'bg-white/5 text-neutral-300 hover:bg-white/10'
+                          : 'bg-neutral-100 text-neutral-700 hover:bg-neutral-200'
                       }`}
                     >
                       {inv.name || `Investor ${idx + 1}`}
@@ -2177,14 +2553,12 @@ export default function DeveloperStudioPage() {
                   const idxStr = selectedKey.split('.')[1];
                   const currentIdx = idxStr ? parseInt(idxStr, 10) : 0;
                   const inv = content.investors?.[currentIdx] || content.investors?.[0];
-                  if (!inv) return <p className="text-neutral-400">No investor selected.</p>;
+                  if (!inv) return <p className="opacity-60">No investor selected.</p>;
 
                   return (
                     <div className="space-y-3.5">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-white">
-                          Investor #{currentIdx + 1}
-                        </span>
+                        <span className="text-xs font-bold">Investor #{currentIdx + 1}</span>
                         <button
                           type="button"
                           onClick={() => {
@@ -2198,14 +2572,14 @@ export default function DeveloperStudioPage() {
                               showToast('Investor removed.');
                             }
                           }}
-                          className="p-1 rounded bg-rose-500/20 text-rose-300 hover:bg-rose-500/30"
+                          className="p-1 rounded bg-rose-500/20 text-rose-500 hover:bg-rose-500/30"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                        <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                           Investor Name
                         </label>
                         <input
@@ -2218,13 +2592,17 @@ export default function DeveloperStudioPage() {
                               return { ...prev, investors: list };
                             })
                           }
-                          className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-bold focus:border-cyan-400 focus:outline-none"
+                          className={`w-full rounded-lg border px-3 py-2 font-bold focus:outline-none ${
+                            isDarkStudio
+                              ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                              : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                          }`}
                         />
                       </div>
 
                       <div className="grid grid-cols-2 gap-2">
                         <div>
-                          <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                          <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                             Designation
                           </label>
                           <input
@@ -2237,12 +2615,16 @@ export default function DeveloperStudioPage() {
                                 return { ...prev, investors: list };
                               })
                             }
-                            className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                            className={`w-full rounded-lg border px-3 py-2 focus:outline-none ${
+                              isDarkStudio
+                                ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                                : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                            }`}
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                          <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                             Venture Fund / Network
                           </label>
                           <input
@@ -2255,13 +2637,17 @@ export default function DeveloperStudioPage() {
                                 return { ...prev, investors: list };
                               })
                             }
-                            className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                            className={`w-full rounded-lg border px-3 py-2 focus:outline-none ${
+                              isDarkStudio
+                                ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                                : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                            }`}
                           />
                         </div>
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                        <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                           Image Source / URL
                         </label>
                         <input
@@ -2274,7 +2660,11 @@ export default function DeveloperStudioPage() {
                               return { ...prev, investors: list };
                             })
                           }
-                          className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-mono text-[11px] focus:border-cyan-400 focus:outline-none"
+                          className={`w-full rounded-lg border px-3 py-2 font-mono text-[11px] focus:outline-none ${
+                            isDarkStudio
+                              ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                              : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                          }`}
                         />
                       </div>
                     </div>
@@ -2283,17 +2673,25 @@ export default function DeveloperStudioPage() {
               </div>
             )}
 
-            {/* ── CASE 6: GLOBAL BUTTONS & CTAS (User's requirement: "each button") ── */}
+            {/* ── CASE 6: GLOBAL BUTTONS & CTAS ── */}
             {selectedKey === 'globalCtas' && (
               <div className="space-y-4">
-                <div className="flex items-center gap-2 text-white font-bold text-sm border-b border-white/10 pb-2">
-                  <Target className="h-4 w-4 text-cyan-400" />
+                <div
+                  className={`flex items-center gap-2 font-bold text-sm border-b pb-2 ${
+                    isDarkStudio ? 'border-white/10' : 'border-neutral-200'
+                  }`}
+                >
+                  <Target className="h-4 w-4 text-cyan-500" />
                   <span>Global Call-To-Action Buttons</span>
                 </div>
 
                 {/* Join EDC CTA */}
-                <div className="rounded-xl border border-white/10 bg-black/30 p-3 space-y-2">
-                  <span className="text-xs font-bold text-white block">Button 1: Apply to Join EDC</span>
+                <div
+                  className={`rounded-xl border p-3 space-y-2 ${
+                    isDarkStudio ? 'border-white/10 bg-black/30' : 'border-neutral-200 bg-neutral-50 shadow-xs'
+                  }`}
+                >
+                  <span className="text-xs font-bold block">Button 1: Apply to Join EDC</span>
                   <div className="grid grid-cols-2 gap-2">
                     <input
                       type="text"
@@ -2308,7 +2706,9 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className="rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 text-white"
+                      className={`rounded-lg border px-2.5 py-1.5 focus:outline-none ${
+                        isDarkStudio ? 'border-white/10 bg-black/50 text-white' : 'border-neutral-300 bg-white text-neutral-900'
+                      }`}
                     />
                     <input
                       type="text"
@@ -2323,14 +2723,20 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className="rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 text-white font-mono text-[10px]"
+                      className={`rounded-lg border px-2.5 py-1.5 font-mono text-[10px] focus:outline-none ${
+                        isDarkStudio ? 'border-white/10 bg-black/50 text-white' : 'border-neutral-300 bg-white text-neutral-900'
+                      }`}
                     />
                   </div>
                 </div>
 
                 {/* Partner With Us CTA */}
-                <div className="rounded-xl border border-white/10 bg-black/30 p-3 space-y-2">
-                  <span className="text-xs font-bold text-white block">Button 2: Partner With Us</span>
+                <div
+                  className={`rounded-xl border p-3 space-y-2 ${
+                    isDarkStudio ? 'border-white/10 bg-black/30' : 'border-neutral-200 bg-neutral-50 shadow-xs'
+                  }`}
+                >
+                  <span className="text-xs font-bold block">Button 2: Partner With Us</span>
                   <div className="grid grid-cols-2 gap-2">
                     <input
                       type="text"
@@ -2345,7 +2751,9 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className="rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 text-white"
+                      className={`rounded-lg border px-2.5 py-1.5 focus:outline-none ${
+                        isDarkStudio ? 'border-white/10 bg-black/50 text-white' : 'border-neutral-300 bg-white text-neutral-900'
+                      }`}
                     />
                     <input
                       type="text"
@@ -2360,14 +2768,20 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className="rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 text-white font-mono text-[10px]"
+                      className={`rounded-lg border px-2.5 py-1.5 font-mono text-[10px] focus:outline-none ${
+                        isDarkStudio ? 'border-white/10 bg-black/50 text-white' : 'border-neutral-300 bg-white text-neutral-900'
+                      }`}
                     />
                   </div>
                 </div>
 
                 {/* Contact Desk CTA */}
-                <div className="rounded-xl border border-white/10 bg-black/30 p-3 space-y-2">
-                  <span className="text-xs font-bold text-white block">Button 3: Contact Desk</span>
+                <div
+                  className={`rounded-xl border p-3 space-y-2 ${
+                    isDarkStudio ? 'border-white/10 bg-black/30' : 'border-neutral-200 bg-neutral-50 shadow-xs'
+                  }`}
+                >
+                  <span className="text-xs font-bold block">Button 3: Contact Desk</span>
                   <div className="grid grid-cols-2 gap-2">
                     <input
                       type="text"
@@ -2382,7 +2796,9 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className="rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 text-white"
+                      className={`rounded-lg border px-2.5 py-1.5 focus:outline-none ${
+                        isDarkStudio ? 'border-white/10 bg-black/50 text-white' : 'border-neutral-300 bg-white text-neutral-900'
+                      }`}
                     />
                     <input
                       type="text"
@@ -2397,7 +2813,9 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className="rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 text-white font-mono text-[10px]"
+                      className={`rounded-lg border px-2.5 py-1.5 font-mono text-[10px] focus:outline-none ${
+                        isDarkStudio ? 'border-white/10 bg-black/50 text-white' : 'border-neutral-300 bg-white text-neutral-900'
+                      }`}
                     />
                   </div>
                 </div>
@@ -2407,13 +2825,21 @@ export default function DeveloperStudioPage() {
             {/* ── CASE 7: ANNOUNCEMENT MARQUEE ── */}
             {selectedKey === 'announcement' && (
               <div className="space-y-4">
-                <div className="flex items-center gap-2 text-white font-bold text-sm border-b border-white/10 pb-2">
-                  <Sparkles className="h-4 w-4 text-amber-400" />
+                <div
+                  className={`flex items-center gap-2 font-bold text-sm border-b pb-2 ${
+                    isDarkStudio ? 'border-white/10' : 'border-neutral-200'
+                  }`}
+                >
+                  <Sparkles className="h-4 w-4 text-amber-500" />
                   <span>Top Announcement Marquee</span>
                 </div>
 
-                <div className="flex items-center justify-between rounded-xl border border-white/10 bg-black/30 p-3">
-                  <span className="text-xs font-semibold text-white">Enable Announcement Bar</span>
+                <div
+                  className={`flex items-center justify-between rounded-xl border p-3 ${
+                    isDarkStudio ? 'border-white/10 bg-black/30' : 'border-neutral-200 bg-neutral-50 shadow-xs'
+                  }`}
+                >
+                  <span className="text-xs font-semibold">Enable Announcement Bar</span>
                   <input
                     type="checkbox"
                     checked={Boolean(content.announcement?.enabled)}
@@ -2423,12 +2849,12 @@ export default function DeveloperStudioPage() {
                         announcement: { ...prev.announcement, enabled: e.target.checked },
                       }))
                     }
-                    className="h-4 w-4 accent-cyan-400"
+                    className="h-4 w-4 accent-cyan-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                  <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                     Badge Tag (e.g. CONCLAVE)
                   </label>
                   <input
@@ -2440,12 +2866,16 @@ export default function DeveloperStudioPage() {
                         announcement: { ...prev.announcement, badge: e.target.value },
                       }))
                     }
-                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-bold focus:border-cyan-400 focus:outline-none"
+                    className={`w-full rounded-lg border px-3 py-2 font-bold focus:outline-none ${
+                      isDarkStudio
+                        ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                        : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                    }`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                  <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                     Announcement Message
                   </label>
                   <textarea
@@ -2457,12 +2887,16 @@ export default function DeveloperStudioPage() {
                         announcement: { ...prev.announcement, text: e.target.value },
                       }))
                     }
-                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                    className={`w-full rounded-lg border px-3 py-2 focus:outline-none ${
+                      isDarkStudio
+                        ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                        : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                    }`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                  <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                     Target Link / Destination
                   </label>
                   <input
@@ -2474,7 +2908,11 @@ export default function DeveloperStudioPage() {
                         announcement: { ...prev.announcement, link: e.target.value },
                       }))
                     }
-                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-mono text-[11px] focus:border-cyan-400 focus:outline-none"
+                    className={`w-full rounded-lg border px-3 py-2 font-mono text-[11px] focus:outline-none ${
+                      isDarkStudio
+                        ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                        : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                    }`}
                   />
                 </div>
               </div>
@@ -2483,13 +2921,17 @@ export default function DeveloperStudioPage() {
             {/* ── CASE 8: FOOTER, CONTACT & SOCIALS ── */}
             {selectedKey === 'footer' && (
               <div className="space-y-4">
-                <div className="flex items-center gap-2 text-white font-bold text-sm border-b border-white/10 pb-2">
-                  <Phone className="h-4 w-4 text-blue-400" />
+                <div
+                  className={`flex items-center gap-2 font-bold text-sm border-b pb-2 ${
+                    isDarkStudio ? 'border-white/10' : 'border-neutral-200'
+                  }`}
+                >
+                  <Phone className="h-4 w-4 text-blue-500" />
                   <span>Footer &amp; Contact Desk</span>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                  <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                     Official Email
                   </label>
                   <input
@@ -2501,12 +2943,16 @@ export default function DeveloperStudioPage() {
                         footer: { ...prev.footer, email: e.target.value },
                       }))
                     }
-                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-mono focus:border-cyan-400 focus:outline-none"
+                    className={`w-full rounded-lg border px-3 py-2 font-mono focus:outline-none ${
+                      isDarkStudio
+                        ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                        : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                    }`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                  <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                     Official Phone
                   </label>
                   <input
@@ -2518,12 +2964,16 @@ export default function DeveloperStudioPage() {
                         footer: { ...prev.footer, phone: e.target.value },
                       }))
                     }
-                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-mono focus:border-cyan-400 focus:outline-none"
+                    className={`w-full rounded-lg border px-3 py-2 font-mono focus:outline-none ${
+                      isDarkStudio
+                        ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                        : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                    }`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                  <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                     Campus Address
                   </label>
                   <textarea
@@ -2535,12 +2985,16 @@ export default function DeveloperStudioPage() {
                         footer: { ...prev.footer, address: e.target.value },
                       }))
                     }
-                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                    className={`w-full rounded-lg border px-3 py-2 focus:outline-none ${
+                      isDarkStudio
+                        ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                        : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                    }`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                  <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                     Instagram Handle / URL
                   </label>
                   <input
@@ -2552,12 +3006,16 @@ export default function DeveloperStudioPage() {
                         footer: { ...prev.footer, instagram: e.target.value },
                       }))
                     }
-                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-mono text-[11px] focus:border-cyan-400 focus:outline-none"
+                    className={`w-full rounded-lg border px-3 py-2 font-mono text-[11px] focus:outline-none ${
+                      isDarkStudio
+                        ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                        : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                    }`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                  <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                     LinkedIn URL
                   </label>
                   <input
@@ -2569,7 +3027,11 @@ export default function DeveloperStudioPage() {
                         footer: { ...prev.footer, linkedin: e.target.value },
                       }))
                     }
-                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-mono text-[11px] focus:border-cyan-400 focus:outline-none"
+                    className={`w-full rounded-lg border px-3 py-2 font-mono text-[11px] focus:outline-none ${
+                      isDarkStudio
+                        ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                        : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                    }`}
                   />
                 </div>
               </div>
@@ -2578,13 +3040,17 @@ export default function DeveloperStudioPage() {
             {/* ── CASE 9: THEME & BRAND ACCENTS ── */}
             {selectedKey === 'theme' && (
               <div className="space-y-4">
-                <div className="flex items-center gap-2 text-white font-bold text-sm border-b border-white/10 pb-2">
-                  <Palette className="h-4 w-4 text-fuchsia-400" />
+                <div
+                  className={`flex items-center gap-2 font-bold text-sm border-b pb-2 ${
+                    isDarkStudio ? 'border-white/10' : 'border-neutral-200'
+                  }`}
+                >
+                  <Palette className="h-4 w-4 text-fuchsia-500" />
                   <span>Theme &amp; Brand Accent</span>
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                  <label className="block text-[11px] font-semibold opacity-60 uppercase mb-1">
                     Brand Name
                   </label>
                   <input
@@ -2596,12 +3062,16 @@ export default function DeveloperStudioPage() {
                         theme: { ...prev.theme, brandName: e.target.value },
                       }))
                     }
-                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-bold focus:border-cyan-400 focus:outline-none"
+                    className={`w-full rounded-lg border px-3 py-2 font-bold focus:outline-none ${
+                      isDarkStudio
+                        ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                        : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                    }`}
                   />
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-2">
+                  <label className="block text-[11px] font-semibold opacity-60 uppercase mb-2">
                     Primary Accent Color
                   </label>
                   <div className="flex items-center gap-2 mb-3">
@@ -2635,7 +3105,11 @@ export default function DeveloperStudioPage() {
                         theme: { ...prev.theme, accentColor: e.target.value },
                       }))
                     }
-                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-mono focus:border-cyan-400 focus:outline-none"
+                    className={`w-full rounded-lg border px-3 py-2 font-mono focus:outline-none ${
+                      isDarkStudio
+                        ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                        : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                    }`}
                   />
                 </div>
               </div>
@@ -2644,18 +3118,22 @@ export default function DeveloperStudioPage() {
             {/* ── CASE 10: SUCCESSOR HANDOVER & PASSWORD TRANSFER ── */}
             {selectedKey === 'handover' && (
               <div className="space-y-4">
-                <div className="flex items-center gap-2 text-white font-bold text-sm border-b border-white/10 pb-2">
-                  <Key className="h-4 w-4 text-amber-400" />
+                <div
+                  className={`flex items-center gap-2 font-bold text-sm border-b pb-2 ${
+                    isDarkStudio ? 'border-white/10' : 'border-neutral-200'
+                  }`}
+                >
+                  <Key className="h-4 w-4 text-amber-500" />
                   <span>Successor Handover &amp; Password</span>
                 </div>
 
-                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300 leading-relaxed">
-                  <strong>Legacy Transfer:</strong> To hand over full site-editing control to the next tenure developer or junior team lead, update the developer password below and hand over this portal URL: <code className="font-mono text-white">/developer</code>.
+                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-500 leading-relaxed">
+                  <strong>Legacy Transfer:</strong> To hand over full site-editing control to the next tenure developer or junior team lead, update the developer password below and hand over this portal URL: <code className="font-mono opacity-90 font-bold">/developer</code>.
                 </div>
 
                 <form onSubmit={handlePasswordChange} className="space-y-3">
                   <div>
-                    <label className="block text-[10px] text-neutral-400 uppercase font-semibold mb-1">
+                    <label className="block text-[10px] opacity-60 uppercase font-semibold mb-1">
                       Current Password
                     </label>
                     <input
@@ -2663,12 +3141,16 @@ export default function DeveloperStudioPage() {
                       required
                       value={currentDevPassword}
                       onChange={(e) => setCurrentDevPassword(e.target.value)}
-                      className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                      className={`w-full rounded-lg border px-3 py-2 focus:outline-none ${
+                        isDarkStudio
+                          ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                          : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                      }`}
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[10px] text-neutral-400 uppercase font-semibold mb-1">
+                    <label className="block text-[10px] opacity-60 uppercase font-semibold mb-1">
                       New Password (min 6 characters)
                     </label>
                     <input
@@ -2676,12 +3158,16 @@ export default function DeveloperStudioPage() {
                       required
                       value={newDevPassword}
                       onChange={(e) => setNewDevPassword(e.target.value)}
-                      className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                      className={`w-full rounded-lg border px-3 py-2 focus:outline-none ${
+                        isDarkStudio
+                          ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                          : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                      }`}
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[10px] text-neutral-400 uppercase font-semibold mb-1">
+                    <label className="block text-[10px] opacity-60 uppercase font-semibold mb-1">
                       Confirm New Password
                     </label>
                     <input
@@ -2689,12 +3175,16 @@ export default function DeveloperStudioPage() {
                       required
                       value={confirmDevPassword}
                       onChange={(e) => setConfirmDevPassword(e.target.value)}
-                      className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                      className={`w-full rounded-lg border px-3 py-2 focus:outline-none ${
+                        isDarkStudio
+                          ? 'border-white/10 bg-black/40 text-white focus:border-cyan-400'
+                          : 'border-neutral-300 bg-white text-neutral-900 focus:border-cyan-500 shadow-xs'
+                      }`}
                     />
                   </div>
 
                   {handoverStatus && (
-                    <div className="text-[11px] font-semibold text-amber-300">
+                    <div className="text-[11px] font-semibold text-amber-500">
                       {handoverStatus}
                     </div>
                   )}
@@ -2714,8 +3204,14 @@ export default function DeveloperStudioPage() {
 
       {/* ── TOAST NOTIFICATION ── */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-2xl border border-emerald-500/40 bg-[#12151c] px-4 py-3 text-xs font-bold text-emerald-300 shadow-2xl animate-in slide-in-from-bottom-3">
-          <Sparkles className="h-4 w-4 text-emerald-400" />
+        <div
+          className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-2xl border px-4 py-3 text-xs font-bold shadow-2xl animate-in slide-in-from-bottom-3 ${
+            isDarkStudio
+              ? 'border-emerald-500/40 bg-[#12151c] text-emerald-300'
+              : 'border-emerald-500/40 bg-white text-emerald-800 shadow-lg'
+          }`}
+        >
+          <Sparkles className="h-4 w-4 text-emerald-500" />
           <span>{toastMessage}</span>
         </div>
       )}

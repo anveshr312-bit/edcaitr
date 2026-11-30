@@ -64,6 +64,11 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
   const isStaffUser = ['director', 'advisor', 'core_team'].includes(role);
 
+  // If navigating Developer Studio, don't wrap with public website header & footer
+  if (pathname.startsWith('/developer')) {
+    return <main className="h-screen w-screen overflow-hidden">{children}</main>;
+  }
+
   const isWorkspaceRoute = useMemo(() => {
     return (
       pathname.startsWith('/workspace') ||
@@ -169,8 +174,10 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* Unslopped Frosted Glass Header */}
-      <header className="sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--surface)]/85 backdrop-blur-xl backdrop-saturate-150 shadow-xs transition-colors">
+      {/* Unslopped Frosted Glass Header - On mobile check-in mode, hidden to give gate volunteers full-screen viewport */}
+      <header className={`sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--surface)]/85 backdrop-blur-xl backdrop-saturate-150 shadow-xs transition-colors ${
+        pathname.includes('/checkin') ? 'hidden sm:block' : ''
+      }`}>
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2 sm:px-6 md:h-[68px] md:flex-nowrap md:gap-4 md:py-0">
           {/* Logo */}
           <Link
@@ -184,7 +191,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
           {/* Dynamic Contextual Navigation */}
           <nav
             aria-label="Main navigation"
-            className="order-3 flex w-full items-center justify-center md:order-2 md:w-auto"
+            className="order-3 flex w-full items-center justify-center md:order-2 md:w-auto overflow-x-auto max-w-full no-scrollbar py-0.5"
           >
             <GooeyNav
               items={activeNavItems}

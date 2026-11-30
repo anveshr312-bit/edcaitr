@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { createClient } from '../../../../../lib/supabase/server';
 import { getUserRole } from '../../../../../lib/auth/authorization';
 import ClosureExportsClient from './ClosureExportsClient';
+import EventSubNav from '../../../../../components/workspace/EventSubNav';
 
 export const dynamic = 'force-dynamic';
 
@@ -81,6 +82,10 @@ export default async function EventClosurePage({
             <div style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--text-primary)' }}>{certCount ?? 0}</div>
             <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Certificates</div>
           </div>
+        </div>
+
+        <div className="mt-4">
+          <EventSubNav eventId={id} slug={event.status !== 'draft' ? event.slug : undefined} />
         </div>
       </div>
 
