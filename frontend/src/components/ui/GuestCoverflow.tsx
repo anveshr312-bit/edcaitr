@@ -340,6 +340,13 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
               >
                 {/* Portrait Field — Authentic Photograph OR Archival Monogram Plate */}
                 <div className="relative w-full h-full bg-[#161619]">
+                  {/* Subtle Top Badge for Edition / Role */}
+                  <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 pointer-events-none">
+                    <span className="font-mono-data text-[9.5px] font-semibold uppercase tracking-[0.08em] px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-white/90 border border-white/15">
+                      {guest.category === 'investor' ? 'Investor' : guest.edition || 'Speaker'}
+                    </span>
+                  </div>
+
                   {hasPhoto ? (
                     <img
                       src={guest.image}

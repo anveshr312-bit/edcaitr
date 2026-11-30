@@ -10,6 +10,8 @@ import {
   IMPACT_METRICS,
   INITIATIVES,
   MARQUEE_GUESTS,
+  PAST_SPEAKERS,
+  PAST_INVESTORS,
   PARTNER_ORGANIZATIONS,
   type Guest,
 } from '../../data/seedData';
@@ -76,7 +78,13 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
     [events]
   );
 
-  const guests = MARQUEE_GUESTS as Guest[];
+  const [guestCategory, setGuestCategory] = useState<'speakers' | 'investors' | 'all'>('speakers');
+
+  const filteredGuests = useMemo(() => {
+    if (guestCategory === 'speakers') return PAST_SPEAKERS;
+    if (guestCategory === 'investors') return PAST_INVESTORS;
+    return MARQUEE_GUESTS;
+  }, [guestCategory]);
 
   return (
     <div className="w-full">
@@ -147,8 +155,54 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
       </section>
 
       <section className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6 sm:py-20 lg:py-24">
-        <div className="mb-8 flex flex-col justify-between gap-4 border-b border-[var(--border-hairline)] pb-6 sm:flex-row sm:items-end sm:pb-8"><div><p className="font-mono-data mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#C01E30] dark:text-[#D93848] sm:text-xs">Speaker Archive</p><h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.08] tracking-[-0.025em] text-[var(--color-2-mood)]">Guests We Hosted</h2></div><p className="text-xs text-[var(--ink-muted)] sm:text-[13px]">Drag, click, or use arrow keys to explore past keynote speakers</p></div>
-        <AnimatedContent distance={32} duration={0.7} threshold={0.1}><GuestCoverflow guests={guests} /></AnimatedContent>
+        <div className="mb-8 flex flex-col justify-between gap-4 border-b border-[var(--border-hairline)] pb-6 sm:flex-row sm:items-end sm:pb-8">
+          <div>
+            <p className="font-mono-data mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#C01E30] dark:text-[#D93848] sm:text-xs">
+              Speaker &amp; Investor Archive
+            </p>
+            <h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.08] tracking-[-0.025em] text-[var(--color-2-mood)]">
+              Guests We Hosted
+            </h2>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setGuestCategory('speakers')}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                guestCategory === 'speakers'
+                  ? 'bg-[#C01E30] text-white shadow-sm'
+                  : 'bg-[var(--surface-subtle)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] hover:border-[#C01E30]/40'
+              }`}
+            >
+              Keynote Speakers ({PAST_SPEAKERS.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setGuestCategory('investors')}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                guestCategory === 'investors'
+                  ? 'bg-[#C01E30] text-white shadow-sm'
+                  : 'bg-[var(--surface-subtle)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] hover:border-[#C01E30]/40'
+              }`}
+            >
+              Angel Investors &amp; VCs ({PAST_INVESTORS.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setGuestCategory('all')}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all cursor-pointer ${
+                guestCategory === 'all'
+                  ? 'bg-[#C01E30] text-white shadow-sm'
+                  : 'bg-[var(--surface-subtle)] text-[var(--ink-secondary)] border border-[var(--border-hairline)] hover:border-[#C01E30]/40'
+              }`}
+            >
+              All ({MARQUEE_GUESTS.length})
+            </button>
+          </div>
+        </div>
+        <AnimatedContent distance={32} duration={0.7} threshold={0.1}>
+          <GuestCoverflow key={guestCategory} guests={filteredGuests} />
+        </AnimatedContent>
       </section>
 
       <section className="mb-12 border-y border-[var(--border-hairline)] bg-[var(--surface)]/60 backdrop-blur-md dark:bg-[#141416]/70 sm:mb-16">

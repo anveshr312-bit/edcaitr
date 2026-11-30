@@ -97,3 +97,4 @@ verify().catch((err) => {
   console.error('\nVERDICT: FAIL --', err.message);
   process.exit(1);
 });
+
