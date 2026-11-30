@@ -76,9 +76,6 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   }, [pathname, isStaffUser]);
 
   useEffect(() => {
-    const supabase = createClient();
-    if (!supabase) return;
-
     const fetchMe = async () => {
       try {
         const res = await fetch('/api/auth/me');
@@ -105,6 +102,9 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
         if (data) setSiteContent((prev: any) => ({ ...prev, ...data }));
       })
       .catch(() => { });
+
+    const supabase = createClient();
+    if (!supabase) return;
 
     const { data: authListener } = supabase.auth.onAuthStateChange(() => {
       fetchMe();

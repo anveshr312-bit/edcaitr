@@ -2,12 +2,13 @@
 
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Zap, LayoutDashboard } from 'lucide-react';
 import { DRIFT_WALL_TILES } from '../../data/seedData';
 import { useTheme } from '../../context/ThemeContext';
 import dynamic from 'next/dynamic';
 import { useMotionSystem } from '../../context/MotionContext';
 import defaultSiteContent from '../../data/siteContent.json';
+import { createClient } from '../../lib/supabase/client';
 const DriftWall = dynamic(() => import('../ui/DriftWall').then(module => module.DriftWall), { ssr: false });
 import { KineticHeading } from '../ui/KineticHeading';
 import { LiquidButton } from '../ui/LiquidButton';
@@ -42,19 +43,69 @@ export function HomeHeroDrift() {
   const router = useRouter();
   const { introReady } = useMotionSystem();
   const [content, setContent] = useState<any>(defaultSiteContent);
+  const [user, setUser] = useState<{ id: string; email?: string } | null>(null);
+  const [role, setRole] = useState<string>('participant');
+  const [fullName, setFullName] = useState<string>('');
 
   useEffect(() => {
+    // 1. Fetch site content
     fetch('/api/content')
       .then((r) => r.json())
       .then((data) => {
         if (data && data.hero) setContent(data);
       })
       .catch(() => {});
+
+    // 2. Fetch authenticated user state
+    const fetchAuth = async () => {
+      try {
+        const res = await fetch('/api/auth/me');
+        if (res.ok) {
+          const data = await res.json();
+          setUser(data.user ?? null);
+          setRole(data.role ?? 'participant');
+          setFullName(data.profile?.full_name ?? '');
+        } else {
+          setUser(null);
+          setRole('participant');
+        }
+      } catch {
+        setUser(null);
+      }
+    };
+
+    fetchAuth();
+
+    const supabase = createClient();
+    if (supabase) {
+      const { data: authListener } = supabase.auth.onAuthStateChange(() => {
+        fetchAuth();
+      });
+      return () => {
+        authListener?.subscription?.unsubscribe();
+      };
+    }
   }, []);
 
   const hero = content.hero || defaultSiteContent.hero;
   const primaryBtn = hero.primaryBtn || { label: 'Explore Live Events', link: '/events' };
   const secondaryBtn = hero.secondaryBtn || { label: 'Sign In to Portal', link: '/account' };
+
+  const isStaff = ['director', 'advisor', 'core_team'].includes(role);
+
+  // Dynamic secondary CTA based on authenticated state
+  let resolvedSecondaryLabel = secondaryBtn.label || 'Sign In to Portal';
+  let resolvedSecondaryLink = secondaryBtn.link || '/account';
+
+  if (user) {
+    if (isStaff) {
+      resolvedSecondaryLabel = 'Workspace Hub';
+      resolvedSecondaryLink = '/workspace';
+    } else {
+      resolvedSecondaryLabel = fullName ? `${fullName.split(' ')[0]}'s Dashboard` : 'Go to Dashboard';
+      resolvedSecondaryLink = '/account/dashboard';
+    }
+  }
 
   const wall = viewport === 'mobile'
     ? { columns: 3, tileWidth: 148, tileHeight: 100, gap: 12, radius: 7, tilt: 6, turn: -4, perspective: 1000, depth: 40, speed: 15, variance: 0.25, parallax: 0, lift: 24, fade: 0.4, dim: isDark ? 0.22 : 0.18 }
@@ -108,8 +159,21 @@ export function HomeHeroDrift() {
             <LiquidButton variant={primaryBtn.variant || 'crimson-solid'} onClick={() => router.push(primaryBtn.link || '/events')}>
               <span>{primaryBtn.label || 'Explore Live Events'}</span><ArrowRight className="h-4 w-4" />
             </LiquidButton>
-            <LiquidButton variant={secondaryBtn.variant || 'outline'} style={{ backgroundColor: 'var(--surface)' }} onClick={() => router.push(secondaryBtn.link || '/account')}>
-              <span>{secondaryBtn.label || 'Sign In to Portal'}</span>
+            <LiquidButton
+              variant={secondaryBtn.variant || 'outline'}
+              style={{ backgroundColor: 'var(--surface)' }}
+              onClick={() => router.push(resolvedSecondaryLink)}
+            >
+              {user ? (
+                <>
+                  <span className="h-2 w-2 rounded-full bg-emerald-500 mr-2 inline-block shrink-0 animate-pulse" aria-hidden="true" />
+                  {isStaff ? <Zap className="h-3.5 w-3.5 text-[#C01E30] mr-1.5 shrink-0 inline-block" /> : <LayoutDashboard className="h-3.5 w-3.5 mr-1.5 shrink-0 inline-block opacity-70" />}
+                  <span>{resolvedSecondaryLabel}</span>
+                  <ArrowRight className="h-3.5 w-3.5 ml-1.5 opacity-60 inline-block" />
+                </>
+              ) : (
+                <span>{resolvedSecondaryLabel}</span>
+              )}
             </LiquidButton>
           </div>
           <div className="mt-7 flex w-full max-w-xl flex-wrap items-center justify-center gap-x-3.5 gap-y-1.5 border-t border-[var(--border-strong)]/70 pt-5 text-xs font-medium text-[var(--ink-secondary)] sm:mt-8 sm:text-[13px]">

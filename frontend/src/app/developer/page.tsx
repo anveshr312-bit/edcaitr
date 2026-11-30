@@ -788,9 +788,8 @@ export default function DeveloperStudioPage() {
             <button
               type="button"
               onClick={() => setCanvasTheme('light')}
-              className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
-                canvasTheme === 'light' ? 'bg-white text-black shadow-xs' : 'text-neutral-400 hover:text-white'
-              }`}
+              className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${canvasTheme === 'light' ? 'bg-white text-black shadow-xs' : 'text-neutral-400 hover:text-white'
+                }`}
             >
               <Sun className="h-3 w-3" />
               <span>Light Canvas</span>
@@ -920,13 +919,12 @@ export default function DeveloperStudioPage() {
                     return (
                       <div
                         key={item.key}
-                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all group ${
-                          isSelected
-                            ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/40 shadow-xs'
-                            : isDarkStudio
-                              ? 'text-neutral-300 hover:text-white hover:bg-white/5 border border-transparent'
-                              : 'text-neutral-700 hover:text-black hover:bg-neutral-100 border border-transparent'
-                        }`}
+                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all group ${isSelected
+                          ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/40 shadow-xs'
+                          : isDarkStudio
+                            ? 'text-neutral-300 hover:text-white hover:bg-white/5 border border-transparent'
+                            : 'text-neutral-700 hover:text-black hover:bg-neutral-100 border border-transparent'
+                          }`}
                       >
                         <button
                           type="button"
@@ -988,13 +986,12 @@ export default function DeveloperStudioPage() {
                         key={item.key}
                         type="button"
                         onClick={() => selectLayerAndScroll(item.key, 'about')}
-                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
-                          isSelected
-                            ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/40'
-                            : isDarkStudio
-                              ? 'text-neutral-400 hover:text-white hover:bg-white/5'
-                              : 'text-neutral-700 hover:text-black hover:bg-neutral-100'
-                        }`}
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all ${isSelected
+                          ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/40'
+                          : isDarkStudio
+                            ? 'text-neutral-400 hover:text-white hover:bg-white/5'
+                            : 'text-neutral-700 hover:text-black hover:bg-neutral-100'
+                          }`}
                       >
                         <div className="flex items-center gap-2 truncate">
                           <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -1027,13 +1024,12 @@ export default function DeveloperStudioPage() {
                         key={item.key}
                         type="button"
                         onClick={() => selectLayerAndScroll(item.key, 'contact')}
-                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
-                          isSelected
-                            ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/40'
-                            : isDarkStudio
-                              ? 'text-neutral-400 hover:text-white hover:bg-white/5'
-                              : 'text-neutral-700 hover:text-black hover:bg-neutral-100'
-                        }`}
+                        className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all ${isSelected
+                          ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/40'
+                          : isDarkStudio
+                            ? 'text-neutral-400 hover:text-white hover:bg-white/5'
+                            : 'text-neutral-700 hover:text-black hover:bg-neutral-100'
+                          }`}
                       >
                         <div className="flex items-center gap-2 truncate">
                           <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -1070,11 +1066,10 @@ export default function DeveloperStudioPage() {
                     return (
                       <div
                         key={item.key}
-                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                          isSelected
-                            ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/40'
-                            : 'text-neutral-300 hover:text-white hover:bg-white/5 border border-transparent'
-                        }`}
+                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${isSelected
+                          ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/40'
+                          : 'text-neutral-300 hover:text-white hover:bg-white/5 border border-transparent'
+                          }`}
                       >
                         <button
                           type="button"
@@ -1094,9 +1089,8 @@ export default function DeveloperStudioPage() {
                               e.stopPropagation();
                               toggleSectionVisibility('eventsDesk');
                             }}
-                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                              isEventsDeskHidden ? 'bg-amber-500/20 text-amber-400' : 'bg-emerald-500/20 text-emerald-400'
-                            }`}
+                            className={`px-2 py-0.5 rounded text-[10px] font-bold ${isEventsDeskHidden ? 'bg-amber-500/20 text-amber-400' : 'bg-emerald-500/20 text-emerald-400'
+                              }`}
                           >
                             {isEventsDeskHidden ? 'Removed' : 'Active'}
                           </button>
@@ -1262,13 +1256,12 @@ export default function DeveloperStudioPage() {
                 <button
                   type="button"
                   onClick={() => selectLayerAndScroll('workspaceSettings.motd', 'workspace')}
-                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
-                    selectedKey === 'workspaceSettings.motd'
-                      ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/40'
-                      : isDarkStudio
-                        ? 'text-neutral-400 hover:text-white hover:bg-white/5'
-                        : 'text-neutral-700 hover:text-black hover:bg-neutral-100'
-                  }`}
+                  className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all ${selectedKey === 'workspaceSettings.motd'
+                    ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/40'
+                    : isDarkStudio
+                      ? 'text-neutral-400 hover:text-white hover:bg-white/5'
+                      : 'text-neutral-700 hover:text-black hover:bg-neutral-100'
+                    }`}
                 >
                   <div className="flex items-center gap-2 truncate">
                     <Sliders className="h-3.5 w-3.5 shrink-0" />
@@ -1283,9 +1276,8 @@ export default function DeveloperStudioPage() {
         {/* ── CENTER CANVAS: LIVE FIGMA-LIKE PREVIEW ── */}
         <main
           ref={canvasRef}
-          className={`flex-1 overflow-auto flex justify-center p-4 sm:p-8 relative ${
-            isDarkStudio ? 'bg-[#090b0e]' : 'bg-neutral-100'
-          }`}
+          className={`flex-1 overflow-auto flex justify-center p-4 sm:p-8 relative ${isDarkStudio ? 'bg-[#090b0e]' : 'bg-neutral-100'
+            }`}
         >
           <div
             style={{
@@ -1294,9 +1286,8 @@ export default function DeveloperStudioPage() {
               transform: `scale(${zoomLevel / 100})`,
               transformOrigin: 'top center',
             }}
-            className={`transition-all duration-300 rounded-3xl border shadow-2xl overflow-hidden min-h-[820px] flex flex-col ${
-              isDarkCanvas ? 'bg-[#0d0f12] text-white border-white/10' : 'bg-white text-neutral-900 border-neutral-300'
-            }`}
+            className={`transition-all duration-300 rounded-3xl border shadow-2xl overflow-hidden min-h-[820px] flex flex-col ${isDarkCanvas ? 'bg-[#0d0f12] text-white border-white/10' : 'bg-white text-neutral-900 border-neutral-300'
+              }`}
           >
             {/* Window Browser Bar */}
             <div className={`h-10 border-b flex items-center justify-between px-4 text-xs font-mono select-none ${isDarkCanvas ? 'bg-black/40 border-white/10 text-neutral-400' : 'bg-neutral-100 border-neutral-200 text-neutral-600'}`}>
@@ -1344,11 +1335,10 @@ export default function DeveloperStudioPage() {
                     <div
                       id="canvas-announcement"
                       onClick={(e) => handleCanvasElementClick('announcement', e)}
-                      className={`relative rounded-2xl border p-3 flex items-center justify-center gap-2 text-xs font-semibold cursor-pointer transition-all ${
-                        selectedKey === 'announcement'
-                          ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5'
-                          : 'border-white/10 hover:border-cyan-400/60 bg-white/5'
-                      }`}
+                      className={`relative rounded-2xl border p-3 flex items-center justify-center gap-2 text-xs font-semibold cursor-pointer transition-all ${selectedKey === 'announcement'
+                        ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5'
+                        : 'border-white/10 hover:border-cyan-400/60 bg-white/5'
+                        }`}
                     >
                       <span className="px-2 py-0.5 rounded-full bg-[#C01E30] text-white text-[10px] font-bold">
                         {content.announcement?.badge || 'CONCLAVE'}
@@ -1385,11 +1375,10 @@ export default function DeveloperStudioPage() {
                     <div
                       id="canvas-hero"
                       onClick={(e) => handleCanvasElementClick('hero', e)}
-                      className={`relative rounded-3xl border p-8 sm:p-12 text-center transition-all cursor-pointer ${
-                        selectedKey === 'hero'
-                          ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5'
-                          : 'border-white/10 hover:border-cyan-400/60'
-                      }`}
+                      className={`relative rounded-3xl border p-8 sm:p-12 text-center transition-all cursor-pointer ${selectedKey === 'hero'
+                        ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5'
+                        : 'border-white/10 hover:border-cyan-400/60'
+                        }`}
                     >
                       <span className="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-white/10 text-neutral-300 mb-4 border border-white/10">
                         {content.hero?.eyebrow}
@@ -1406,18 +1395,16 @@ export default function DeveloperStudioPage() {
                         <div
                           id="canvas-hero.primaryBtn"
                           onClick={(e) => handleCanvasElementClick('hero.primaryBtn', e)}
-                          className={`px-6 py-3 rounded-full text-xs font-bold bg-[#C01E30] text-white shadow-lg cursor-pointer transition-all ${
-                            selectedKey === 'hero.primaryBtn' ? 'ring-2 ring-cyan-400 scale-105' : 'hover:scale-105'
-                          }`}
+                          className={`px-6 py-3 rounded-full text-xs font-bold bg-[#C01E30] text-white shadow-lg cursor-pointer transition-all ${selectedKey === 'hero.primaryBtn' ? 'ring-2 ring-cyan-400 scale-105' : 'hover:scale-105'
+                            }`}
                         >
                           {content.hero?.primaryBtn?.label || 'Explore Live Events'} →
                         </div>
                         <div
                           id="canvas-hero.secondaryBtn"
                           onClick={(e) => handleCanvasElementClick('hero.secondaryBtn', e)}
-                          className={`px-6 py-3 rounded-full text-xs font-bold border border-white/20 bg-white/5 cursor-pointer transition-all ${
-                            selectedKey === 'hero.secondaryBtn' ? 'ring-2 ring-cyan-400 scale-105' : 'hover:scale-105'
-                          }`}
+                          className={`px-6 py-3 rounded-full text-xs font-bold border border-white/20 bg-white/5 cursor-pointer transition-all ${selectedKey === 'hero.secondaryBtn' ? 'ring-2 ring-cyan-400 scale-105' : 'hover:scale-105'
+                            }`}
                         >
                           {content.hero?.secondaryBtn?.label || 'Sign In to Portal'}
                         </div>
@@ -1451,11 +1438,10 @@ export default function DeveloperStudioPage() {
                     <div
                       id="canvas-summit"
                       onClick={(e) => handleCanvasElementClick('summit', e)}
-                      className={`relative rounded-2xl border p-6 sm:p-8 transition-all cursor-pointer ${
-                        selectedKey === 'summit'
-                          ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5'
-                          : 'border-white/10 hover:border-cyan-400/60'
-                      }`}
+                      className={`relative rounded-2xl border p-6 sm:p-8 transition-all cursor-pointer ${selectedKey === 'summit'
+                        ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5'
+                        : 'border-white/10 hover:border-cyan-400/60'
+                        }`}
                     >
                       <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3 mb-4">
                         <span className="text-xs font-bold uppercase tracking-wider text-[#C01E30]">
@@ -1497,11 +1483,10 @@ export default function DeveloperStudioPage() {
                     <div
                       id="canvas-speakers"
                       onClick={(e) => handleCanvasElementClick('speakers', e)}
-                      className={`relative rounded-2xl border p-6 transition-all cursor-pointer ${
-                        selectedKey === 'speakers'
-                          ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5'
-                          : 'border-white/10 hover:border-cyan-400/60'
-                      }`}
+                      className={`relative rounded-2xl border p-6 transition-all cursor-pointer ${selectedKey === 'speakers'
+                        ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5'
+                        : 'border-white/10 hover:border-cyan-400/60'
+                        }`}
                     >
                       <div className="flex items-center justify-between mb-4">
                         <div>
@@ -1548,11 +1533,10 @@ export default function DeveloperStudioPage() {
                     <div
                       id="canvas-investors"
                       onClick={(e) => handleCanvasElementClick('investors', e)}
-                      className={`relative rounded-2xl border p-6 transition-all cursor-pointer ${
-                        selectedKey === 'investors'
-                          ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5'
-                          : 'border-white/10 hover:border-cyan-400/60'
-                      }`}
+                      className={`relative rounded-2xl border p-6 transition-all cursor-pointer ${selectedKey === 'investors'
+                        ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5'
+                        : 'border-white/10 hover:border-cyan-400/60'
+                        }`}
                     >
                       <div className="flex items-center justify-between mb-4">
                         <div>
@@ -1647,11 +1631,10 @@ export default function DeveloperStudioPage() {
                   <div
                     id="canvas-footer"
                     onClick={(e) => handleCanvasElementClick('footer', e)}
-                    className={`relative rounded-2xl border p-6 transition-all cursor-pointer ${
-                      selectedKey === 'footer'
-                        ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5'
-                        : 'border-white/10 hover:border-cyan-400/60'
-                    }`}
+                    className={`relative rounded-2xl border p-6 transition-all cursor-pointer ${selectedKey === 'footer'
+                      ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5'
+                      : 'border-white/10 hover:border-cyan-400/60'
+                      }`}
                   >
                     {content.footer?.customPoster?.enabled ? (
                       <div className="p-6 rounded-2xl bg-[#C01E30]/10 border border-[#C01E30]/30 text-center space-y-2">
@@ -1681,9 +1664,8 @@ export default function DeveloperStudioPage() {
                   <div
                     id="canvas-about.hero"
                     onClick={(e) => handleCanvasElementClick('about.hero', e)}
-                    className={`rounded-2xl border p-6 transition-all cursor-pointer ${
-                      selectedKey === 'about.hero' ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5' : 'border-white/10 hover:border-cyan-400/60'
-                    }`}
+                    className={`rounded-2xl border p-6 transition-all cursor-pointer ${selectedKey === 'about.hero' ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5' : 'border-white/10 hover:border-cyan-400/60'
+                      }`}
                   >
                     <span className="text-xs font-bold text-[#C01E30] uppercase tracking-wider block mb-1">
                       {content.about?.heroEyebrow || 'Incubation & Acceleration Hub'}
@@ -1697,9 +1679,8 @@ export default function DeveloperStudioPage() {
                     <div
                       id="canvas-about.mission"
                       onClick={(e) => handleCanvasElementClick('about.mission', e)}
-                      className={`rounded-2xl border p-5 transition-all cursor-pointer ${
-                        selectedKey === 'about.mission' ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5' : 'border-white/10 hover:border-cyan-400/60'
-                      }`}
+                      className={`rounded-2xl border p-5 transition-all cursor-pointer ${selectedKey === 'about.mission' ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5' : 'border-white/10 hover:border-cyan-400/60'
+                        }`}
                     >
                       <span className="text-[10px] font-bold uppercase text-[#C01E30] block mb-1">Institutional Intent</span>
                       <h3 className="text-base font-bold mb-1">Our Mission</h3>
@@ -1709,9 +1690,8 @@ export default function DeveloperStudioPage() {
                     <div
                       id="canvas-about.vision"
                       onClick={(e) => handleCanvasElementClick('about.vision', e)}
-                      className={`rounded-2xl border p-5 transition-all cursor-pointer ${
-                        selectedKey === 'about.vision' ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5' : 'border-white/10 hover:border-cyan-400/60'
-                      }`}
+                      className={`rounded-2xl border p-5 transition-all cursor-pointer ${selectedKey === 'about.vision' ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5' : 'border-white/10 hover:border-cyan-400/60'
+                        }`}
                     >
                       <span className="text-[10px] font-bold uppercase text-[#C01E30] block mb-1">Ecosystem North Star</span>
                       <h3 className="text-base font-bold mb-1">Our Vision</h3>
@@ -1723,9 +1703,8 @@ export default function DeveloperStudioPage() {
                   <div
                     id="canvas-about.objectives"
                     onClick={(e) => handleCanvasElementClick('about.objectives', e)}
-                    className={`rounded-2xl border p-6 transition-all cursor-pointer ${
-                      selectedKey === 'about.objectives' ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5' : 'border-white/10 hover:border-cyan-400/60'
-                    }`}
+                    className={`rounded-2xl border p-6 transition-all cursor-pointer ${selectedKey === 'about.objectives' ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5' : 'border-white/10 hover:border-cyan-400/60'
+                      }`}
                   >
                     <div className="flex items-center justify-between mb-4">
                       <div>
@@ -1752,9 +1731,8 @@ export default function DeveloperStudioPage() {
                   <div
                     id="canvas-about.milestones"
                     onClick={(e) => handleCanvasElementClick('about.milestones', e)}
-                    className={`rounded-2xl border p-6 transition-all cursor-pointer ${
-                      selectedKey === 'about.milestones' ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5' : 'border-white/10 hover:border-cyan-400/60'
-                    }`}
+                    className={`rounded-2xl border p-6 transition-all cursor-pointer ${selectedKey === 'about.milestones' ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5' : 'border-white/10 hover:border-cyan-400/60'
+                      }`}
                   >
                     <div className="flex items-center justify-between mb-4">
                       <div>
@@ -1788,9 +1766,8 @@ export default function DeveloperStudioPage() {
                   <div
                     id="canvas-contact.hero"
                     onClick={(e) => handleCanvasElementClick('contact.hero', e)}
-                    className={`rounded-2xl border p-6 transition-all cursor-pointer ${
-                      selectedKey === 'contact.hero' ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5' : 'border-white/10 hover:border-cyan-400/60'
-                    }`}
+                    className={`rounded-2xl border p-6 transition-all cursor-pointer ${selectedKey === 'contact.hero' ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5' : 'border-white/10 hover:border-cyan-400/60'
+                      }`}
                   >
                     <span className="text-xs font-bold text-[#C01E30] uppercase tracking-wider block mb-1">
                       {content.contact?.badge || 'Institutional Inquiries'}
@@ -1886,9 +1863,8 @@ export default function DeveloperStudioPage() {
                   <div
                     id="canvas-navigation.eventsDesk"
                     onClick={(e) => handleCanvasElementClick('navigation.eventsDesk', e)}
-                    className={`rounded-2xl border p-6 transition-all cursor-pointer ${
-                      selectedKey === 'navigation.eventsDesk' ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5' : 'border-white/10'
-                    }`}
+                    className={`rounded-2xl border p-6 transition-all cursor-pointer ${selectedKey === 'navigation.eventsDesk' ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5' : 'border-white/10'
+                      }`}
                   >
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                       <div>
@@ -1896,11 +1872,10 @@ export default function DeveloperStudioPage() {
                           <Sliders className="h-4 w-4 text-[#C01E30]" />
                           <h3 className="text-lg font-bold">"Events Desk" Navigation Link</h3>
                           <span
-                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              content.navigation?.hideEventsDesk || content.sectionVisibility?.eventsDesk === false
-                                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                                : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
-                            }`}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${content.navigation?.hideEventsDesk || content.sectionVisibility?.eventsDesk === false
+                              ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                              : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                              }`}
                           >
                             {content.navigation?.hideEventsDesk || content.sectionVisibility?.eventsDesk === false
                               ? 'REMOVED / HIDDEN'
@@ -1918,11 +1893,10 @@ export default function DeveloperStudioPage() {
                           e.stopPropagation();
                           toggleSectionVisibility('eventsDesk');
                         }}
-                        className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-md shrink-0 ${
-                          content.navigation?.hideEventsDesk || content.sectionVisibility?.eventsDesk === false
-                            ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                            : 'bg-rose-600 hover:bg-rose-500 text-white'
-                        }`}
+                        className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-md shrink-0 ${content.navigation?.hideEventsDesk || content.sectionVisibility?.eventsDesk === false
+                          ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                          : 'bg-rose-600 hover:bg-rose-500 text-white'
+                          }`}
                       >
                         {content.navigation?.hideEventsDesk || content.sectionVisibility?.eventsDesk === false
                           ? 'Restore "Events Desk" to Nav'
@@ -1982,11 +1956,10 @@ export default function DeveloperStudioPage() {
                           key={key}
                           id={`canvas-${key}`}
                           onClick={(e) => handleCanvasElementClick(key, e)}
-                          className={`relative rounded-2xl border p-4 text-center transition-all cursor-pointer ${
-                            isSelected
-                              ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5'
-                              : 'border-white/10 hover:border-cyan-400/60 bg-white/5'
-                          }`}
+                          className={`relative rounded-2xl border p-4 text-center transition-all cursor-pointer ${isSelected
+                            ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5'
+                            : 'border-white/10 hover:border-cyan-400/60 bg-white/5'
+                            }`}
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
@@ -2013,9 +1986,8 @@ export default function DeveloperStudioPage() {
                 <div id="canvas-events" className="space-y-6">
                   <div
                     onClick={(e) => handleCanvasElementClick('eventsPage.hero', e)}
-                    className={`rounded-2xl border p-6 transition-all cursor-pointer ${
-                      selectedKey === 'eventsPage.hero' ? 'border-cyan-500 ring-2 ring-cyan-500/40' : 'border-white/10'
-                    }`}
+                    className={`rounded-2xl border p-6 transition-all cursor-pointer ${selectedKey === 'eventsPage.hero' ? 'border-cyan-500 ring-2 ring-cyan-500/40' : 'border-white/10'
+                      }`}
                   >
                     <span className="text-xs font-bold text-[#C01E30] uppercase tracking-wider block mb-1">
                       {content.eventsPage?.badge || 'Active Conclaves'}
@@ -2047,9 +2019,8 @@ export default function DeveloperStudioPage() {
                         key={key}
                         id={`canvas-${key}`}
                         onClick={(e) => handleCanvasElementClick(key, e)}
-                        className={`relative rounded-3xl border overflow-hidden transition-all cursor-pointer shadow-xl ${
-                          isSelected ? 'border-cyan-500 ring-2 ring-cyan-500/40' : 'border-white/10 hover:border-cyan-400'
-                        }`}
+                        className={`relative rounded-3xl border overflow-hidden transition-all cursor-pointer shadow-xl ${isSelected ? 'border-cyan-500 ring-2 ring-cyan-500/40' : 'border-white/10 hover:border-cyan-400'
+                          }`}
                       >
                         <div
                           style={{
@@ -2112,9 +2083,8 @@ export default function DeveloperStudioPage() {
                 <div id="canvas-workspace" className="space-y-6">
                   <div
                     onClick={(e) => handleCanvasElementClick('workspaceSettings.motd', e)}
-                    className={`rounded-2xl border p-6 transition-all cursor-pointer ${
-                      selectedKey === 'workspaceSettings.motd' ? 'border-cyan-500 ring-2 ring-cyan-500/40' : 'border-white/10'
-                    }`}
+                    className={`rounded-2xl border p-6 transition-all cursor-pointer ${selectedKey === 'workspaceSettings.motd' ? 'border-cyan-500 ring-2 ring-cyan-500/40' : 'border-white/10'
+                      }`}
                   >
                     <span className="text-xs font-bold text-emerald-400 uppercase tracking-wider block mb-1">
                       Staff Portal Announcement
@@ -2130,9 +2100,8 @@ export default function DeveloperStudioPage() {
 
         {/* ── RIGHT PANE: UNIVERSAL OPENPENCIL PROPERTIES INSPECTOR ── */}
         <aside
-          className={`w-72 sm:w-80 shrink-0 border-l flex flex-col z-20 transition-colors ${
-            isDarkStudio ? 'bg-[#101217] border-white/10' : 'bg-white border-neutral-200'
-          }`}
+          className={`w-72 sm:w-80 shrink-0 border-l flex flex-col z-20 transition-colors ${isDarkStudio ? 'bg-[#101217] border-white/10' : 'bg-white border-neutral-200'
+            }`}
         >
           {/* Header */}
           <div className="p-3 border-b border-inherit flex items-center justify-between">
@@ -2148,11 +2117,10 @@ export default function DeveloperStudioPage() {
           <div className="flex-1 overflow-y-auto p-4 space-y-5 text-xs">
             {/* 1. SECTION VISIBILITY BANNER (Allows hiding or removing ANY section) */}
             <div
-              className={`p-3 rounded-xl border flex items-center justify-between ${
-                isSectionHidden
-                  ? 'bg-rose-500/10 border-rose-500/30 text-rose-300'
-                  : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-              }`}
+              className={`p-3 rounded-xl border flex items-center justify-between ${isSectionHidden
+                ? 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                }`}
             >
               <div>
                 <span className="text-[9px] uppercase font-mono font-bold tracking-wider block opacity-70">
@@ -2268,9 +2236,8 @@ export default function DeveloperStudioPage() {
                       type="text"
                       value={content.hero?.eyebrow || ''}
                       onChange={(e) => updateContent((prev) => ({ ...prev, hero: { ...prev.hero, eyebrow: e.target.value } }))}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -2280,9 +2247,8 @@ export default function DeveloperStudioPage() {
                       type="text"
                       value={content.hero?.headline || ''}
                       onChange={(e) => updateContent((prev) => ({ ...prev, hero: { ...prev.hero, headline: e.target.value } }))}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -2292,9 +2258,8 @@ export default function DeveloperStudioPage() {
                       type="text"
                       value={content.hero?.headlineAccent || ''}
                       onChange={(e) => updateContent((prev) => ({ ...prev, hero: { ...prev.hero, headlineAccent: e.target.value } }))}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs text-[#C01E30] font-bold ${
-                        isDarkStudio ? 'border-white/10 bg-black/30' : 'border-neutral-300 bg-neutral-50'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs text-[#C01E30] font-bold ${isDarkStudio ? 'border-white/10 bg-black/30' : 'border-neutral-300 bg-neutral-50'
+                        }`}
                     />
                   </div>
 
@@ -2618,9 +2583,8 @@ export default function DeveloperStudioPage() {
                       type="text"
                       value={content.summit?.title || ''}
                       onChange={(e) => updateContent((prev) => ({ ...prev, summit: { ...prev.summit, title: e.target.value } }))}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -3392,9 +3356,8 @@ export default function DeveloperStudioPage() {
                       type="text"
                       value={content.about?.heroEyebrow || ''}
                       onChange={(e) => updateContent((prev) => ({ ...prev, about: { ...prev.about, heroEyebrow: e.target.value } }))}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -3404,9 +3367,8 @@ export default function DeveloperStudioPage() {
                       type="text"
                       value={content.about?.heroTitle || ''}
                       onChange={(e) => updateContent((prev) => ({ ...prev, about: { ...prev.about, heroTitle: e.target.value } }))}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -3416,9 +3378,8 @@ export default function DeveloperStudioPage() {
                       rows={2}
                       value={content.about?.heroSubtitle || ''}
                       onChange={(e) => updateContent((prev) => ({ ...prev, about: { ...prev.about, heroSubtitle: e.target.value } }))}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -3428,9 +3389,8 @@ export default function DeveloperStudioPage() {
                       rows={3}
                       value={content.about?.mission || ''}
                       onChange={(e) => updateContent((prev) => ({ ...prev, about: { ...prev.about, mission: e.target.value } }))}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs leading-relaxed ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs leading-relaxed ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -3440,9 +3400,8 @@ export default function DeveloperStudioPage() {
                       rows={3}
                       value={content.about?.vision || ''}
                       onChange={(e) => updateContent((prev) => ({ ...prev, about: { ...prev.about, vision: e.target.value } }))}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs leading-relaxed ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs leading-relaxed ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
                 </div>
@@ -3457,9 +3416,8 @@ export default function DeveloperStudioPage() {
                       type="text"
                       value={content.contact?.title || ''}
                       onChange={(e) => updateContent((prev) => ({ ...prev, contact: { ...prev.contact, title: e.target.value } }))}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -3473,9 +3431,8 @@ export default function DeveloperStudioPage() {
                         channels[0] = { ...(channels[0] || {}), email: e.target.value, title: 'General Secretariat & Inquiries' };
                         updateContent((prev) => ({ ...prev, contact: { ...prev.contact, channels } }));
                       }}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -3489,9 +3446,8 @@ export default function DeveloperStudioPage() {
                         channels[1] = { ...(channels[1] || {}), email: e.target.value, title: 'Partnerships & Conclave Sponsorships' };
                         updateContent((prev) => ({ ...prev, contact: { ...prev.contact, channels } }));
                       }}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -3501,9 +3457,8 @@ export default function DeveloperStudioPage() {
                       type="text"
                       value={content.contact?.hours?.timing || ''}
                       onChange={(e) => updateContent((prev) => ({ ...prev, contact: { ...prev.contact, hours: { ...(prev.contact?.hours || {}), timing: e.target.value } } }))}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -3513,9 +3468,8 @@ export default function DeveloperStudioPage() {
                       type="text"
                       value={content.contact?.instagram?.handle || ''}
                       onChange={(e) => updateContent((prev) => ({ ...prev, contact: { ...prev.contact, instagram: { ...(prev.contact?.instagram || {}), handle: e.target.value } } }))}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -3525,9 +3479,8 @@ export default function DeveloperStudioPage() {
                       rows={2}
                       value={content.contact?.venue?.address || ''}
                       onChange={(e) => updateContent((prev) => ({ ...prev, contact: { ...prev.contact, venue: { ...(prev.contact?.venue || {}), address: e.target.value } } }))}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
                 </div>
@@ -3544,11 +3497,10 @@ export default function DeveloperStudioPage() {
                     <button
                       type="button"
                       onClick={() => toggleSectionVisibility('eventsDesk')}
-                      className={`w-full py-2 px-3 rounded-xl text-xs font-bold transition-all shadow-md ${
-                        content.navigation?.hideEventsDesk || content.sectionVisibility?.eventsDesk === false
-                          ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
-                          : 'bg-rose-600 hover:bg-rose-500 text-white'
-                      }`}
+                      className={`w-full py-2 px-3 rounded-xl text-xs font-bold transition-all shadow-md ${content.navigation?.hideEventsDesk || content.sectionVisibility?.eventsDesk === false
+                        ? 'bg-emerald-600 hover:bg-emerald-500 text-white'
+                        : 'bg-rose-600 hover:bg-rose-500 text-white'
+                        }`}
                     >
                       {content.navigation?.hideEventsDesk || content.sectionVisibility?.eventsDesk === false
                         ? 'Restore "Events Desk" to Nav'
@@ -3576,9 +3528,8 @@ export default function DeveloperStudioPage() {
                               updated[idx] = { ...updated[idx], headline: e.target.value };
                               updateContent((prev) => ({ ...prev, customPosters: updated }));
                             }}
-                            className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                            }`}
+                            className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                              }`}
                           />
                         </div>
 
@@ -3592,9 +3543,8 @@ export default function DeveloperStudioPage() {
                               updated[idx] = { ...updated[idx], subline: e.target.value };
                               updateContent((prev) => ({ ...prev, customPosters: updated }));
                             }}
-                            className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                            }`}
+                            className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                              }`}
                           />
                         </div>
 
@@ -3610,9 +3560,8 @@ export default function DeveloperStudioPage() {
                                 updateContent((prev) => ({ ...prev, customPosters: updated }));
                               }}
                               placeholder="/Images/poster.jpg"
-                              className={`flex-1 rounded-lg px-2.5 py-1.5 border text-xs font-mono ${
-                                isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                              }`}
+                              className={`flex-1 rounded-lg px-2.5 py-1.5 border text-xs font-mono ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                                }`}
                             />
                             <label className="p-2 rounded-lg bg-[#C01E30] text-white cursor-pointer hover:bg-[#a01828]">
                               <Upload className="h-3.5 w-3.5" />
@@ -3681,9 +3630,8 @@ export default function DeveloperStudioPage() {
                       type="text"
                       value={content.footer?.tagline || ''}
                       onChange={(e) => updateContent((prev) => ({ ...prev, footer: { ...prev.footer, tagline: e.target.value } }))}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -3693,9 +3641,8 @@ export default function DeveloperStudioPage() {
                       type="text"
                       value={content.footer?.email || ''}
                       onChange={(e) => updateContent((prev) => ({ ...prev, footer: { ...prev.footer, email: e.target.value } }))}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
                 </div>
