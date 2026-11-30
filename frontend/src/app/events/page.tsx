@@ -20,7 +20,7 @@ export const metadata: Metadata = createPageMetadata({
     'EDC AITR events',
     'Startup events in Indore',
     'Entrepreneurship workshops in Indore',
-    'FOKUS X E-Summit 2026',
+    'E-Summit Conclave',
     'Kriyeta Hackathon',
     'PitchBiz Acropolis',
   ],

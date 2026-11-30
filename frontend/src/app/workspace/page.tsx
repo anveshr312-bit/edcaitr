@@ -104,9 +104,14 @@ export default async function WorkspaceHomePage() {
               Assigned operational teams, active tasks, and accessible event workspaces.
             </p>
           </div>
-          <Link href="/workspace/events" className="btn btn-primary" style={{ fontSize: 13 }}>
-            Event Management →
-          </Link>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <Link href="/workspace/content" className="btn btn-outline" style={{ fontSize: 13, background: 'var(--surface-subtle)' }}>
+              Site Content &amp; Guests CMS →
+            </Link>
+            <Link href="/workspace/events" className="btn btn-primary" style={{ fontSize: 13 }}>
+              Event Management →
+            </Link>
+          </div>
         </div>
       </div>
 

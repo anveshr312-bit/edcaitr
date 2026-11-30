@@ -2,12 +2,14 @@
 
 import React, { useMemo, useState } from 'react';
 import { MARQUEE_GUESTS, PAST_SPEAKERS, PAST_INVESTORS, EDITORIAL_IMAGES, PARTNER_ORGANIZATIONS } from '../../data/seedData';
+import defaultSiteContent from '../../data/siteContent.json';
 import { GuestCoverflow } from '../ui/GuestCoverflow';
 import Smooth3DSlideshow, { type Slide } from '../ui/Smooth3DSlideshow';
 import { AccordionGallery, type AccordionGalleryItem } from '../ui/AccordionGallery';
 import { LogoLoop } from '../ui/LogoLoop';
 
 export function HomeSpeakersSection() {
+  const speakers = (defaultSiteContent.speakers || PAST_SPEAKERS) as any[];
   return (
     <section style={{ margin: '64px 0 36px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: 12, marginBottom: 24, paddingBottom: 16, borderBottom: '1px solid var(--border-hairline)' }}>
@@ -21,29 +23,30 @@ export function HomeSpeakersSection() {
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
           <span style={{ padding: '6px 14px', borderRadius: 9999, fontSize: 12, fontWeight: 600, border: '1px solid var(--border-hairline)', background: 'var(--surface-subtle)', color: 'var(--text-secondary)' }}>
-            {PAST_SPEAKERS.length} Keynote Leaders &amp; Cultural Icons
+            {speakers.length} Keynote Leaders &amp; Cultural Icons
           </span>
         </div>
       </div>
 
       <div style={{ padding: '12px 0' }}>
-        <GuestCoverflow guests={PAST_SPEAKERS} />
+        <GuestCoverflow guests={speakers} />
       </div>
     </section>
   );
 }
 
 export function HomeInvestorsSection() {
+  const investors = (defaultSiteContent.investors || PAST_INVESTORS) as any[];
   const investorSlides: Slide[] = useMemo(
     () =>
-      PAST_INVESTORS.map((inv) => ({
+      investors.map((inv) => ({
         image: {
           src: inv.image || '',
           alt: `${inv.name} — ${inv.designation}`,
         },
         title: `${inv.name}\n${inv.organization} · ${inv.designation}`,
       })),
-    []
+    [investors]
   );
 
   return (
@@ -59,7 +62,7 @@ export function HomeInvestorsSection() {
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8 }}>
           <span style={{ padding: '6px 14px', borderRadius: 9999, fontSize: 12, fontWeight: 600, border: '1px solid var(--border-hairline)', background: 'var(--surface-subtle)', color: 'var(--text-secondary)' }}>
-            {PAST_INVESTORS.length} Active Venture Partners &amp; PitchBiz Jury
+            {investors.length} Active Venture Partners &amp; PitchBiz Jury
           </span>
         </div>
       </div>

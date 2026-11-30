@@ -146,7 +146,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
   const searchItems: SearchResultItem[] = [
     { id: '1', title: 'PitchBiz 5.0 Conclave', category: 'Events', url: '/events' },
-    { id: '2', title: 'FOKUS X E-Summit 2026', category: 'Events', url: '/#summit-2026' },
+    { id: '2', title: 'E-Summit (Most Awaited Event)', category: 'Events', url: '/#summit' },
     { id: '3', title: 'EDC Anchors & Leadership', category: 'Directory', url: '/team' },
     { id: '4', title: 'AIIH Incubation Hub', category: 'Incubation', url: '/about' },
     { id: '5', title: 'Contact & Official Desks', category: 'Contact', url: '/contact' },

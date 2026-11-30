@@ -164,7 +164,7 @@ export interface GooeySearchProps {
 export function GooeySearch({
   items = [
     "PitchBiz 5.0 Conclave",
-    "FOKUS X E-Summit 2026",
+    "E-Summit Conclave",
     "Kriyeta Hackathon",
     "AIIH Incubation Hub",
     "AIIH Pre-Incubation Bay",

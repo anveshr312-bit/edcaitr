@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowRight, ArrowUpRight, Camera, Cloud, Cpu, Handshake, MapPin, Users } from 'lucide-react';
@@ -22,6 +22,7 @@ import { AnimatedContent } from '../ui/AnimatedContent';
 import { useHomeViewport } from './HomeHeroDrift';
 import { GuestCoverflow } from '../ui/GuestCoverflow';
 import Smooth3DSlideshow, { type Slide } from '../ui/Smooth3DSlideshow';
+import defaultSiteContent from '../../data/siteContent.json';
 
 import { LiquidButton } from '../ui/LiquidButton';
 import { LogoLoop, type LogoNodeItem } from '../ui/LogoLoop';
@@ -42,11 +43,25 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
   const { reducedMotion } = useMotionSystem();
   const [activeInitiativeIndex, setActiveInitiativeIndex] = useState(0);
   const viewport = useHomeViewport();
-  const fokusEvent = events.find((event) => event.slug === 'fokus-x-e-summit-2026');
+  const [content, setContent] = useState(defaultSiteContent);
+
+  useEffect(() => {
+    fetch('/api/content')
+      .then((r) => r.json())
+      .then((data) => {
+        if (data && data.summit) setContent(data);
+      })
+      .catch(() => {});
+  }, []);
+
+  const summitConfig = content.summit || defaultSiteContent.summit;
+  const speakersList = (content.speakers || PAST_SPEAKERS) as Guest[];
+  const investorsList = (content.investors || PAST_INVESTORS) as Guest[];
+
+  const fokusEvent = events.find((event) => event.slug === (summitConfig.slug || 'fokus-x-e-summit-2026'));
   const [partnersPaused, setPartnersPaused] = useState(false);
   const currentEvents = events.filter(event => ['ongoing', 'upcoming'].includes(eventAvailability(event).lifecycle));
   const activeInitiative = INITIATIVES[activeInitiativeIndex] ?? INITIATIVES[0];
-
 
   const partnerLogos: LogoNodeItem[] = useMemo(
     () =>
@@ -81,44 +96,64 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
 
   const investorSlides: Slide[] = useMemo(
     () =>
-      PAST_INVESTORS.map((inv) => ({
+      investorsList.map((inv) => ({
         image: {
           src: inv.image || '',
           alt: `${inv.name} — ${inv.designation}`,
         },
         title: `${inv.name}\n${inv.organization} · ${inv.designation}`,
       })),
-    []
+    [investorsList]
   );
 
   return (
     <div className="w-full">
 
-      <section id="summit-2026" className="border-b border-[var(--border-hairline)] bg-[var(--surface)]/70 backdrop-blur-md dark:bg-[#151517]/75">
+      {/* ── Flagship E-Summit Conclave Section ── */}
+      <section id="summit" className="border-b border-[var(--border-hairline)] bg-[var(--surface)]/70 backdrop-blur-md dark:bg-[#151517]/75">
         <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 sm:py-16 lg:py-20">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
             <p className="font-mono-data text-[11px] font-medium uppercase tracking-[0.14em] text-[#C01E30] dark:text-[#D93848]">
-              {fokusEvent?.status === 'closed' || fokusEvent?.status === 'archived' ? 'Flagship Conclave / Archive · 2026' : 'Flagship Conclave / 2026'}
+              {summitConfig.badge || 'Flagship Annual Conclave · The Most Awaited Event'}
             </p>
             <p className="font-mono-data text-[11px] tracking-[0.06em] text-[var(--ink-muted)]">EDC AITR · Acropolis Indore</p>
           </div>
           <div className="grid grid-cols-1 items-start gap-8 pt-7 sm:pt-9 lg:grid-cols-12 lg:gap-12">
             <div className="lg:col-span-6">
               <h2 className="m-0">
-                <span className="font-display block text-[clamp(2.5rem,4.6vw,3.6rem)] font-bold leading-[0.98] tracking-[-0.035em] text-[var(--color-2-mood)]">FOKUS <span className="text-[#C01E30] dark:text-[#D93848]">X</span></span>
-                <span className="mt-2.5 block font-display text-lg font-medium tracking-[-0.015em] text-[var(--ink-secondary)] sm:text-xl lg:text-[1.375rem]">E-Summit 2026</span>
+                <span className="font-display block text-[clamp(2.5rem,4.6vw,3.6rem)] font-bold leading-[0.98] tracking-[-0.035em] text-[var(--color-2-mood)]">
+                  {summitConfig.title || 'E-Summit'}
+                </span>
+                <span className="mt-2.5 block font-display text-lg font-medium tracking-[-0.015em] text-[var(--ink-secondary)] sm:text-xl lg:text-[1.375rem]">
+                  {summitConfig.subtitle || 'The Most Awaited Event of EDC AITR'}
+                </span>
               </h2>
               <dl className="mt-6 grid grid-cols-1 gap-4 border-t border-[var(--border-hairline)] pt-5 sm:mt-8 sm:grid-cols-2 sm:gap-6">
-                <div><dt className="font-mono-data text-[11px] uppercase tracking-[0.1em] text-[var(--ink-muted)]">Schedule</dt><dd className="mt-1 text-sm font-medium text-[var(--color-2-mood)] sm:text-[15px]">{fokusEvent?.starts_at ? formatEventDate(fokusEvent.starts_at) : '18th–20th March 2026'}</dd></div>
-                <div><dt className="font-mono-data text-[11px] uppercase tracking-[0.1em] text-[var(--ink-muted)]">Venue</dt><dd className="mt-1 text-sm font-medium text-[var(--color-2-mood)] sm:text-[15px]">{fokusEvent?.venue || 'AITR Main Auditorium, Indore'}</dd></div>
+                <div>
+                  <dt className="font-mono-data text-[11px] uppercase tracking-[0.1em] text-[var(--ink-muted)]">Schedule</dt>
+                  <dd className="mt-1 text-sm font-semibold text-[#C01E30] dark:text-[#D93848] sm:text-[15px]">
+                    {summitConfig.datesText || 'Dates to be Announced · Announcing Soon'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="font-mono-data text-[11px] uppercase tracking-[0.1em] text-[var(--ink-muted)]">Venue</dt>
+                  <dd className="mt-1 text-sm font-medium text-[var(--color-2-mood)] sm:text-[15px]">
+                    {summitConfig.venue || 'AITR Main Auditorium, Indore'}
+                  </dd>
+                </div>
               </dl>
             </div>
             <div className="flex flex-col justify-between lg:col-span-6 lg:border-l lg:border-[var(--border-hairline)] lg:pl-10 xl:pl-12">
-              <p className="max-w-[52ch] text-base leading-[1.7] text-[var(--ink-secondary)] sm:text-[1.0625rem]">Three days of keynote firesides, PitchBiz live investor evaluations, startup expo pavilions, and operator workshops at AITR Main Auditorium, Indore.</p>
+              <p className="max-w-[52ch] text-base leading-[1.7] text-[var(--ink-secondary)] sm:text-[1.0625rem]">
+                {summitConfig.summary ||
+                  'Central India’s premier flagship entrepreneurship conclave uniting eminent unicorn founders, visionary keynote speakers, angel investors, and collegiate innovators across the nation.'}
+              </p>
               <div className="mt-7 flex flex-wrap items-center gap-4 sm:mt-8">
-                {fokusEvent && <LiquidButton variant="obsidian" onClick={() => router.push(`/events/${fokusEvent.slug}`)}>
-                  <span>View Summit Details</span><ArrowUpRight className="h-4 w-4" />
-                </LiquidButton>}
+                {fokusEvent && (
+                  <LiquidButton variant="obsidian" onClick={() => router.push(`/events/${fokusEvent.slug}`)}>
+                    <span>View Conclave Details</span><ArrowUpRight className="h-4 w-4" />
+                  </LiquidButton>
+                )}
               </div>
             </div>
           </div>
@@ -172,12 +207,12 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
           </div>
           <div className="inline-flex items-center gap-2">
             <span className="font-mono-data text-xs text-[var(--ink-secondary)] bg-[var(--surface-subtle)] px-3.5 py-1.5 rounded-full border border-[var(--border-hairline)]">
-              {PAST_SPEAKERS.length} Keynote Leaders &amp; Cultural Icons
+              {speakersList.length} Keynote Leaders &amp; Cultural Icons
             </span>
           </div>
         </div>
         <AnimatedContent distance={32} duration={0.7} threshold={0.1}>
-          <GuestCoverflow guests={PAST_SPEAKERS} />
+          <GuestCoverflow guests={speakersList} />
         </AnimatedContent>
       </section>
 
@@ -194,7 +229,7 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
           </div>
           <div className="inline-flex items-center gap-2">
             <span className="font-mono-data text-xs text-[var(--ink-secondary)] bg-[var(--surface-subtle)] px-3.5 py-1.5 rounded-full border border-[var(--border-hairline)]">
-              {PAST_INVESTORS.length} Venture Partners &amp; PitchBiz Jury
+              {investorsList.length} Venture Partners &amp; PitchBiz Jury
             </span>
           </div>
         </div>
