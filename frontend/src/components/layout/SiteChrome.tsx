@@ -66,11 +66,6 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
   const isStaffUser = ['director', 'advisor', 'core_team'].includes(role);
 
-  // If navigating Developer Studio, don't wrap with public website header & footer
-  if (pathname.startsWith('/developer')) {
-    return <main className="h-screen w-screen overflow-hidden">{children}</main>;
-  }
-
   const isWorkspaceRoute = useMemo(() => {
     return (
       pathname.startsWith('/workspace') ||
@@ -109,18 +104,18 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
       .then((data) => {
         if (data) setSiteContent((prev: any) => ({ ...prev, ...data }));
       })
-      .catch(() => {});
+      .catch(() => { });
 
     const { data: authListener } = supabase.auth.onAuthStateChange(() => {
       fetchMe();
 
-    // Fetch dynamic site content updates published via Developer Studio
-    fetch('/api/content')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data) setSiteContent((prev: any) => ({ ...prev, ...data }));
-      })
-      .catch(() => {});
+      // Fetch dynamic site content updates published via Developer Studio
+      fetch('/api/content')
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (data) setSiteContent((prev: any) => ({ ...prev, ...data }));
+        })
+        .catch(() => { });
     });
 
     return () => {
@@ -130,18 +125,55 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
   // Pick contextual nav items based on user role and workspace location
   const activeNavItems = useMemo(() => {
-    if (!user) return PUBLIC_NAV_ITEMS;
+    const navConfig = siteContent?.navigation || {};
+    const visibility = siteContent?.sectionVisibility || {};
 
-    if (isWorkspaceRoute) {
-      if (role === 'director') return DIRECTOR_NAV_ITEMS;
-      if (role === 'advisor') return ADVISOR_NAV_ITEMS;
-      if (role === 'core_team') return CORE_TEAM_NAV_ITEMS;
-      return PUBLIC_NAV_ITEMS;
+    let items = PUBLIC_NAV_ITEMS;
+
+    if (!user) {
+      if (Array.isArray(navConfig.customPublicItems) && navConfig.customPublicItems.length > 0) {
+        items = navConfig.customPublicItems;
+      }
+    } else if (isWorkspaceRoute) {
+      items =
+        role === 'director'
+          ? DIRECTOR_NAV_ITEMS
+          : role === 'advisor'
+            ? ADVISOR_NAV_ITEMS
+            : role === 'core_team'
+              ? CORE_TEAM_NAV_ITEMS
+              : PUBLIC_NAV_ITEMS;
+    } else {
+      if (Array.isArray(navConfig.customPublicItems) && navConfig.customPublicItems.length > 0) {
+        items = navConfig.customPublicItems;
+      }
     }
 
-    // Public website pages: all users browse public navigation smoothly
-    return PUBLIC_NAV_ITEMS;
-  }, [user, role, isWorkspaceRoute]);
+    // Filter based on Developer Studio section visibility & navigation settings
+    if (navConfig.hideEventsDesk || visibility.eventsDesk === false) {
+      items = items.filter((item) => item.label !== 'Events Desk' && item.href !== '/workspace/events');
+    }
+    if (navConfig.hideWorkspace || visibility.workspace === false) {
+      items = items.filter((item) => item.label !== 'Workspace');
+    }
+    if (navConfig.hideCalendar || visibility.calendar === false) {
+      items = items.filter((item) => item.label !== 'Calendar');
+    }
+    if (navConfig.hideTeam || visibility.team === false) {
+      items = items.filter((item) => item.label !== 'EDC Anchors' && item.href !== '/team');
+    }
+    if (navConfig.hideAbout || visibility.about === false) {
+      items = items.filter((item) => item.label !== 'About' && item.href !== '/about');
+    }
+    if (navConfig.hideContact || visibility.contact === false) {
+      items = items.filter((item) => item.label !== 'Contact' && item.href !== '/contact');
+    }
+    if (navConfig.hideEvents || visibility.events === false) {
+      items = items.filter((item) => item.label !== 'Events' && item.href !== '/events');
+    }
+
+    return items;
+  }, [user, role, isWorkspaceRoute, siteContent]);
 
   const activeIndex = useMemo(() => {
     // 1. Exact match first
@@ -176,6 +208,11 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
     { id: '6', title: 'Kriyeta National Hackathon', category: 'Events', url: '/events' },
   ];
 
+  // If navigating Developer Studio, don't wrap with public website header & footer
+  if (pathname.startsWith('/developer')) {
+    return <main className="h-screen w-screen overflow-hidden">{children}</main>;
+  }
+
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-clip bg-[var(--color-1-mood)] text-[var(--color-2-mood)] transition-colors duration-200">
       {/* Background canvas: Minimal, professional architectural grid with top ambient glow and vignette mask */}
@@ -193,9 +230,8 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Unslopped Frosted Glass Header - On mobile check-in mode, hidden to give gate volunteers full-screen viewport */}
-      <header className={`sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--surface)]/85 backdrop-blur-xl backdrop-saturate-150 shadow-xs transition-colors ${
-        pathname.includes('/checkin') ? 'hidden sm:block' : ''
-      }`}>
+      <header className={`sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--surface)]/85 backdrop-blur-xl backdrop-saturate-150 shadow-xs transition-colors ${pathname.includes('/checkin') ? 'hidden sm:block' : ''
+        }`}>
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2 sm:px-6 md:h-[68px] md:flex-nowrap md:gap-4 md:py-0">
           {/* Logo */}
           <Link
@@ -209,7 +245,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
           {/* Dynamic Contextual Navigation - No scrollbars */}
           <nav
             aria-label="Main navigation"
-            className="order-3 flex w-full items-center justify-center md:order-2 md:w-auto overflow-visible"
+            className="order-3 flex w-full items-center justify-center md:order-2 md:w-auto overflow-visible [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
           >
             <GooeyNav
               items={activeNavItems}
@@ -392,121 +428,121 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         ) : (
-        <div className="relative mx-auto max-w-[1240px] overflow-hidden rounded-t-[34px] rounded-b-[20px] border border-white/[0.08] bg-[#121316] text-[#F4F5F7] dark:border-[#303032] dark:bg-[#171719] sm:rounded-t-[48px]">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] opacity-[0.07]"
-          >
-            <svg
-              viewBox="0 0 1240 420"
-              fill="none"
-              preserveAspectRatio="xMidYMid slice"
-              className="h-full w-full"
-              xmlns="http://www.w3.org/2000/svg"
+          <div className="relative mx-auto max-w-[1240px] overflow-hidden rounded-t-[34px] rounded-b-[20px] border border-white/[0.08] bg-[#121316] text-[#F4F5F7] dark:border-[#303032] dark:bg-[#171719] sm:rounded-t-[48px]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] opacity-[0.07]"
             >
-              <path
-                d="M-40 90 C 90 140, 140 280, 260 260 C 380 240, 410 70, 560 95 C 710 120, 740 310, 910 295 C 1060 282, 1140 120, 1290 165"
-                stroke="white"
-                strokeWidth="1.25"
-              />
-              <path
-                d="M-60 210 C 60 170, 170 360, 320 340 C 470 320, 510 160, 680 185 C 850 210, 890 385, 1080 350 C 1180 332, 1230 240, 1300 250"
-                stroke="white"
-                strokeWidth="1.25"
-              />
-            </svg>
-          </div>
-          <div className="relative z-10 flex justify-center pt-8 pb-2 sm:pt-10 sm:pb-3">
-            <Link href="/" aria-label="EDC AITR Home" className="rounded-2xl p-2 overflow-visible">
-              <FooterParticleLogo className="h-auto w-20 sm:w-24" />
-            </Link>
-          </div>
-          <div className="relative z-10 px-6 pb-9 sm:px-10 sm:pb-12 lg:px-14">
-            <div className="grid grid-cols-1 items-end gap-10 lg:grid-cols-12 lg:gap-6">
-              <div className="flex flex-col items-center text-center lg:order-2 lg:col-span-4">
-                <h2 className="font-display text-3xl font-semibold leading-[1.04] tracking-tight text-white sm:text-[2.35rem]">
-                  EDC AITR
-                  <span className="mt-0.5 block text-2xl font-semibold text-white/90 sm:text-[1.85rem]">
-                    Acropolis Indore
-                  </span>
-                </h2>
-                <p className="mt-2.5 font-serif text-sm italic tracking-wide text-white/70 sm:text-[15px]">
-                  Where student founders take flight
-                </p>
-                <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
-                  <Link
-                    href="/events"
-                    className="inline-flex items-center gap-2.5 rounded-full bg-[#C01E30] py-2 pl-4 pr-2 text-xs font-semibold text-white hover:bg-[#9E1625]"
-                  >
-                    Explore Events
-                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black/25">
-                      <ArrowRight className="h-3.5 w-3.5" />
+              <svg
+                viewBox="0 0 1240 420"
+                fill="none"
+                preserveAspectRatio="xMidYMid slice"
+                className="h-full w-full"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M-40 90 C 90 140, 140 280, 260 260 C 380 240, 410 70, 560 95 C 710 120, 740 310, 910 295 C 1060 282, 1140 120, 1290 165"
+                  stroke="white"
+                  strokeWidth="1.25"
+                />
+                <path
+                  d="M-60 210 C 60 170, 170 360, 320 340 C 470 320, 510 160, 680 185 C 850 210, 890 385, 1080 350 C 1180 332, 1230 240, 1300 250"
+                  stroke="white"
+                  strokeWidth="1.25"
+                />
+              </svg>
+            </div>
+            <div className="relative z-10 flex justify-center pt-8 pb-2 sm:pt-10 sm:pb-3">
+              <Link href="/" aria-label="EDC AITR Home" className="rounded-2xl p-2 overflow-visible">
+                <FooterParticleLogo className="h-auto w-20 sm:w-24" />
+              </Link>
+            </div>
+            <div className="relative z-10 px-6 pb-9 sm:px-10 sm:pb-12 lg:px-14">
+              <div className="grid grid-cols-1 items-end gap-10 lg:grid-cols-12 lg:gap-6">
+                <div className="flex flex-col items-center text-center lg:order-2 lg:col-span-4">
+                  <h2 className="font-display text-3xl font-semibold leading-[1.04] tracking-tight text-white sm:text-[2.35rem]">
+                    EDC AITR
+                    <span className="mt-0.5 block text-2xl font-semibold text-white/90 sm:text-[1.85rem]">
+                      Acropolis Indore
                     </span>
-                  </Link>
-                </div>
-              </div>
-              <div className="space-y-6 lg:order-1 lg:col-span-4">
-                <div className="grid grid-cols-2 items-start gap-4">
-                  <div className="space-y-2">
-                    <h3 className="font-display text-base font-semibold text-white">Contact</h3>
-                    <div className="space-y-0.5 text-xs leading-relaxed text-white/70">
-                      <p>Bypass Road, Manglia Square,</p>
-                      <p>Indore, MP 453771</p>
-                      <p className="pt-1">
-                        <a
-                          href="mailto:edc@acropolis.in"
-                          className="text-white/90 underline underline-offset-4 hover:text-[#F87171]"
-                        >
-                          edc@acropolis.in
-                        </a>
-                      </p>
-                    </div>
-                  </div>
-                  <div className="space-y-1.5 pt-1 text-xs sm:pt-7">
-                    <a
-                      href="https://instagram.com/edc_acropolis"
-                      target="_blank"
-                      rel="noreferrer"
-                      className="flex items-center gap-1.5 text-white/80 hover:text-white"
-                    >
-                      Instagram <ArrowUpRight className="h-3.5 w-3.5 text-[#E11D48]" />
-                    </a>
+                  </h2>
+                  <p className="mt-2.5 font-serif text-sm italic tracking-wide text-white/70 sm:text-[15px]">
+                    Where student founders take flight
+                  </p>
+                  <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
                     <Link
-                      href="/#summit-2026"
-                      className="flex items-center gap-1.5 text-white/80 hover:text-white"
+                      href="/events"
+                      className="inline-flex items-center gap-2.5 rounded-full bg-[#C01E30] py-2 pl-4 pr-2 text-xs font-semibold text-white hover:bg-[#9E1625]"
                     >
-                      E-Summit 2026 <ArrowUpRight className="h-3.5 w-3.5 text-[#E11D48]" />
+                      Explore Events
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black/25">
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
                     </Link>
                   </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-white/65">
-                  <span className="rounded-full bg-[#C01E30] px-2 py-0.5 font-mono text-[10px] font-semibold text-white">
-                    AIIH
-                  </span>
-                  <span>Backed by AIIH Foundation · IIC (MoE Innovation Cell)</span>
-                </div>
-              </div>
-              <div className="flex flex-col justify-between space-y-6 lg:order-3 lg:col-span-4 lg:items-end">
-                <div className="w-full space-y-2.5 lg:max-w-[290px]">
-                  <h3 className="font-display text-base font-semibold text-white">Quick Links</h3>
-                  <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs text-white/75">
-                    <Link href="/">Home</Link>
-                    <Link href="/events">Live Events</Link>
-                    <Link href="/about">About EDC</Link>
-                    <Link href="/portal">Participant Portal</Link>
-                    <Link href="/team">EDC Anchors</Link>
-                    <Link href="/contact">Contact Desks</Link>
+                <div className="space-y-6 lg:order-1 lg:col-span-4">
+                  <div className="grid grid-cols-2 items-start gap-4">
+                    <div className="space-y-2">
+                      <h3 className="font-display text-base font-semibold text-white">Contact</h3>
+                      <div className="space-y-0.5 text-xs leading-relaxed text-white/70">
+                        <p>Bypass Road, Manglia Square,</p>
+                        <p>Indore, MP 453771</p>
+                        <p className="pt-1">
+                          <a
+                            href="mailto:edc@acropolis.in"
+                            className="text-white/90 underline underline-offset-4 hover:text-[#F87171]"
+                          >
+                            edc@acropolis.in
+                          </a>
+                        </p>
+                      </div>
+                    </div>
+                    <div className="space-y-1.5 pt-1 text-xs sm:pt-7">
+                      <a
+                        href="https://instagram.com/edc_acropolis"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="flex items-center gap-1.5 text-white/80 hover:text-white"
+                      >
+                        Instagram <ArrowUpRight className="h-3.5 w-3.5 text-[#E11D48]" />
+                      </a>
+                      <Link
+                        href="/#summit-2026"
+                        className="flex items-center gap-1.5 text-white/80 hover:text-white"
+                      >
+                        E-Summit 2026 <ArrowUpRight className="h-3.5 w-3.5 text-[#E11D48]" />
+                      </Link>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-white/65">
+                    <span className="rounded-full bg-[#C01E30] px-2 py-0.5 font-mono text-[10px] font-semibold text-white">
+                      AIIH
+                    </span>
+                    <span>Backed by AIIH Foundation · IIC (MoE Innovation Cell)</span>
                   </div>
                 </div>
-                <div className="inline-flex flex-wrap items-center gap-x-4 gap-y-1 self-start rounded-lg bg-[#F4F5F7] px-3.5 py-2 text-[11px] font-medium text-[#111318] dark:border dark:border-[#303032] dark:bg-[#202022] dark:text-[#F1F0ED] lg:self-end">
-                  <Link href="/contact">Contact</Link>
-                  <Link href="/workspace">Workspace</Link>
-                  <span className="font-mono text-[#343435] dark:text-[#A4A4A8]">©2026 EDC AITR</span>
+                <div className="flex flex-col justify-between space-y-6 lg:order-3 lg:col-span-4 lg:items-end">
+                  <div className="w-full space-y-2.5 lg:max-w-[290px]">
+                    <h3 className="font-display text-base font-semibold text-white">Quick Links</h3>
+                    <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs text-white/75">
+                      <Link href="/">Home</Link>
+                      <Link href="/events">Live Events</Link>
+                      <Link href="/about">About EDC</Link>
+                      <Link href="/portal">Participant Portal</Link>
+                      <Link href="/team">EDC Anchors</Link>
+                      <Link href="/contact">Contact Desks</Link>
+                    </div>
+                  </div>
+                  <div className="inline-flex flex-wrap items-center gap-x-4 gap-y-1 self-start rounded-lg bg-[#F4F5F7] px-3.5 py-2 text-[11px] font-medium text-[#111318] dark:border dark:border-[#303032] dark:bg-[#202022] dark:text-[#F1F0ED] lg:self-end">
+                    <Link href="/contact">Contact</Link>
+                    <Link href="/workspace">Workspace</Link>
+                    <span className="font-mono text-[#343435] dark:text-[#A4A4A8]">©2026 EDC AITR</span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
         )}
       </footer>
     </div>

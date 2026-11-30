@@ -1,9 +1,11 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useState, useEffect, type FormEvent } from 'react';
 import { Mail, MapPin, Building, Clock, ArrowRight, Camera } from 'lucide-react';
+import defaultSiteContent from '../../data/siteContent.json';
 
 export default function ContactPage() {
+  const [content, setContent] = useState<any>(defaultSiteContent);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [subject, setSubject] = useState('');
@@ -11,6 +13,21 @@ export default function ContactPage() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [isError, setIsError] = useState(false);
+
+  useEffect(() => {
+    fetch('/api/content')
+      .then((r) => r.json())
+      .then((data) => {
+        if (data && data.contact) setContent(data);
+      })
+      .catch(() => {});
+  }, []);
+
+  const contactData = content.contact || defaultSiteContent.contact;
+  const channels = contactData.channels || defaultSiteContent.contact.channels;
+  const hours = contactData.hours || defaultSiteContent.contact.hours;
+  const instagram = contactData.instagram || defaultSiteContent.contact.instagram;
+  const venue = contactData.venue || defaultSiteContent.contact.venue;
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -48,14 +65,14 @@ export default function ContactPage() {
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '4px 10px', borderRadius: 4, background: 'var(--accent-tint)', border: '1px solid rgba(192,30,48,0.2)', marginBottom: 12 }}>
             <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--color-3-accent-personality)' }} />
             <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.02em', color: 'var(--color-3-accent-personality)' }}>
-              Institutional Inquiries
+              {contactData.badge || 'Institutional Inquiries'}
             </span>
           </div>
           <h1 style={{ margin: '0 0 12px', fontSize: 'clamp(1.8rem, 3.2vw, 2.6rem)', fontWeight: 800, lineHeight: 1.15, color: 'var(--text-primary)' }}>
-            Contact &amp; Partnerships
+            {contactData.title || 'Contact & Partnerships'}
           </h1>
           <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 15, maxWidth: 640, lineHeight: 1.65 }}>
-            Partner with E-Summit 2026, sponsor an event track, inquire about startup pitching, or connect with the EDC AITR Secretariat and AIIH Foundation.
+            {contactData.description || 'Partner with E-Summit 2026, sponsor an event track, inquire about startup pitching, or connect with the EDC AITR Secretariat and AIIH Foundation.'}
           </p>
         </div>
       </section>
@@ -154,35 +171,17 @@ export default function ContactPage() {
               Official Communication Channels
             </h3>
             <div style={{ display: 'grid', gap: 14 }}>
-              <div style={{ borderBottom: '1px solid var(--border-hairline)', paddingBottom: 10 }}>
-                <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text-primary)' }}>General Secretariat &amp; Inquiries</div>
-                <div style={{ fontSize: 13, color: 'var(--color-3-accent-personality)', marginTop: 2, fontFamily: 'monospace' }}>
-                  edc@acropolis.in
+              {channels.map((ch: any, idx: number) => (
+                <div key={ch.id || idx} style={{ borderBottom: idx < channels.length - 1 ? '1px solid var(--border-hairline)' : 'none', paddingBottom: idx < channels.length - 1 ? 10 : 0 }}>
+                  <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text-primary)' }}>{ch.title}</div>
+                  <div style={{ fontSize: 13, color: 'var(--color-3-accent-personality)', marginTop: 2, fontFamily: 'monospace' }}>
+                    {ch.email}
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
+                    {ch.description}
+                  </div>
                 </div>
-                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                  Official mailbox for student queries, memberships, and institutional notices.
-                </div>
-              </div>
-
-              <div style={{ borderBottom: '1px solid var(--border-hairline)', paddingBottom: 10 }}>
-                <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text-primary)' }}>Partnerships &amp; Conclave Sponsorships</div>
-                <div style={{ fontSize: 13, color: 'var(--color-3-accent-personality)', marginTop: 2, fontFamily: 'monospace' }}>
-                  partnerships@acropolis.in
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                  Corporate tie-ups, event track underwriting, and PitchBiz investor relations.
-                </div>
-              </div>
-
-              <div>
-                <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text-primary)' }}>AIIH Foundation Incubation Desk</div>
-                <div style={{ fontSize: 13, color: 'var(--color-3-accent-personality)', marginTop: 2, fontFamily: 'monospace' }}>
-                  aiih@acropolis.in
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                  Pre-incubation lab access, prototyping fablab hours, and seed grant routing.
-                </div>
-              </div>
+              ))}
             </div>
           </div>
 
@@ -191,14 +190,14 @@ export default function ContactPage() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
               <Clock style={{ width: 16, height: 16, color: 'var(--color-3-accent-personality)' }} />
               <h3 style={{ margin: 0, fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                Office Working Hours
+                {hours.title || 'Office Working Hours'}
               </h3>
             </div>
             <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-              Monday – Saturday · 09:30 to 17:30 IST
+              {hours.timing || 'Monday – Saturday · 09:30 to 17:30 IST'}
             </p>
             <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--text-muted)' }}>
-              Closed on 2nd &amp; 4th Saturdays, Sundays, and public holidays.
+              {hours.notes || 'Closed on 2nd & 4th Saturdays, Sundays, and public holidays.'}
             </p>
           </div>
 
@@ -206,19 +205,19 @@ export default function ContactPage() {
           <div className="card" style={{ padding: '20px 24px', background: 'var(--surface)', border: '1px solid var(--border-hairline)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
               <Camera style={{ width: 18, height: 18, color: 'var(--color-3-accent-personality)' }} />
-              <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-primary)' }}>Official Instagram</h3>
+              <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: 'var(--text-primary)' }}>{instagram.title || 'Official Instagram'}</h3>
             </div>
             <p style={{ margin: '0 0 12px', fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-              Live conclave broadcasts, speaker announcements, and event highlights.
+              {instagram.description || 'Live conclave broadcasts, speaker announcements, and event highlights.'}
             </p>
             <a
-              href="https://www.instagram.com/edc_acropolis"
+              href={instagram.url || 'https://www.instagram.com/edc_acropolis'}
               target="_blank"
               rel="noopener noreferrer"
               className="btn btn-primary"
               style={{ fontSize: 12, padding: '6px 14px', width: 'fit-content' }}
             >
-              @edc_acropolis →
+              {instagram.handle || '@edc_acropolis'} →
             </a>
           </div>
 
@@ -227,17 +226,17 @@ export default function ContactPage() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
               <MapPin style={{ width: 16, height: 16, color: 'var(--color-3-accent-personality)' }} />
               <h3 style={{ margin: 0, fontSize: '0.85rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                Campus Venue &amp; Secretariat
+                {venue.title || 'Campus Venue & Secretariat'}
               </h3>
             </div>
             <p style={{ margin: '0 0 4px', fontSize: 13, fontWeight: 700 }}>
-              Acropolis Institute of Technology &amp; Research (AITR)
+              {venue.institution || 'Acropolis Institute of Technology & Research (AITR)'}
             </p>
             <p style={{ margin: 0, fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-              Bypass Road, Manglia Square, Indore, Madhya Pradesh 453771
+              {venue.address || 'Bypass Road, Manglia Square, Indore, Madhya Pradesh 453771'}
             </p>
             <div style={{ marginTop: 8, fontSize: 11.5, color: 'var(--text-muted)' }}>
-              Transit: Direct Acropolis institutional transit active from Indore, Dewas, Ujjain, and Maksi.
+              {venue.transit || 'Transit: Direct Acropolis institutional transit active from Indore, Dewas, Ujjain, and Maksi.'}
             </div>
           </div>
         </aside>

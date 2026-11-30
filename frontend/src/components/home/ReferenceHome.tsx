@@ -55,6 +55,7 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
   }, []);
 
   const summitConfig = content.summit || defaultSiteContent.summit;
+  const visibility = (content as any).sectionVisibility || defaultSiteContent.sectionVisibility || {};
   const speakersList = (content.speakers || PAST_SPEAKERS) as Guest[];
   const investorsList = (content.investors || PAST_INVESTORS) as Guest[];
   const initiativesList = (content.initiatives || INITIATIVES) as any[];
@@ -112,6 +113,7 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
     <div className="w-full">
 
       {/* ── Flagship E-Summit Conclave Section ── */}
+      {visibility.summit !== false && (
       <section id="summit" className="border-b border-[var(--border-hairline)] bg-[var(--surface)]/70 backdrop-blur-md dark:bg-[#151517]/75">
         <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6 sm:py-16 lg:py-20">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
@@ -161,8 +163,10 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
           </div>
         </div>
       </section>
+      )}
 
-      <section className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6 sm:py-20 lg:py-24">
+      {visibility.metrics !== false && (
+      <section id="metrics" className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6 sm:py-20 lg:py-24">
         <div className="flex flex-col justify-between gap-4 border-b border-[var(--border-hairline)] pb-6 sm:pb-8 md:flex-row md:items-end">
           <div><p className="font-mono-data mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#C01E30] dark:text-[#D93848] sm:text-xs">Institutional Track Record</p><h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.08] tracking-[-0.025em] text-[var(--color-2-mood)]">Numbers That We Hit</h2></div>
           <p className="max-w-[44ch] text-sm leading-relaxed text-[var(--ink-secondary)] sm:text-[15px]">Audited ecosystem outcomes across Acropolis Indore, AIIH Foundation cohorts, and state-backed innovation pipelines.</p>
@@ -184,8 +188,10 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
           </div>
         </AnimatedContent>
       </section>
+      )}
 
-      <section className="mx-auto max-w-[1200px] px-4 pb-16 sm:px-6 sm:pb-20 lg:pb-24">
+      {visibility.initiatives !== false && (
+      <section id="initiatives" className="mx-auto max-w-[1200px] px-4 pb-16 sm:px-6 sm:pb-20 lg:pb-24">
         <div className="mb-7 flex flex-col justify-between gap-4 border-b border-[var(--border-hairline)] pb-6 sm:mb-8 sm:flex-row sm:items-end sm:pb-8">
           <div><p className="font-mono-data mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#C01E30] dark:text-[#D93848] sm:text-xs">Year-Round Programs</p><h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.08] tracking-[-0.025em] text-[var(--color-2-mood)]">Our Initiatives</h2></div>
           <Link href="/events" className="inline-flex items-center gap-1.5 self-start whitespace-nowrap text-sm font-medium text-[var(--color-2-mood)] transition-colors hover:text-[#C01E30] sm:self-auto">View Full Event Calendar <ArrowRight className="h-4 w-4" /></Link>
@@ -195,9 +201,11 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
           {activeInitiative && <div aria-live="polite" className="mt-6 grid grid-cols-1 items-start gap-5 border-y border-[var(--border-hairline)] py-6 sm:mt-7 sm:py-7 lg:grid-cols-12 lg:items-center lg:gap-8"><div className="lg:col-span-9"><div className="flex flex-wrap items-center gap-2.5 text-xs"><span className="font-mono-data font-medium uppercase tracking-[0.12em] text-[#C01E30] dark:text-[#D93848]">{String(activeInitiativeIndex + 1).padStart(2, '0')} · {activeInitiative.code}</span><span aria-hidden="true" className="text-[var(--border-strong)]">/</span><span className="font-mono-data text-[11px] text-[var(--ink-muted)]">{activeInitiative.cadence}</span></div><h3 className="font-display mt-2 text-xl font-bold tracking-[-0.02em] text-[var(--color-2-mood)] sm:text-2xl">{activeInitiative.title}</h3><p className="mt-2 max-w-[64ch] text-sm leading-[1.65] text-[var(--ink-secondary)] sm:text-[15px]">{activeInitiative.summary}</p></div><div className="flex lg:col-span-3 lg:justify-end">{galleryItems[activeInitiativeIndex]?.link && <Link href={galleryItems[activeInitiativeIndex].link!} className="inline-flex items-center gap-2 rounded-[9px] border border-[var(--border-strong)] px-4 py-2 text-sm font-medium text-[var(--color-2-mood)] hover:border-[#C01E30]">Inspect Program <ArrowUpRight className="h-3.5 w-3.5" /></Link>}</div></div>}
         </AnimatedContent>
       </section>
+      )}
 
       {/* ── Keynote Speakers Archive ── */}
-      <section className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6 sm:py-20 lg:py-24">
+      {visibility.speakers !== false && (
+      <section id="speakers" className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6 sm:py-20 lg:py-24">
         <div className="mb-8 flex flex-col justify-between gap-4 border-b border-[var(--border-hairline)] pb-6 sm:flex-row sm:items-end sm:pb-8">
           <div>
             <p className="font-mono-data mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#C01E30] dark:text-[#D93848] sm:text-xs">
@@ -217,9 +225,11 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
           <GuestCoverflow guests={speakersList} />
         </AnimatedContent>
       </section>
+      )}
 
       {/* ── Separate Dedicated Angel Investors & VCs Section ── */}
-      <section className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6 sm:py-20 lg:py-24 border-t border-[var(--border-hairline)]">
+      {visibility.investors !== false && (
+      <section id="investors" className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6 sm:py-20 lg:py-24 border-t border-[var(--border-hairline)]">
         <div className="mb-8 flex flex-col justify-between gap-4 border-b border-[var(--border-hairline)] pb-6 sm:flex-row sm:items-end sm:pb-8">
           <div>
             <p className="font-mono-data mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#C01E30] dark:text-[#D93848] sm:text-xs">
@@ -253,19 +263,23 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
           </div>
         </AnimatedContent>
       </section>
+      )}
 
+      {visibility.partners !== false && (
       <section className="mb-12 border-y border-[var(--border-hairline)] bg-[var(--surface)]/60 backdrop-blur-md dark:bg-[#141416]/70 sm:mb-16">
         <div className="mx-auto max-w-[1200px] px-4 py-14 sm:px-6 sm:py-16 lg:py-20">
           <div className="mb-8 flex flex-col justify-between gap-3 border-b border-[var(--border-hairline)] pb-6 sm:flex-row sm:items-end"><div><p className="font-mono-data mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#C01E30] dark:text-[#D93848] sm:text-xs">Institutional &amp; Investor Backing</p><h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.08] tracking-[-0.025em] text-[var(--color-2-mood)]">Organisations That Back Us</h2></div>{!reducedMotion && <p className="text-xs text-[var(--ink-muted)]">Drag or swipe to explore partners · <button type="button" className="underline" aria-pressed={partnersPaused} onClick={() => setPartnersPaused(value => !value)}>{partnersPaused ? 'Resume motion' : 'Pause motion'}</button></p>}</div>
           <AnimatedContent distance={28} duration={0.65} threshold={0.1}>{reducedMotion || partnersPaused ? <div className="grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">{PARTNER_ORGANIZATIONS.map((partner) => <div key={partner.name} className="border-l border-[var(--border-hairline)] py-1 pl-5"><p className="font-display text-base font-semibold tracking-[-0.015em] text-[var(--color-2-mood)]">{partner.name}</p><p className="mt-1 text-xs text-[var(--ink-secondary)]">{partner.role}</p></div>)}</div> : <LogoLoop logos={partnerLogos} speed={30} gap={44} logoHeight={56} hoverSpeed={0} fadeOut fadeOutWidth={0.1} scaleOnHover={false} draggable ariaLabel="Institutional and investor partner organizations" />}</AnimatedContent>
         </div>
       </section>
+      )}
 
       {currentEvents.length > 0 && <section className="mx-auto max-w-[1200px] px-4 pb-16 sm:px-6 sm:pb-20">
         <div className="mb-6 flex items-end justify-between gap-4 border-b border-[var(--border-hairline)] pb-4"><div><p className="font-mono-data mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#C01E30] dark:text-[#D93848]">Live from the database</p><h2 className="font-display text-2xl font-bold text-[var(--color-2-mood)] sm:text-3xl">Events &amp; Registration</h2></div><Link href="/events" className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--color-2-mood)] hover:text-[#C01E30]">All events <ArrowRight className="h-4 w-4" /></Link></div>
         <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">{currentEvents.map((event) => <article key={event.id} className="flex flex-col border-t border-[var(--border-strong)] bg-[var(--surface)]/75 backdrop-blur-md p-5"><div className="flex items-center justify-between gap-3"><span className="font-mono-data text-[10px] uppercase tracking-[0.12em] text-[#C01E30]">{eventAvailability(event).lifecycle}</span><span className="font-mono-data text-xs text-[var(--ink-muted)]">{event.is_paid && event.fee_amount ? `₹${event.fee_amount}` : 'Free'}</span></div><h3 className="font-display mt-4 text-xl font-bold text-[var(--color-2-mood)]">{event.title}</h3>{event.summary && <p className="mt-2 text-sm leading-relaxed text-[var(--ink-secondary)]">{event.summary}</p>}<p className="font-mono-data mt-4 text-[11px] text-[var(--ink-muted)]">{formatEventDate(event.starts_at)}{event.venue ? ` · ${event.venue}` : ''}</p><Link href={`/events/${event.slug}`} className="mt-5 inline-flex items-center gap-2 self-start text-sm font-semibold text-[#C01E30] hover:underline">View event details <ArrowUpRight className="h-4 w-4" /></Link></article>)}</div>
       </section>}
 
+      {visibility.reachOut !== false && (
       <section className="mx-auto max-w-[1200px] px-4 pb-8 sm:px-6">
         <AnimatedContent distance={48} duration={0.75} threshold={0.1}>
           <div className="studio-card p-6 sm:p-8 lg:p-10">
@@ -277,6 +291,7 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
           </div>
         </AnimatedContent>
       </section>
+      )}
     </div>
   );
 }

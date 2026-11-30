@@ -12,7 +12,7 @@ function getCredentials() {
       const data = fs.readFileSync(CREDS_FILE, 'utf8');
       return JSON.parse(data);
     }
-  } catch {}
+  } catch { }
   return {
     developerId: 'developer@edc.acropolis.in',
     password: 'edc@aitr#2026',
@@ -107,7 +107,7 @@ export async function POST(req: Request) {
 
       try {
         fs.writeFileSync(CREDS_FILE, JSON.stringify(updated, null, 2), 'utf8');
-      } catch {}
+      } catch { }
 
       return NextResponse.json({
         ok: true,

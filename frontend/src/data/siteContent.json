@@ -584,5 +584,66 @@
     "motd": "Welcome to the EDC AITR Team Workspace. Check your operational squad assignments and gate status.",
     "gateScannerGuideline": "Ensure adequate lighting when scanning tickets. Always check the participant category badge before issuing entry kits.",
     "allowOfflineCheckin": true
+  },
+  "sectionVisibility": {
+    "announcement": true,
+    "hero": true,
+    "summit": true,
+    "metrics": true,
+    "initiatives": true,
+    "speakers": true,
+    "investors": true,
+    "partners": true,
+    "team": true,
+    "footer": true,
+    "eventsDesk": true
+  },
+  "navigation": {
+    "hideEventsDesk": false,
+    "hideCalendar": false,
+    "hideWorkspace": false,
+    "customItems": []
+  },
+  "contact": {
+    "badge": "Institutional Inquiries",
+    "title": "Contact & Partnerships",
+    "description": "Partner with E-Summit 2026, sponsor an event track, inquire about startup pitching, or connect with the EDC AITR Secretariat and AIIH Foundation.",
+    "channels": [
+      {
+        "id": "secretariat",
+        "title": "General Secretariat & Inquiries",
+        "email": "edc@acropolis.in",
+        "description": "Official mailbox for student queries, memberships, and institutional notices."
+      },
+      {
+        "id": "partnerships",
+        "title": "Partnerships & Conclave Sponsorships",
+        "email": "partnerships@acropolis.in",
+        "description": "Corporate tie-ups, event track underwriting, and PitchBiz investor relations."
+      },
+      {
+        "id": "incubation",
+        "title": "AIIH Foundation Incubation Desk",
+        "email": "aiih@acropolis.in",
+        "description": "Pre-incubation lab access, prototyping fablab hours, and seed grant routing."
+      }
+    ],
+    "hours": {
+      "title": "Office Working Hours",
+      "timing": "Monday – Saturday · 09:30 to 17:30 IST",
+      "notes": "Closed on 2nd & 4th Saturdays, Sundays, and public holidays."
+    },
+    "instagram": {
+      "title": "Official Instagram",
+      "handle": "@edc_acropolis",
+      "url": "https://www.instagram.com/edc_acropolis",
+      "description": "Live conclave broadcasts, speaker announcements, and event highlights."
+    },
+    "venue": {
+      "title": "Campus Venue & Secretariat",
+      "institution": "Acropolis Institute of Technology & Research (AITR)",
+      "address": "Bypass Road, Manglia Square, Indore, Madhya Pradesh 453771",
+      "transit": "Transit: Direct Acropolis institutional transit active from Indore, Dewas, Ujjain, and Maksi."
+    }
   }
 }

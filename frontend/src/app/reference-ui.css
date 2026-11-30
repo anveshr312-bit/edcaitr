@@ -10,6 +10,16 @@
   max-width: 100%;
   font-size: var(--gn-font);
   line-height: 1.2;
+  overflow: visible !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+.gooey-nav::-webkit-scrollbar,
+.gooey-nav *::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
 .gooey-nav--sm {
