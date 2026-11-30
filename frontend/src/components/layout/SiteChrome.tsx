@@ -13,6 +13,7 @@ import { MinimalGridBackground } from '../ui/MinimalGridBackground';
 import { ThemeToggleButton } from '../ui/ThemeToggle';
 import { GooeySearch, type SearchResultItem } from '../ui/GooeySearch';
 import { NotificationsDrawer } from '../ui/NotificationsDrawer';
+import defaultSiteContent from '../../data/siteContent.json';
 
 const PUBLIC_NAV_ITEMS: GooeyNavItem[] = [
   { label: 'Home', href: '/' },
@@ -61,6 +62,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<{ id: string; email?: string } | null>(null);
   const [role, setRole] = useState<string>('participant');
   const [fullName, setFullName] = useState<string>('');
+  const [siteContent, setSiteContent] = useState<any>(defaultSiteContent);
 
   const isStaffUser = ['director', 'advisor', 'core_team'].includes(role);
 
@@ -101,8 +103,24 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
     fetchMe();
 
+    // Fetch dynamic site content updates published via Developer Studio
+    fetch('/api/content')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) setSiteContent((prev: any) => ({ ...prev, ...data }));
+      })
+      .catch(() => {});
+
     const { data: authListener } = supabase.auth.onAuthStateChange(() => {
       fetchMe();
+
+    // Fetch dynamic site content updates published via Developer Studio
+    fetch('/api/content')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data) setSiteContent((prev: any) => ({ ...prev, ...data }));
+      })
+      .catch(() => {});
     });
 
     return () => {
@@ -300,6 +318,80 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
       {/* Footer */}
       <footer className="relative z-10 mt-24 px-3 pb-5 sm:mt-28 sm:px-6 sm:pb-7">
+        {siteContent?.footer?.customPoster?.enabled ? (
+          /* USER-DESIGNED GRAPHIC POSTER FOOTER (Configured in OpenPencil Developer Studio) */
+          <div
+            style={{
+              backgroundColor: siteContent.footer.customPoster.bgColor || '#121316',
+              color: siteContent.footer.customPoster.textColor || '#ffffff',
+              borderRadius: siteContent.footer.customPoster.borderRadius ?? 34,
+              padding: `${siteContent.footer.customPoster.paddingY ?? 56}px 24px`,
+              backgroundImage: siteContent.footer.customPoster.posterImage ? `url(${siteContent.footer.customPoster.posterImage})` : undefined,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+            }}
+            className="relative mx-auto max-w-[1240px] overflow-hidden border border-white/10 text-center shadow-2xl"
+          >
+            <div
+              style={{
+                backgroundColor: siteContent.footer.customPoster.overlayColor || '#000000',
+                opacity: siteContent.footer.customPoster.overlayOpacity ?? 0.65,
+              }}
+              className="absolute inset-0 pointer-events-none"
+            />
+            <div className="relative z-10 max-w-3xl mx-auto space-y-4">
+              {siteContent.footer.customPoster.badge && (
+                <span
+                  style={{
+                    borderColor: `${siteContent.footer.customPoster.accentColor || '#C01E30'}60`,
+                    color: siteContent.footer.customPoster.accentColor || '#C01E30',
+                  }}
+                  className="inline-block px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-black/60 border backdrop-blur-md"
+                >
+                  {siteContent.footer.customPoster.badge}
+                </span>
+              )}
+              <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
+                {siteContent.footer.customPoster.headline || 'EDC AITR · Acropolis Indore'}
+              </h2>
+              <p className="text-sm sm:text-base opacity-85 max-w-xl mx-auto leading-relaxed">
+                {siteContent.footer.customPoster.subline || 'Where student founders take flight.'}
+              </p>
+              {siteContent.footer.customPoster.ctaText && (
+                <div className="pt-2">
+                  <Link
+                    href={siteContent.footer.customPoster.ctaLink || '/events'}
+                    style={{ backgroundColor: siteContent.footer.customPoster.accentColor || '#C01E30' }}
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-bold text-white shadow-lg hover:opacity-90 transition-all"
+                  >
+                    <span>{siteContent.footer.customPoster.ctaText}</span>
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              )}
+              <div className="pt-6 border-t border-white/10 flex flex-wrap items-center justify-between text-xs text-white/70 gap-3">
+                <span>{siteContent.footer?.address || 'Acropolis Institute of Technology & Research, Indore'}</span>
+                <div className="flex items-center gap-4">
+                  {siteContent.footer?.instagram && (
+                    <a href={siteContent.footer.instagram} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
+                      Instagram ↗
+                    </a>
+                  )}
+                  {siteContent.footer?.linkedin && (
+                    <a href={siteContent.footer.linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
+                      LinkedIn ↗
+                    </a>
+                  )}
+                  {siteContent.footer?.email && (
+                    <a href={`mailto:${siteContent.footer.email}`} className="hover:text-white transition-colors">
+                      {siteContent.footer.email}
+                    </a>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        ) : (
         <div className="relative mx-auto max-w-[1240px] overflow-hidden rounded-t-[34px] rounded-b-[20px] border border-white/[0.08] bg-[#121316] text-[#F4F5F7] dark:border-[#303032] dark:bg-[#171719] sm:rounded-t-[48px]">
           <div
             aria-hidden="true"
@@ -415,6 +507,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         </div>
+        )}
       </footer>
     </div>
   );

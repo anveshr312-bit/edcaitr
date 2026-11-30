@@ -483,10 +483,106 @@
     "address": "Acropolis Institute of Technology & Research, Bypass Road, Manglia Square, Indore, MP 453771",
     "instagram": "https://instagram.com/edc_acropolis",
     "linkedin": "https://linkedin.com/company/edc-aitr",
-    "youtube": "https://youtube.com/@edc_aitr"
+    "youtube": "https://youtube.com/@edc_aitr",
+    "customPoster": {
+      "enabled": false,
+      "headline": "Where Student Founders Take Flight",
+      "subline": "Operating in partnership with AIIH Foundation · Acropolis Institutional Incubation Hub",
+      "posterImage": "/Images/IMG_20250917_122718.jpg",
+      "badge": "Central India Leading Incubation Hub",
+      "ctaText": "Explore Live Events",
+      "ctaLink": "/events",
+      "bgColor": "#111318",
+      "textColor": "#ffffff",
+      "accentColor": "#C01E30",
+      "paddingY": 48,
+      "borderRadius": 28,
+      "overlayOpacity": 0.6
+    }
   },
   "theme": {
     "accentColor": "#C01E30",
     "brandName": "EDC AITR"
+  },
+  "customPosters": [
+    {
+      "id": "poster-summit-2026",
+      "title": "E-Summit 2026 Flagship Conclave",
+      "headline": "Central India Most Awaited Conclave",
+      "subline": "Keynotes, Angel Pitching, and Networking with Top Unicorn Founders",
+      "imageUrl": "/Images/ecell-event-1.jpg",
+      "badge": "Flagship 2026",
+      "ctaText": "Register Now",
+      "ctaLink": "/events",
+      "bgColor": "#0e1015",
+      "textColor": "#ffffff",
+      "accentColor": "#C01E30",
+      "aspectRatio": "16:9",
+      "borderRadius": 24,
+      "paddingY": 40
+    }
+  ],
+  "about": {
+    "heroEyebrow": "Incubation & Acceleration Hub",
+    "heroTitle": "Empowering Student Innovation",
+    "heroSubtitle": "Operating in strategic partnership with the AIIH Foundation (Acropolis Institutional Incubation Hub) to transform college builders into venture-backed entrepreneurs.",
+    "mission": "To create a high-velocity startup ecosystem within collegiate academia that provides direct seed access, mentorship from industry veterans, and legal-to-market execution.",
+    "vision": "To establish Central India premier collegiate incubator producing DPIIT-recognized ventures and employment generation annually.",
+    "milestones": [
+      {
+        "year": "2020",
+        "title": "Inception of EDC AITR",
+        "desc": "Founded as the premier student entrepreneurship body."
+      },
+      {
+        "year": "2022",
+        "title": "AIIH Foundation Partnership",
+        "desc": "Integrated institutional incubation infrastructure."
+      },
+      {
+        "year": "2024",
+        "title": "120+ Startups Incubated",
+        "desc": "Over Rs 1.2 Cr in pre-seed grants and prizes awarded."
+      },
+      {
+        "year": "2026",
+        "title": "Central India Conclave Hub",
+        "desc": "Hosting 25,000+ student founders across 45+ colleges."
+      }
+    ],
+    "objectives": [
+      {
+        "num": "01",
+        "title": "Promote Innovation Culture",
+        "desc": "Foster an active problem-solving and venture-building mindset among student innovators across Madhya Pradesh."
+      },
+      {
+        "num": "02",
+        "title": "Startup Pitching & Discovery",
+        "desc": "Provide tangible platforms like PitchBiz to showcase student prototypes directly before verified Angel Networks and VCs."
+      },
+      {
+        "num": "03",
+        "title": "Institutional Acceleration",
+        "desc": "Facilitate direct funding pipelines, MSME registration, patents, and seed incubation with AIIH Foundation."
+      }
+    ]
+  },
+  "eventsPage": {
+    "headline": "Live Conclaves, Hackathons & Challenges",
+    "subline": "Discover flagship summits, venture pitching platforms, and inter-collegiate hackathons organized by EDC AITR.",
+    "badge": "Active Season 2026",
+    "categories": [
+      "All Events",
+      "Conclaves",
+      "Hackathons",
+      "Workshops",
+      "Competitions"
+    ]
+  },
+  "workspaceSettings": {
+    "motd": "Welcome to the EDC AITR Team Workspace. Check your operational squad assignments and gate status.",
+    "gateScannerGuideline": "Ensure adequate lighting when scanning tickets. Always check the participant category badge before issuing entry kits.",
+    "allowOfflineCheckin": true
   }
 }
