@@ -779,9 +779,8 @@ export default function DeveloperStudioPage() {
             <button
               type="button"
               onClick={() => setCanvasTheme('dark')}
-              className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
-                canvasTheme === 'dark' ? 'bg-neutral-800 text-white shadow-xs' : 'text-neutral-400 hover:text-white'
-              }`}
+              className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${canvasTheme === 'dark' ? 'bg-neutral-800 text-white shadow-xs' : 'text-neutral-400 hover:text-white'
+                }`}
             >
               <Moon className="h-3 w-3" />
               <span>Dark Canvas</span>
@@ -1506,10 +1505,16 @@ export default function DeveloperStudioPage() {
                     >
                       <div className="flex items-center justify-between mb-4">
                         <div>
-                          <span className="text-[10px] font-black uppercase tracking-wider text-[#C01E30] block">Distinguished Guests</span>
-                          <h3 className="text-xl font-bold">Keynote Speakers ({(content.speakers || []).length})</h3>
+                          <span className="text-[10px] font-black uppercase tracking-wider text-[#C01E30] block">
+                            {content.sectionHeaders?.speakers?.eyebrow || 'Distinguished Guests'}
+                          </span>
+                          <h3 className="text-xl font-bold">
+                            {content.sectionHeaders?.speakers?.title || 'Keynote Speakers'} ({(content.speakers || []).length})
+                          </h3>
                         </div>
-                        <span className="text-xs px-2.5 py-1 rounded-full border border-white/10 bg-white/5">Interactive 3D Carousel</span>
+                        <span className="text-xs px-2.5 py-1 rounded-full border border-white/10 bg-white/5">
+                          {content.sectionHeaders?.speakers?.badge || 'Interactive 3D Carousel'}
+                        </span>
                       </div>
                       <div className="py-2">
                         <GuestCoverflow guests={(content.speakers || []).slice(0, 8)} />
@@ -1551,10 +1556,16 @@ export default function DeveloperStudioPage() {
                     >
                       <div className="flex items-center justify-between mb-4">
                         <div>
-                          <span className="text-[10px] font-black uppercase tracking-wider text-[#C01E30] block">Venture Ecosystem</span>
-                          <h3 className="text-xl font-bold">Angel Investors &amp; VCs ({(content.investors || []).length})</h3>
+                          <span className="text-[10px] font-black uppercase tracking-wider text-[#C01E30] block">
+                            {content.sectionHeaders?.investors?.eyebrow || 'Venture Ecosystem'}
+                          </span>
+                          <h3 className="text-xl font-bold">
+                            {content.sectionHeaders?.investors?.title || 'Angel Investors & VCs'} ({(content.investors || []).length})
+                          </h3>
                         </div>
-                        <span className="text-xs px-2.5 py-1 rounded-full border border-white/10 bg-white/5">Smooth 3D Slideshow</span>
+                        <span className="text-xs px-2.5 py-1 rounded-full border border-white/10 bg-white/5">
+                          {content.sectionHeaders?.investors?.badge || 'Smooth 3D Slideshow'}
+                        </span>
                       </div>
                       <div className="py-2">
                         <Smooth3DSlideshow
@@ -1574,24 +1585,27 @@ export default function DeveloperStudioPage() {
                   <div
                     id="canvas-initiatives"
                     onClick={(e) => handleCanvasElementClick('initiatives', e)}
-                    className={`relative rounded-2xl border p-6 transition-all cursor-pointer ${
-                      selectedKey === 'initiatives'
-                        ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5'
-                        : 'border-white/10 hover:border-cyan-400/60'
-                    }`}
+                    className={`relative rounded-2xl border p-6 transition-all cursor-pointer ${selectedKey === 'initiatives'
+                      ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5'
+                      : 'border-white/10 hover:border-cyan-400/60'
+                      }`}
                   >
                     <div className="flex items-center justify-between mb-4">
                       <div>
-                        <span className="text-[10px] font-black uppercase tracking-wider text-[#C01E30] block">Action Platforms</span>
-                        <h3 className="text-xl font-bold">Initiatives &amp; Hackathons ({(content.initiatives || []).length})</h3>
+                        <span className="text-[10px] font-black uppercase tracking-wider text-[#C01E30] block">
+                          {content.sectionHeaders?.initiatives?.eyebrow || 'Action Platforms'}
+                        </span>
+                        <h3 className="text-xl font-bold">
+                          {content.sectionHeaders?.initiatives?.title || 'Initiatives & Hackathons'} ({(content.initiatives || []).length})
+                        </h3>
                       </div>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                       {(content.initiatives || []).slice(0, 6).map((init: any, idx: number) => (
                         <div key={idx} className="p-3 rounded-xl border border-white/10 bg-white/5 space-y-1">
-                          <span className="text-[9px] font-bold uppercase text-[#C01E30]">{init.badge || 'Initiative'}</span>
+                          <span className="text-[9px] font-bold uppercase text-[#C01E30]">{init.badge || init.code || 'Initiative'}</span>
                           <h4 className="text-xs font-bold">{init.title}</h4>
-                          <p className="text-[11px] opacity-70 line-clamp-2">{init.desc || init.description}</p>
+                          <p className="text-[11px] opacity-70 line-clamp-2">{init.summary || init.desc || init.description}</p>
                         </div>
                       ))}
                     </div>
@@ -1601,15 +1615,23 @@ export default function DeveloperStudioPage() {
                   <div
                     id="canvas-metrics"
                     onClick={(e) => handleCanvasElementClick('metrics', e)}
-                    className={`relative rounded-2xl border p-6 transition-all cursor-pointer ${
-                      selectedKey === 'metrics'
-                        ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5'
-                        : 'border-white/10 hover:border-cyan-400/60'
-                    }`}
+                    className={`relative rounded-2xl border p-6 transition-all cursor-pointer ${selectedKey === 'metrics'
+                      ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5'
+                      : 'border-white/10 hover:border-cyan-400/60'
+                      }`}
                   >
                     <div className="mb-4">
-                      <span className="text-[10px] font-black uppercase tracking-wider text-[#C01E30] block">Impact Metrics</span>
-                      <h3 className="text-xl font-bold">Our Audited Numbers</h3>
+                      <span className="text-[10px] font-black uppercase tracking-wider text-[#C01E30] block">
+                        {content.sectionHeaders?.metrics?.eyebrow || 'Impact Metrics'}
+                      </span>
+                      <h3 className="text-xl font-bold">
+                        {content.sectionHeaders?.metrics?.title || 'Our Audited Numbers'}
+                      </h3>
+                      {content.sectionHeaders?.metrics?.subtitle && (
+                        <p className="text-xs opacity-70 mt-1 max-w-xl">
+                          {content.sectionHeaders.metrics.subtitle}
+                        </p>
+                      )}
                     </div>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 text-center">
                       {(content.metrics || []).map((m: any, idx: number) => (
@@ -2166,6 +2188,77 @@ export default function DeveloperStudioPage() {
                 <Edit3 className="h-3.5 w-3.5 text-cyan-400" />
               </div>
 
+              {/* 0. ANNOUNCEMENT MARQUEE */}
+              {selectedKey === 'announcement' && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <label className="text-[11px] font-bold text-white">Marquee Enabled on Live Site</label>
+                    <input
+                      type="checkbox"
+                      checked={content.announcement?.enabled !== false}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          announcement: { ...(prev.announcement || {}), enabled: e.target.checked },
+                        }))
+                      }
+                      className="h-4 w-4 accent-[#C01E30] rounded"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Eyebrow Tag / Badge</label>
+                    <input
+                      type="text"
+                      value={content.announcement?.badge || ''}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          announcement: { ...(prev.announcement || {}), badge: e.target.value },
+                        }))
+                      }
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
+                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Marquee Headline Text</label>
+                    <textarea
+                      rows={2}
+                      value={content.announcement?.text || ''}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          announcement: { ...(prev.announcement || {}), text: e.target.value },
+                        }))
+                      }
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs leading-relaxed ${
+                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Destination URL / Anchor</label>
+                    <input
+                      type="text"
+                      value={content.announcement?.link || ''}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          announcement: { ...(prev.announcement || {}), link: e.target.value },
+                        }))
+                      }
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${
+                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
+                    />
+                  </div>
+                </div>
+              )}
+
               {/* A. HERO SECTION */}
               {selectedKey === 'hero' && (
                 <>
@@ -2211,9 +2304,8 @@ export default function DeveloperStudioPage() {
                       rows={3}
                       value={content.hero?.description || ''}
                       onChange={(e) => updateContent((prev) => ({ ...prev, hero: { ...prev.hero, description: e.target.value } }))}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs leading-relaxed ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs leading-relaxed ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
                 </>
@@ -2221,7 +2313,7 @@ export default function DeveloperStudioPage() {
 
               {/* B. HERO PRIMARY & SECONDARY BUTTONS */}
               {selectedKey.startsWith('hero.') && (
-                <>
+                <div className="space-y-3">
                   {(() => {
                     const btnKey = selectedKey.split('.')[1];
                     const btn = content.hero?.[btnKey] || {};
@@ -2241,9 +2333,8 @@ export default function DeveloperStudioPage() {
                                 },
                               }))
                             }
-                            className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                            }`}
+                            className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                              }`}
                           />
                         </div>
                         <div>
@@ -2260,27 +2351,103 @@ export default function DeveloperStudioPage() {
                                 },
                               }))
                             }
-                            className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${
-                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                            }`}
+                            className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                              }`}
                           />
                         </div>
                       </>
                     );
                   })()}
-                </>
+                </div>
               )}
 
               {/* C. ANCHORS & LEADERSHIP (TEAM) */}
               {(selectedKey === 'team' || selectedKey.startsWith('team.')) && (
-                <>
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Section Eyebrow</label>
+                    <input
+                      type="text"
+                      value={content.sectionHeaders?.team?.eyebrow || 'Leadership & Operational Cells'}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          sectionHeaders: {
+                            ...(prev.sectionHeaders || {}),
+                            team: { ...(prev.sectionHeaders?.team || {}), eyebrow: e.target.value },
+                          },
+                        }))
+                      }
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
+                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Section Heading / Title</label>
+                    <input
+                      type="text"
+                      value={content.sectionHeaders?.team?.title || 'EDC Anchors & Mentors'}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          sectionHeaders: {
+                            ...(prev.sectionHeaders || {}),
+                            team: { ...(prev.sectionHeaders?.team || {}), title: e.target.value },
+                          },
+                        }))
+                      }
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
+                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Section Subtitle / Description</label>
+                    <textarea
+                      rows={2}
+                      value={content.sectionHeaders?.team?.subtitle || 'Faculty patrons, advisory heads, and student leads architecting Central India\'s premier collegiate entrepreneurship cell.'}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          sectionHeaders: {
+                            ...(prev.sectionHeaders || {}),
+                            team: { ...(prev.sectionHeaders?.team || {}), subtitle: e.target.value },
+                          },
+                        }))
+                      }
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs leading-relaxed ${
+                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
+                    />
+                  </div>
+
+                  <div className="pt-2 border-t border-white/10">
+                    <label className="text-[10px] font-bold text-cyan-400 block mb-1">Select Member to Edit</label>
+                    <select
+                      value={selectedKey.includes('.') ? parseInt(selectedKey.split('.')[1]) : 0}
+                      onChange={(e) => setSelectedKey(`team.${e.target.value}`)}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-semibold ${
+                        isDarkStudio ? 'border-white/10 bg-black/40 text-white' : 'border-neutral-300 bg-neutral-100 text-black'
+                      }`}
+                    >
+                      {(content.team || []).map((m: any, i: number) => (
+                        <option key={i} value={i}>
+                          #{i + 1} — {m.name || 'Anchor'} ({m.designation || m.role})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
                   {(() => {
                     const isSpecificIndex = selectedKey.includes('.');
                     const idx = isSpecificIndex ? parseInt(selectedKey.split('.')[1]) : 0;
                     const member = (content.team || [])[idx] || (content.team || [])[0] || {};
 
                     return (
-                      <div className="space-y-3">
+                      <div className="space-y-3 pt-1">
                         <div className="flex items-center justify-between">
                           <span className="text-[10px] font-bold text-cyan-400">
                             Editing Member #{idx + 1} of {(content.team || []).length}
@@ -2310,9 +2477,8 @@ export default function DeveloperStudioPage() {
                               updated[idx] = { ...updated[idx], name: e.target.value };
                               updateContent((prev) => ({ ...prev, team: updated }));
                             }}
-                            className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                            }`}
+                            className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                              }`}
                           />
                         </div>
 
@@ -2326,9 +2492,8 @@ export default function DeveloperStudioPage() {
                               updated[idx] = { ...updated[idx], designation: e.target.value };
                               updateContent((prev) => ({ ...prev, team: updated }));
                             }}
-                            className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                            }`}
+                            className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                              }`}
                           />
                         </div>
 
@@ -2341,9 +2506,8 @@ export default function DeveloperStudioPage() {
                               updated[idx] = { ...updated[idx], role: e.target.value };
                               updateContent((prev) => ({ ...prev, team: updated }));
                             }}
-                            className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                            }`}
+                            className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                              }`}
                           >
                             <option value="director">Director / Patron</option>
                             <option value="advisor">Faculty Advisor</option>
@@ -2363,9 +2527,8 @@ export default function DeveloperStudioPage() {
                                 updated[idx] = { ...updated[idx], image: e.target.value, avatar_ref: e.target.value };
                                 updateContent((prev) => ({ ...prev, team: updated }));
                               }}
-                              className={`flex-1 rounded-lg px-2.5 py-1.5 border text-xs font-mono ${
-                                isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                              }`}
+                              className={`flex-1 rounded-lg px-2.5 py-1.5 border text-xs font-mono ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                                }`}
                             />
                             <label className="p-2 rounded-lg bg-[#C01E30] text-white cursor-pointer hover:bg-[#a01828]">
                               <Upload className="h-3.5 w-3.5" />
@@ -2398,9 +2561,8 @@ export default function DeveloperStudioPage() {
                               updated[idx] = { ...updated[idx], linkedin: e.target.value };
                               updateContent((prev) => ({ ...prev, team: updated }));
                             }}
-                            className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${
-                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                            }`}
+                            className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                              }`}
                           />
                         </div>
 
@@ -2432,12 +2594,24 @@ export default function DeveloperStudioPage() {
                       </div>
                     );
                   })()}
-                </>
+                </div>
               )}
 
               {/* D. E-SUMMIT FLAGSHIP */}
               {selectedKey === 'summit' && (
                 <>
+                  <div>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Eyebrow Badge</label>
+                    <input
+                      type="text"
+                      value={content.summit?.badge || ''}
+                      onChange={(e) => updateContent((prev) => ({ ...prev, summit: { ...prev.summit, badge: e.target.value } }))}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
+                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
+                    />
+                  </div>
+
                   <div>
                     <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Conclave Title</label>
                     <input
@@ -2456,9 +2630,8 @@ export default function DeveloperStudioPage() {
                       type="text"
                       value={content.summit?.subtitle || ''}
                       onChange={(e) => updateContent((prev) => ({ ...prev, summit: { ...prev.summit, subtitle: e.target.value } }))}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -2468,9 +2641,8 @@ export default function DeveloperStudioPage() {
                       type="text"
                       value={content.summit?.datesText || ''}
                       onChange={(e) => updateContent((prev) => ({ ...prev, summit: { ...prev.summit, datesText: e.target.value } }))}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -2480,9 +2652,8 @@ export default function DeveloperStudioPage() {
                       type="text"
                       value={content.summit?.venue || ''}
                       onChange={(e) => updateContent((prev) => ({ ...prev, summit: { ...prev.summit, venue: e.target.value } }))}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -2492,9 +2663,8 @@ export default function DeveloperStudioPage() {
                       rows={3}
                       value={content.summit?.summary || ''}
                       onChange={(e) => updateContent((prev) => ({ ...prev, summit: { ...prev.summit, summary: e.target.value } }))}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs leading-relaxed ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs leading-relaxed ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
                 </>
@@ -2503,7 +2673,67 @@ export default function DeveloperStudioPage() {
               {/* E. KEYNOTE SPEAKERS */}
               {selectedKey === 'speakers' && (
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between">
+                  <div>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Section Eyebrow</label>
+                    <input
+                      type="text"
+                      value={content.sectionHeaders?.speakers?.eyebrow || 'Distinguished Guests'}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          sectionHeaders: {
+                            ...(prev.sectionHeaders || {}),
+                            speakers: { ...(prev.sectionHeaders?.speakers || {}), eyebrow: e.target.value },
+                          },
+                        }))
+                      }
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
+                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Section Heading / Title</label>
+                    <input
+                      type="text"
+                      value={content.sectionHeaders?.speakers?.title || 'Keynote Speakers'}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          sectionHeaders: {
+                            ...(prev.sectionHeaders || {}),
+                            speakers: { ...(prev.sectionHeaders?.speakers || {}), title: e.target.value },
+                          },
+                        }))
+                      }
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
+                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Section Badge / Subtitle</label>
+                    <input
+                      type="text"
+                      value={content.sectionHeaders?.speakers?.badge || '16 Keynote Leaders & Cultural Icons'}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          sectionHeaders: {
+                            ...(prev.sectionHeaders || {}),
+                            speakers: { ...(prev.sectionHeaders?.speakers || {}), badge: e.target.value },
+                          },
+                        }))
+                      }
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
+                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-white/10">
                     <span className="text-[10px] font-bold text-cyan-400">Total Keynote Speakers: {(content.speakers || []).length}</span>
                     <button
                       type="button"
@@ -2605,7 +2835,67 @@ export default function DeveloperStudioPage() {
               {/* F. ANGEL INVESTORS */}
               {selectedKey === 'investors' && (
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between">
+                  <div>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Section Eyebrow</label>
+                    <input
+                      type="text"
+                      value={content.sectionHeaders?.investors?.eyebrow || 'Venture Ecosystem'}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          sectionHeaders: {
+                            ...(prev.sectionHeaders || {}),
+                            investors: { ...(prev.sectionHeaders?.investors || {}), eyebrow: e.target.value },
+                          },
+                        }))
+                      }
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
+                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Section Heading / Title</label>
+                    <input
+                      type="text"
+                      value={content.sectionHeaders?.investors?.title || 'Angel Investors & VCs'}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          sectionHeaders: {
+                            ...(prev.sectionHeaders || {}),
+                            investors: { ...(prev.sectionHeaders?.investors || {}), title: e.target.value },
+                          },
+                        }))
+                      }
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
+                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Section Badge / Subtitle</label>
+                    <input
+                      type="text"
+                      value={content.sectionHeaders?.investors?.badge || '6 Venture Partners & PitchBiz Jury'}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          sectionHeaders: {
+                            ...(prev.sectionHeaders || {}),
+                            investors: { ...(prev.sectionHeaders?.investors || {}), badge: e.target.value },
+                          },
+                        }))
+                      }
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
+                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-white/10">
                     <span className="text-[10px] font-bold text-cyan-400">Total Investors: {(content.investors || []).length}</span>
                     <button
                       type="button"
@@ -2685,7 +2975,7 @@ export default function DeveloperStudioPage() {
                               onChange={(e) => {
                                 const file = e.target.files?.[0];
                                 if (file) {
-                                  void handleImageUpload(file, (url) => {
+                                    void handleImageUpload(file, (url) => {
                                     const updated = [...(content.investors || [])];
                                     updated[i] = { ...updated[i], image: url, avatar_ref: url };
                                     updateContent((prev) => ({ ...prev, investors: updated }));
@@ -2695,6 +2985,397 @@ export default function DeveloperStudioPage() {
                               className="hidden"
                             />
                           </label>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* F2. INITIATIVES & HACKATHONS */}
+              {selectedKey === 'initiatives' && (
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Section Eyebrow</label>
+                    <input
+                      type="text"
+                      value={content.sectionHeaders?.initiatives?.eyebrow || 'Action Platforms'}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          sectionHeaders: {
+                            ...(prev.sectionHeaders || {}),
+                            initiatives: { ...(prev.sectionHeaders?.initiatives || {}), eyebrow: e.target.value },
+                          },
+                        }))
+                      }
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
+                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Section Heading / Title</label>
+                    <input
+                      type="text"
+                      value={content.sectionHeaders?.initiatives?.title || 'Initiatives & Hackathons'}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          sectionHeaders: {
+                            ...(prev.sectionHeaders || {}),
+                            initiatives: { ...(prev.sectionHeaders?.initiatives || {}), title: e.target.value },
+                          },
+                        }))
+                      }
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
+                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Calendar Link Button Text</label>
+                    <input
+                      type="text"
+                      value={content.sectionHeaders?.initiatives?.calendarLinkText || 'View Full Event Calendar'}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          sectionHeaders: {
+                            ...(prev.sectionHeaders || {}),
+                            initiatives: { ...(prev.sectionHeaders?.initiatives || {}), calendarLinkText: e.target.value },
+                          },
+                        }))
+                      }
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
+                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-white/10">
+                    <span className="text-[10px] font-bold text-cyan-400">Total Initiatives: {(content.initiatives || []).length}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const newInit = {
+                          code: 'NEW',
+                          title: 'New Flagship Initiative',
+                          summary: 'Comprehensive description of the innovation initiative or hackathon.',
+                          cadence: 'Annual Edition',
+                          link: '/events',
+                          btnLabel: 'Inspect Program',
+                          image: '/Images/events/edc-event-22.webp',
+                        };
+                        updateContent((prev) => ({
+                          ...prev,
+                          initiatives: [...(prev.initiatives || []), newInit],
+                        }));
+                        showToast('Added initiative.');
+                      }}
+                      className="px-2 py-1 rounded bg-[#C01E30] text-white text-[10px] font-bold"
+                    >
+                      + Add Initiative
+                    </button>
+                  </div>
+
+                  <div className="max-h-80 overflow-y-auto space-y-3 pr-1">
+                    {(content.initiatives || []).map((init: any, i: number) => (
+                      <div key={i} className="p-2.5 rounded-xl border border-white/10 bg-white/5 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <input
+                            type="text"
+                            value={init.code || ''}
+                            onChange={(e) => {
+                              const updated = [...(content.initiatives || [])];
+                              updated[i] = { ...updated[i], code: e.target.value };
+                              updateContent((prev) => ({ ...prev, initiatives: updated }));
+                            }}
+                            className="font-mono text-[10px] font-bold text-[#C01E30] bg-black/30 px-1.5 py-0.5 rounded border border-white/10 w-24 uppercase"
+                            placeholder="CODE"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updated = (content.initiatives || []).filter((_: any, idx: number) => idx !== i);
+                              updateContent((prev) => ({ ...prev, initiatives: updated }));
+                            }}
+                            className="text-neutral-400 hover:text-rose-500"
+                            title="Delete initiative"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+
+                        <div>
+                          <label className="text-[9px] font-semibold text-neutral-400 block mb-0.5">Title</label>
+                          <input
+                            type="text"
+                            value={init.title || ''}
+                            onChange={(e) => {
+                              const updated = [...(content.initiatives || [])];
+                              updated[i] = { ...updated[i], title: e.target.value };
+                              updateContent((prev) => ({ ...prev, initiatives: updated }));
+                            }}
+                            className={`w-full rounded-lg px-2 py-1 border text-xs font-bold ${
+                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                            }`}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-[9px] font-semibold text-neutral-400 block mb-0.5">Summary / Description</label>
+                          <textarea
+                            rows={2}
+                            value={init.summary || init.desc || init.description || ''}
+                            onChange={(e) => {
+                              const updated = [...(content.initiatives || [])];
+                              updated[i] = { ...updated[i], summary: e.target.value, desc: e.target.value };
+                              updateContent((prev) => ({ ...prev, initiatives: updated }));
+                            }}
+                            className={`w-full rounded-lg px-2 py-1 border text-[11px] leading-relaxed ${
+                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                            }`}
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2">
+                          <div>
+                            <label className="text-[9px] font-semibold text-neutral-400 block mb-0.5">Cadence / Schedule</label>
+                            <input
+                              type="text"
+                              value={init.cadence || ''}
+                              onChange={(e) => {
+                                const updated = [...(content.initiatives || [])];
+                                updated[i] = { ...updated[i], cadence: e.target.value };
+                                updateContent((prev) => ({ ...prev, initiatives: updated }));
+                              }}
+                              placeholder="e.g. Annual Edition"
+                              className={`w-full rounded-lg px-2 py-1 border text-[10px] ${
+                                isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                              }`}
+                            />
+                          </div>
+
+                          <div>
+                            <label className="text-[9px] font-semibold text-neutral-400 block mb-0.5">Button Label</label>
+                            <input
+                              type="text"
+                              value={init.btnLabel || 'Inspect Program'}
+                              onChange={(e) => {
+                                const updated = [...(content.initiatives || [])];
+                                updated[i] = { ...updated[i], btnLabel: e.target.value };
+                                updateContent((prev) => ({ ...prev, initiatives: updated }));
+                              }}
+                              className={`w-full rounded-lg px-2 py-1 border text-[10px] ${
+                                isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                              }`}
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="text-[9px] font-semibold text-neutral-400 block mb-0.5">Button Destination Link</label>
+                          <input
+                            type="text"
+                            value={init.link || ''}
+                            onChange={(e) => {
+                              const updated = [...(content.initiatives || [])];
+                              updated[i] = { ...updated[i], link: e.target.value };
+                              updateContent((prev) => ({ ...prev, initiatives: updated }));
+                            }}
+                            className={`w-full rounded-lg px-2 py-1 border text-[10px] font-mono ${
+                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                            }`}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-[9px] font-semibold text-neutral-400 block mb-0.5">Image URL</label>
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="text"
+                              value={init.image || ''}
+                              onChange={(e) => {
+                                const updated = [...(content.initiatives || [])];
+                                updated[i] = { ...updated[i], image: e.target.value };
+                                updateContent((prev) => ({ ...prev, initiatives: updated }));
+                              }}
+                              className={`flex-1 rounded-lg px-2 py-1 border text-[10px] font-mono ${
+                                isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                              }`}
+                            />
+                            <label className="p-1 rounded bg-[#C01E30] text-white cursor-pointer hover:bg-[#a01828]">
+                              <Upload className="h-3 w-3" />
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) {
+                                    void handleImageUpload(file, (url) => {
+                                      const updated = [...(content.initiatives || [])];
+                                      updated[i] = { ...updated[i], image: url };
+                                      updateContent((prev) => ({ ...prev, initiatives: updated }));
+                                    });
+                                  }
+                                }}
+                                className="hidden"
+                              />
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* F3. AUDITED IMPACT METRICS */}
+              {selectedKey === 'metrics' && (
+                <div className="space-y-3">
+                  <div>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Section Eyebrow</label>
+                    <input
+                      type="text"
+                      value={content.sectionHeaders?.metrics?.eyebrow || 'Impact Metrics'}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          sectionHeaders: {
+                            ...(prev.sectionHeaders || {}),
+                            metrics: { ...(prev.sectionHeaders?.metrics || {}), eyebrow: e.target.value },
+                          },
+                        }))
+                      }
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
+                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Section Heading / Title</label>
+                    <input
+                      type="text"
+                      value={content.sectionHeaders?.metrics?.title || 'Our Audited Numbers'}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          sectionHeaders: {
+                            ...(prev.sectionHeaders || {}),
+                            metrics: { ...(prev.sectionHeaders?.metrics || {}), title: e.target.value },
+                          },
+                        }))
+                      }
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
+                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Section Subtitle / Description</label>
+                    <textarea
+                      rows={2}
+                      value={content.sectionHeaders?.metrics?.subtitle || 'Audited ecosystem outcomes across Acropolis Indore, AIIH Foundation cohorts, and state-backed innovation pipelines.'}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          sectionHeaders: {
+                            ...(prev.sectionHeaders || {}),
+                            metrics: { ...(prev.sectionHeaders?.metrics || {}), subtitle: e.target.value },
+                          },
+                        }))
+                      }
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs leading-relaxed ${
+                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
+                    />
+                  </div>
+
+                  <div className="flex items-center justify-between pt-2 border-t border-white/10">
+                    <span className="text-[10px] font-bold text-cyan-400">Total Metrics: {(content.metrics || []).length}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const newMetric = {
+                          value: '100+',
+                          label: 'New Outcome Metric',
+                          detail: 'Description of audited milestone result achieved across campuses.',
+                        };
+                        updateContent((prev) => ({
+                          ...prev,
+                          metrics: [...(prev.metrics || []), newMetric],
+                        }));
+                        showToast('Added metric stat.');
+                      }}
+                      className="px-2 py-1 rounded bg-[#C01E30] text-white text-[10px] font-bold"
+                    >
+                      + Add Metric
+                    </button>
+                  </div>
+
+                  <div className="max-h-80 overflow-y-auto space-y-2.5 pr-1">
+                    {(content.metrics || []).map((m: any, i: number) => (
+                      <div key={i} className="p-2.5 rounded-xl border border-white/10 bg-white/5 space-y-1.5">
+                        <div className="flex items-center justify-between">
+                          <input
+                            type="text"
+                            value={m.value || ''}
+                            onChange={(e) => {
+                              const updated = [...(content.metrics || [])];
+                              updated[i] = { ...updated[i], value: e.target.value };
+                              updateContent((prev) => ({ ...prev, metrics: updated }));
+                            }}
+                            className="font-black text-sm text-[#C01E30] bg-transparent border-0 outline-none w-28"
+                            placeholder="Value (e.g. 2 Lakh+)"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updated = (content.metrics || []).filter((_: any, idx: number) => idx !== i);
+                              updateContent((prev) => ({ ...prev, metrics: updated }));
+                            }}
+                            className="text-neutral-400 hover:text-rose-500"
+                            title="Delete metric"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+
+                        <div>
+                          <label className="text-[9px] font-semibold text-neutral-400 block mb-0.5">Metric Label</label>
+                          <input
+                            type="text"
+                            value={m.label || ''}
+                            onChange={(e) => {
+                              const updated = [...(content.metrics || [])];
+                              updated[i] = { ...updated[i], label: e.target.value };
+                              updateContent((prev) => ({ ...prev, metrics: updated }));
+                            }}
+                            className={`w-full rounded-lg px-2 py-1 border text-xs font-bold ${
+                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                            }`}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-[9px] font-semibold text-neutral-400 block mb-0.5">Detail / Subtext</label>
+                          <textarea
+                            rows={2}
+                            value={m.detail || ''}
+                            onChange={(e) => {
+                              const updated = [...(content.metrics || [])];
+                              updated[i] = { ...updated[i], detail: e.target.value };
+                              updateContent((prev) => ({ ...prev, metrics: updated }));
+                            }}
+                            className={`w-full rounded-lg px-2 py-1 border text-[11px] leading-relaxed ${
+                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                            }`}
+                          />
                         </div>
                       </div>
                     ))}
@@ -2879,7 +3560,7 @@ export default function DeveloperStudioPage() {
 
               {/* J. GRAPHIC POSTER STUDIO */}
               {selectedKey.startsWith('posters.') && (
-                <>
+                <div className="space-y-3">
                   {(() => {
                     const idx = parseInt(selectedKey.split('.')[1]);
                     const poster: CustomPosterData = (content.customPosters || [])[idx] || {};
@@ -2967,7 +3648,7 @@ export default function DeveloperStudioPage() {
                       </div>
                     );
                   })()}
-                </>
+                </div>
               )}
 
               {/* K. FOOTER */}
@@ -3035,9 +3716,8 @@ export default function DeveloperStudioPage() {
                     type="number"
                     value={typeof currentStyles.width === 'number' ? currentStyles.width : 640}
                     onChange={(e) => updateElementStyle(selectedKey, { width: parseInt(e.target.value) || 0 })}
-                    className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${
-                      isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                    }`}
+                    className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
                   />
                 </div>
                 <div>
@@ -3046,9 +3726,8 @@ export default function DeveloperStudioPage() {
                     type="number"
                     value={currentStyles.paddingY ?? 32}
                     onChange={(e) => updateElementStyle(selectedKey, { paddingY: parseInt(e.target.value) || 0 })}
-                    className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${
-                      isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                    }`}
+                    className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
                   />
                 </div>
               </div>
@@ -3103,9 +3782,8 @@ export default function DeveloperStudioPage() {
                     value={currentStyles.backgroundColor || ''}
                     onChange={(e) => updateElementStyle(selectedKey, { backgroundColor: e.target.value })}
                     placeholder="#HEX or rgb"
-                    className={`flex-1 rounded-lg px-2.5 py-1.5 border text-xs font-mono ${
-                      isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                    }`}
+                    className={`flex-1 rounded-lg px-2.5 py-1.5 border text-xs font-mono ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
                   />
                 </div>
               </div>

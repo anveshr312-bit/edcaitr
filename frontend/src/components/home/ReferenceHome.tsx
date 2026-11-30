@@ -168,8 +168,17 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
       {visibility.metrics !== false && (
       <section id="metrics" className="mx-auto max-w-[1200px] px-4 py-16 sm:px-6 sm:py-20 lg:py-24">
         <div className="flex flex-col justify-between gap-4 border-b border-[var(--border-hairline)] pb-6 sm:pb-8 md:flex-row md:items-end">
-          <div><p className="font-mono-data mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#C01E30] dark:text-[#D93848] sm:text-xs">Institutional Track Record</p><h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.08] tracking-[-0.025em] text-[var(--color-2-mood)]">Numbers That We Hit</h2></div>
-          <p className="max-w-[44ch] text-sm leading-relaxed text-[var(--ink-secondary)] sm:text-[15px]">Audited ecosystem outcomes across Acropolis Indore, AIIH Foundation cohorts, and state-backed innovation pipelines.</p>
+          <div>
+            <p className="font-mono-data mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#C01E30] dark:text-[#D93848] sm:text-xs">
+              {content.sectionHeaders?.metrics?.eyebrow || 'Institutional Track Record'}
+            </p>
+            <h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.08] tracking-[-0.025em] text-[var(--color-2-mood)]">
+              {content.sectionHeaders?.metrics?.title || 'Numbers That We Hit'}
+            </h2>
+          </div>
+          <p className="max-w-[44ch] text-sm leading-relaxed text-[var(--ink-secondary)] sm:text-[15px]">
+            {content.sectionHeaders?.metrics?.subtitle || 'Audited ecosystem outcomes across Acropolis Indore, AIIH Foundation cohorts, and state-backed innovation pipelines.'}
+          </p>
         </div>
         <AnimatedContent distance={36} duration={0.7} threshold={0.1}>
           <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)]/50 backdrop-blur-md overflow-hidden shadow-xs">
@@ -193,8 +202,17 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
       {visibility.initiatives !== false && (
       <section id="initiatives" className="mx-auto max-w-[1200px] px-4 pb-16 sm:px-6 sm:pb-20 lg:pb-24">
         <div className="mb-7 flex flex-col justify-between gap-4 border-b border-[var(--border-hairline)] pb-6 sm:mb-8 sm:flex-row sm:items-end sm:pb-8">
-          <div><p className="font-mono-data mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#C01E30] dark:text-[#D93848] sm:text-xs">Year-Round Programs</p><h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.08] tracking-[-0.025em] text-[var(--color-2-mood)]">Our Initiatives</h2></div>
-          <Link href="/events" className="inline-flex items-center gap-1.5 self-start whitespace-nowrap text-sm font-medium text-[var(--color-2-mood)] transition-colors hover:text-[#C01E30] sm:self-auto">View Full Event Calendar <ArrowRight className="h-4 w-4" /></Link>
+          <div>
+            <p className="font-mono-data mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#C01E30] dark:text-[#D93848] sm:text-xs">
+              {content.sectionHeaders?.initiatives?.eyebrow || 'Year-Round Programs'}
+            </p>
+            <h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.08] tracking-[-0.025em] text-[var(--color-2-mood)]">
+              {content.sectionHeaders?.initiatives?.title || 'Our Initiatives'}
+            </h2>
+          </div>
+          <Link href="/events" className="inline-flex items-center gap-1.5 self-start whitespace-nowrap text-sm font-medium text-[var(--color-2-mood)] transition-colors hover:text-[#C01E30] sm:self-auto">
+            {content.sectionHeaders?.initiatives?.calendarLinkText || 'View Full Event Calendar'} <ArrowRight className="h-4 w-4" />
+          </Link>
         </div>
         <AnimatedContent distance={36} duration={0.7} threshold={0.1}>
           <AccordionGallery items={galleryItems} defaultIndex={0} orientation={viewport === 'mobile' ? 'vertical' : 'horizontal'} accentColor="#C01E30" overlayColor="#101011" height={viewport === 'mobile' ? 540 : viewport === 'tablet' ? 390 : 440} gap={viewport === 'mobile' ? 8 : 10} radius={8} expandRatio={viewport === 'mobile' ? 0.44 : 0.52} parallax={0.3} trigger={viewport === 'mobile' ? 'click' : 'hover'} grayscale inactiveGrayscale={0.32} inactiveDim={0.28} onActiveChange={setActiveInitiativeIndex} />
@@ -209,15 +227,15 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
         <div className="mb-8 flex flex-col justify-between gap-4 border-b border-[var(--border-hairline)] pb-6 sm:flex-row sm:items-end sm:pb-8">
           <div>
             <p className="font-mono-data mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#C01E30] dark:text-[#D93848] sm:text-xs">
-              Keynote Speakers Archive
+              {content.sectionHeaders?.speakers?.eyebrow || 'Keynote Speakers Archive'}
             </p>
             <h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.08] tracking-[-0.025em] text-[var(--color-2-mood)]">
-              Guests We Hosted
+              {content.sectionHeaders?.speakers?.title || 'Guests We Hosted'}
             </h2>
           </div>
           <div className="inline-flex items-center gap-2">
             <span className="font-mono-data text-xs text-[var(--ink-secondary)] bg-[var(--surface-subtle)] px-3.5 py-1.5 rounded-full border border-[var(--border-hairline)]">
-              {speakersList.length} Keynote Leaders &amp; Cultural Icons
+              {content.sectionHeaders?.speakers?.badge || `${speakersList.length} Keynote Leaders & Cultural Icons`}
             </span>
           </div>
         </div>
@@ -233,15 +251,15 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
         <div className="mb-8 flex flex-col justify-between gap-4 border-b border-[var(--border-hairline)] pb-6 sm:flex-row sm:items-end sm:pb-8">
           <div>
             <p className="font-mono-data mb-2 text-[11px] font-medium uppercase tracking-[0.14em] text-[#C01E30] dark:text-[#D93848] sm:text-xs">
-              Venture Capital &amp; Angel Syndicates
+              {content.sectionHeaders?.investors?.eyebrow || 'Venture Capital & Angel Syndicates'}
             </p>
             <h2 className="font-display text-[clamp(1.75rem,3vw,2.5rem)] font-bold leading-[1.08] tracking-[-0.025em] text-[var(--color-2-mood)]">
-              Angel Investors &amp; VCs
+              {content.sectionHeaders?.investors?.title || 'Angel Investors & VCs'}
             </h2>
           </div>
           <div className="inline-flex items-center gap-2">
             <span className="font-mono-data text-xs text-[var(--ink-secondary)] bg-[var(--surface-subtle)] px-3.5 py-1.5 rounded-full border border-[var(--border-hairline)]">
-              {investorsList.length} Venture Partners &amp; PitchBiz Jury
+              {content.sectionHeaders?.investors?.badge || `${investorsList.length} Venture Partners & PitchBiz Jury`}
             </span>
           </div>
         </div>

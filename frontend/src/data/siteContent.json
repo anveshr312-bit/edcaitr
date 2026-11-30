@@ -1,4 +1,31 @@
 {
+  "sectionHeaders": {
+    "speakers": {
+      "eyebrow": "Distinguished Guests",
+      "title": "Keynote Speakers",
+      "badge": "16 Keynote Leaders & Cultural Icons"
+    },
+    "investors": {
+      "eyebrow": "Venture Ecosystem",
+      "title": "Angel Investors & VCs",
+      "badge": "6 Venture Partners & PitchBiz Jury"
+    },
+    "initiatives": {
+      "eyebrow": "Action Platforms",
+      "title": "Initiatives & Hackathons",
+      "calendarLinkText": "View Full Event Calendar"
+    },
+    "metrics": {
+      "eyebrow": "Impact Metrics",
+      "title": "Our Audited Numbers",
+      "subtitle": "Audited ecosystem outcomes across Acropolis Indore, AIIH Foundation cohorts, and state-backed innovation pipelines."
+    },
+    "team": {
+      "eyebrow": "Leadership & Operational Cells",
+      "title": "EDC Anchors & Mentors",
+      "subtitle": "Faculty patrons, advisory heads, and student leads architecting Central India's premier collegiate entrepreneurship cell."
+    }
+  },
   "hero": {
     "eyebrow": "Entrepreneurship Development Cell · Acropolis Indore",
     "headline": "Empowering the Next Wave of",
