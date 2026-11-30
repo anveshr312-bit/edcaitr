@@ -59,22 +59,31 @@ export default async function ManageEventPage({
 
   return (
     <>
-      {/* Light header card */}
-      <div className="card" style={{ background: 'var(--surface)', border: '1px solid var(--border-hairline)', borderRadius: 'var(--radius-panel)', padding: 'clamp(24px, 3.5vw, 36px)', margin: 0 }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '4px 10px', borderRadius: 'var(--radius-control)', background: 'var(--accent-tint)', border: '1px solid rgba(192,30,48,0.2)', marginBottom: 10 }}>
-          <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--color-3-accent-personality)' }} />
-          <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-3-accent-personality)' }}>
-            <Link href="/workspace/events" style={{ color: 'inherit', textDecoration: 'none' }}>Events</Link> / Manage
-          </span>
-        </div>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
-          <h1 style={{ margin: 0, fontSize: 'clamp(1.4rem, 2.6vw, 2rem)', fontWeight: 700, flex: 1, color: 'var(--text-primary)' }}>{event.title}</h1>
-          <span style={{ background: STATUS_COLOR[event.status] ?? 'var(--surface-subtle)', color: '#fff', fontSize: 11, fontWeight: 700, letterSpacing: '0.04em', textTransform: 'capitalize', padding: '4px 10px', borderRadius: 'var(--radius-control)', flexShrink: 0 }}>
+      {/* Sleek Header Card */}
+      <div className="card rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-6 shadow-xs">
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[var(--accent-tint)] border border-[#C01E30]/20 text-[11px] font-semibold text-[var(--color-3-accent-personality)]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-3-accent-personality)]" />
+            <span><Link href="/workspace/events" className="hover:underline">Events</Link> / Manage</span>
+          </div>
+
+          <span
+            style={{
+              background: STATUS_COLOR[event.status] ?? 'var(--surface-subtle)',
+              color: '#fff',
+            }}
+            className="px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide uppercase shadow-xs shrink-0"
+          >
             {event.status}
           </span>
         </div>
-        {/* Sub-nav tabs - Smooth Touch-Scrollable on Mobile */}
-        <div className="workspace-tabs-scroll">
+
+        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] mb-4">
+          {event.title}
+        </h1>
+
+        {/* Sub-nav tabs - Smooth Touch-Scrollable Bar */}
+        <div className="workspace-tabs-scroll pt-1 border-t border-[var(--border-hairline)]">
           {[
             { label: 'Overview', href: `/workspace/events/${id}` },
             { label: 'Operational Teams', href: `/workspace/events/${id}/teams` },
@@ -82,20 +91,34 @@ export default async function ManageEventPage({
             { label: 'Registrations', href: `/workspace/events/${id}/registrations` },
             { label: 'QR Check-in', href: `/workspace/events/${id}/checkin` },
             { label: 'Highlights & Closure', href: `/workspace/events/${id}/closure` },
-          ].map(({ label, href }) => (
-            <Link key={href} href={href} style={{ padding: '8px 14px', borderRadius: 'var(--radius-control)', background: href === `/workspace/events/${id}` ? 'var(--color-3-accent-personality)' : 'var(--surface-subtle)', color: href === `/workspace/events/${id}` ? '#fff' : 'var(--text-secondary)', border: '1px solid var(--border-hairline)', textDecoration: 'none', fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap', minHeight: 38, display: 'inline-flex', alignItems: 'center' }}>
-              {label}
-            </Link>
-          ))}
+          ].map(({ label, href }) => {
+            const isActive = href === `/workspace/events/${id}`;
+            return (
+              <Link
+                key={href}
+                href={href}
+                className={`inline-flex items-center justify-center px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap transition-all min-h-[38px] ${
+                  isActive
+                    ? 'bg-[#C01E30] text-white shadow-xs'
+                    : 'bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border-hairline)]'
+                }`}
+              >
+                {label}
+              </Link>
+            );
+          })}
           {event.status !== 'draft' && (
-            <Link href={`/events/${event.slug}`} style={{ padding: '8px 14px', borderRadius: 'var(--radius-control)', background: 'var(--surface)', color: 'var(--color-3-accent-personality)', border: '1px solid rgba(192,30,48,0.3)', textDecoration: 'none', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap', minHeight: 38, display: 'inline-flex', alignItems: 'center' }}>
-              Public page →
+            <Link
+              href={`/events/${event.slug}`}
+              className="inline-flex items-center justify-center px-3.5 py-2 rounded-xl text-xs font-semibold whitespace-nowrap text-[#C01E30] bg-[#C01E30]/10 border border-[#C01E30]/20 min-h-[38px] hover:bg-[#C01E30]/20 transition-all"
+            >
+              Public Page →
             </Link>
           )}
         </div>
       </div>
 
-      <div style={{ marginTop: 32 }}>
+      <div className="mt-4 sm:mt-6">
         <ManageEventClient
           event={event}
           initialSpocs={normalizedSpocs}

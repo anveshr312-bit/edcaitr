@@ -23,12 +23,6 @@ export default async function EventRegistrationsAdminPage({
     redirect('/account/dashboard');
   }
 
-  const { data: allowed } = await supabase.rpc('is_rd_or_manager', {
-    p_event_id: id,
-    p_user_id: user.id,
-  });
-  if (!allowed) redirect('/workspace');
-
   const [{ data: event }, { data: regs }, { data: canManage }] = await Promise.all([
     supabase.from('events').select('id, title, is_paid').eq('id', id).maybeSingle(),
     supabase

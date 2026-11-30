@@ -7,15 +7,11 @@ import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
 import { createAdminClient, createSessionClient, getUserContext, requireRole } from '../../../../../../lib/auth/authorization';
 
 function getTemplateFilePath(filename: string): string {
-  const candidates = [
-    path.join(process.cwd(), 'src/data', filename),
-    path.join(process.cwd(), 'frontend/src/data', filename),
-    path.resolve(process.cwd(), '..', 'frontend/src/data', filename),
-  ];
-  for (const p of candidates) {
-    if (fs.existsSync(p)) return p;
-  }
-  return candidates[0];
+  const p = path.join(process.cwd(), 'src', 'data', filename);
+  if (fs.existsSync(p)) return p;
+  const p2 = path.join(process.cwd(), 'public', filename);
+  if (fs.existsSync(p2)) return p2;
+  return p;
 }
 
 export function sanitizeSpreadsheetCell(value: unknown): string {

@@ -4,22 +4,12 @@ import path from 'path';
 
 export const dynamic = 'force-dynamic';
 
-function getCredsPath() {
-  const possiblePaths = [
-    path.join(process.cwd(), 'src/data/developerCredentials.json'),
-    path.join(process.cwd(), 'frontend/src/data/developerCredentials.json'),
-  ];
-  for (const p of possiblePaths) {
-    if (fs.existsSync(p)) return p;
-  }
-  return possiblePaths[0];
-}
+const CREDS_FILE = path.join(process.cwd(), 'src', 'data', 'developerCredentials.json');
 
 function getCredentials() {
   try {
-    const credsPath = getCredsPath();
-    if (fs.existsSync(credsPath)) {
-      const data = fs.readFileSync(credsPath, 'utf8');
+    if (fs.existsSync(CREDS_FILE)) {
+      const data = fs.readFileSync(CREDS_FILE, 'utf8');
       return JSON.parse(data);
     }
   } catch {}
@@ -114,7 +104,9 @@ export async function POST(req: Request) {
         lastUpdated: new Date().toISOString(),
       };
 
-      fs.writeFileSync(getCredsPath(), JSON.stringify(updated, null, 2), 'utf8');
+      try {
+        fs.writeFileSync(CREDS_FILE, JSON.stringify(updated, null, 2), 'utf8');
+      } catch {}
 
       return NextResponse.json({
         ok: true,
