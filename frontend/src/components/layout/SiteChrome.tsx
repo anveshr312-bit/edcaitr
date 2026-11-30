@@ -206,10 +206,10 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
             <EdcLogo variant="auto" className="h-8 w-auto sm:h-9 md:h-10" />
           </Link>
 
-          {/* Dynamic Contextual Navigation */}
+          {/* Dynamic Contextual Navigation - No scrollbars */}
           <nav
             aria-label="Main navigation"
-            className="order-3 flex w-full items-center justify-center md:order-2 md:w-auto overflow-x-auto max-w-full no-scrollbar py-0.5"
+            className="order-3 flex w-full items-center justify-center md:order-2 md:w-auto overflow-visible"
           >
             <GooeyNav
               items={activeNavItems}

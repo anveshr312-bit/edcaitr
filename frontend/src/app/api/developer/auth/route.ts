@@ -51,6 +51,7 @@ export async function POST(req: Request) {
       const isIdMatch =
         developerId?.trim().toLowerCase() === creds.developerId.toLowerCase() ||
         developerId?.trim().toLowerCase() === 'developer' ||
+        developerId?.trim().toLowerCase() === 'edc-developer' ||
         developerId?.trim().toLowerCase() === 'admin';
 
       const isPassMatch = password?.trim() === creds.password;

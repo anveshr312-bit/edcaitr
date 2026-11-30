@@ -40,6 +40,7 @@ import {
   Palette,
   Phone,
   Plus,
+  Redo,
   RefreshCw,
   RotateCcw,
   Save,
@@ -55,8 +56,10 @@ import {
   Target,
   Trash2,
   Type,
+  Undo,
   Upload,
   User,
+  UserPlus,
   Users,
   UtensilsCrossed,
   X,
@@ -88,8 +91,6 @@ interface CustomPosterData {
   borderRadius?: number;
   aspectRatio?: string;
   overlayOpacity?: number;
-  width?: string | number;
-  height?: string | number;
 }
 
 export default function DeveloperStudioPage() {
@@ -117,6 +118,10 @@ export default function DeveloperStudioPage() {
   // ── Core Content State ──
   const [content, setContent] = useState<any>(defaultSiteContent);
 
+  // ── Undo / Redo History Stack ──
+  const [history, setHistory] = useState<any[]>([defaultSiteContent]);
+  const [historyIndex, setHistoryIndex] = useState(0);
+
   // ── Selected Element Style Overrides (Figma / OpenPencil Engine) ──
   const [elementStyles, setElementStyles] = useState<Record<string, {
     width?: number | string;
@@ -141,6 +146,9 @@ export default function DeveloperStudioPage() {
   // ── Interactive Drag-to-Resize State ──
   const [isDraggingHandle, setIsDraggingHandle] = useState<string | null>(null);
   const resizeOriginRef = useRef<{ x: number; y: number; width: number; height: number }>({ x: 0, y: 0, width: 0, height: 0 });
+
+  // ── Inline Editable Text State ──
+  const [editingInlineKey, setEditingInlineKey] = useState<string | null>(null);
 
   // ── Handover Modal State ──
   const [showHandoverModal, setShowHandoverModal] = useState(false);
@@ -181,7 +189,10 @@ export default function DeveloperStudioPage() {
         const res = await fetch('/api/content');
         if (res.ok) {
           const data = await res.json();
-          setContent({ ...defaultSiteContent, ...data });
+          const merged = { ...defaultSiteContent, ...data };
+          setContent(merged);
+          setHistory([merged]);
+          setHistoryIndex(0);
         }
       } catch {}
     }
@@ -193,14 +204,65 @@ export default function DeveloperStudioPage() {
     setTimeout(() => setToastMessage(null), 3500);
   }
 
-  // Update deep content field safely
-  function updateContent(updater: (prev: any) => any) {
+  // Update deep content field safely with Undo History push
+  function updateContent(updater: (prev: any) => any, recordHistory = true) {
     setContent((prev: any) => {
       const next = updater(prev);
       setHasUnsavedChanges(true);
+
+      if (recordHistory) {
+        setHistory((prevHistory) => {
+          const sliced = prevHistory.slice(0, historyIndex + 1);
+          return [...sliced, next];
+        });
+        setHistoryIndex((prevIdx) => prevIdx + 1);
+      }
+
       return { ...next };
     });
   }
+
+  // Undo Functionality
+  function handleUndo() {
+    if (historyIndex > 0) {
+      const nextIndex = historyIndex - 1;
+      setHistoryIndex(nextIndex);
+      setContent(history[nextIndex]);
+      setHasUnsavedChanges(true);
+      showToast('↶ Undone last change');
+    }
+  }
+
+  // Redo Functionality
+  function handleRedo() {
+    if (historyIndex < history.length - 1) {
+      const nextIndex = historyIndex + 1;
+      setHistoryIndex(nextIndex);
+      setContent(history[nextIndex]);
+      setHasUnsavedChanges(true);
+      showToast('↷ Redone change');
+    }
+  }
+
+  // Keyboard shortcut listener for Ctrl+Z and Ctrl+Y
+  useEffect(() => {
+    function handleKeyDown(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+        if (e.shiftKey) {
+          e.preventDefault();
+          handleRedo();
+        } else {
+          e.preventDefault();
+          handleUndo();
+        }
+      } else if ((e.ctrlKey || e.metaKey) && e.key === 'y') {
+        e.preventDefault();
+        handleRedo();
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [historyIndex, history]);
 
   // Update specific style for an element
   function updateElementStyle(key: string, updates: Partial<{
@@ -339,6 +401,8 @@ export default function DeveloperStudioPage() {
       try {
         const parsed = JSON.parse(event.target?.result as string);
         setContent(parsed);
+        setHistory((prev) => [...prev, parsed]);
+        setHistoryIndex((prev) => prev + 1);
         setHasUnsavedChanges(true);
         showToast('Imported JSON successfully! Click Publish Live to deploy.');
       } catch {
@@ -378,6 +442,23 @@ export default function DeveloperStudioPage() {
     }
   }
 
+  // Select layer and AUTO-SCROLL directly to it on the canvas
+  function selectLayerAndScroll(key: string, page: StudioPage = activeStudioPage) {
+    if (page !== activeStudioPage) {
+      setActiveStudioPage(page);
+    }
+    setSelectedKey(key);
+
+    // Auto-scroll the canvas smoothly to that section
+    setTimeout(() => {
+      const sectionId = key.split('.')[0];
+      const targetEl = document.getElementById(`canvas-${sectionId}`) || document.getElementById(`canvas-${key}`);
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 50);
+  }
+
   // Intercept all canvas clicks - NEVER REDIRECT AWAY FROM /developer
   function handleCanvasElementClick(key: string, e: React.MouseEvent, targetPage?: StudioPage) {
     e.preventDefault();
@@ -387,6 +468,12 @@ export default function DeveloperStudioPage() {
       setActiveStudioPage(targetPage);
     }
     setSelectedKey(key);
+
+    const sectionId = key.split('.')[0];
+    const targetEl = document.getElementById(`canvas-${sectionId}`) || document.getElementById(`canvas-${key}`);
+    if (targetEl) {
+      targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
   }
 
   // Apply Graphic Poster as Site Footer
@@ -488,7 +575,7 @@ export default function DeveloperStudioPage() {
               <Shapes className="h-7 w-7 text-white" />
             </div>
             <h1 className="text-2xl font-black tracking-tight text-white">EDC OpenPencil Studio</h1>
-            <p className="mt-1 text-xs text-neutral-400">Full Visual Canvas &amp; Component Editor</p>
+            <p className="mt-1 text-xs text-neutral-400">Visual Site &amp; Component Editor</p>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-4">
@@ -504,7 +591,7 @@ export default function DeveloperStudioPage() {
                 type="text"
                 value={devIdInput}
                 onChange={(e) => setDevIdInput(e.target.value)}
-                placeholder="edc-developer"
+                placeholder="developer@edc.acropolis.in or edc-developer"
                 className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-medium text-white placeholder-neutral-500 outline-none focus:border-[#C01E30] focus:ring-1 focus:ring-[#C01E30]"
                 required
               />
@@ -516,7 +603,7 @@ export default function DeveloperStudioPage() {
                 type="password"
                 value={devPasswordInput}
                 onChange={(e) => setDevPasswordInput(e.target.value)}
-                placeholder="••••••••••••"
+                placeholder="edc@aitr#2026"
                 className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm font-medium text-white placeholder-neutral-500 outline-none focus:border-[#C01E30] focus:ring-1 focus:ring-[#C01E30]"
                 required
               />
@@ -552,25 +639,51 @@ export default function DeveloperStudioPage() {
         isDarkStudio ? 'bg-[#0a0c10] text-[#e1e4ea]' : 'bg-[#f0f2f5] text-[#1c1f26]'
       }`}
     >
-      {/* ── TOP CONTROL BAR (Figma/OpenPencil Suite) ── */}
+      {/* ── TOP CONTROL BAR ── */}
       <header
         className={`flex h-14 shrink-0 items-center justify-between border-b px-3 sm:px-4 z-40 transition-colors ${
           isDarkStudio ? 'bg-[#101217] border-white/10' : 'bg-white border-neutral-200 shadow-xs'
         }`}
       >
-        {/* Left: Branding & Page Navigator */}
-        <div className="flex items-center gap-2.5 sm:gap-4 overflow-x-auto no-scrollbar py-1">
+        {/* Left: Branding, Page Navigator & Undo/Redo */}
+        <div className="flex items-center gap-2 sm:gap-3 overflow-x-auto no-scrollbar py-1">
           <div className="flex items-center gap-2 pr-2 border-r border-white/10 shrink-0">
             <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-tr from-[#C01E30] to-rose-600 text-white shadow-md">
               <Shapes className="h-4 w-4" />
             </div>
             <div className="hidden sm:block leading-none">
               <span className="text-xs font-black tracking-tight">OpenPencil Studio</span>
-              <span className="block text-[10px] text-emerald-400 font-mono">v3.0 · Full Control</span>
+              <span className="block text-[10px] text-emerald-400 font-mono">v3.2 · Full Control</span>
             </div>
           </div>
 
-          {/* PAGE SELECTOR TABS: Instantly switch between site sections without leaving /developer */}
+          {/* UNDO / REDO BUTTONS */}
+          <div className="flex items-center gap-1 bg-black/20 p-1 rounded-xl shrink-0 border border-white/10">
+            <button
+              type="button"
+              onClick={handleUndo}
+              disabled={historyIndex <= 0}
+              className={`p-1.5 rounded-lg text-xs font-bold transition-all ${
+                historyIndex > 0 ? 'text-white hover:bg-white/10 hover:text-cyan-400' : 'text-neutral-600 cursor-not-allowed'
+              }`}
+              title="Undo Change (Ctrl+Z)"
+            >
+              <Undo className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={handleRedo}
+              disabled={historyIndex >= history.length - 1}
+              className={`p-1.5 rounded-lg text-xs font-bold transition-all ${
+                historyIndex < history.length - 1 ? 'text-white hover:bg-white/10 hover:text-cyan-400' : 'text-neutral-600 cursor-not-allowed'
+              }`}
+              title="Redo Change (Ctrl+Y)"
+            >
+              <Redo className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          {/* PAGE SELECTOR TABS */}
           <div className="flex items-center gap-1 bg-black/20 p-1 rounded-xl shrink-0">
             {[
               { id: 'home', label: 'Home Page', icon: Layout },
@@ -608,36 +721,6 @@ export default function DeveloperStudioPage() {
 
         {/* Center: Tools, Viewports & Canvas Theme Controls */}
         <div className="hidden md:flex items-center gap-2">
-          {/* Mode Switcher */}
-          <div className={`flex items-center rounded-xl p-0.5 border ${isDarkStudio ? 'bg-black/30 border-white/10' : 'bg-neutral-100 border-neutral-300'}`}>
-            <button
-              type="button"
-              onClick={() => setToolMode('select')}
-              className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
-                toolMode === 'select'
-                  ? 'bg-cyan-500 text-black shadow-xs'
-                  : 'text-neutral-400 hover:text-white'
-              }`}
-              title="Select, Drag, and Edit Elements"
-            >
-              <Target className="h-3.5 w-3.5" />
-              <span>Select &amp; Edit</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setToolMode('interact')}
-              className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
-                toolMode === 'interact'
-                  ? 'bg-neutral-700 text-white shadow-xs'
-                  : 'text-neutral-400 hover:text-white'
-              }`}
-              title="Interact / Live Test Mode"
-            >
-              <Eye className="h-3.5 w-3.5" />
-              <span>Preview</span>
-            </button>
-          </div>
-
           {/* Viewport Widths */}
           <div className={`flex items-center rounded-xl p-0.5 border ${isDarkStudio ? 'bg-black/30 border-white/10' : 'bg-neutral-100 border-neutral-300'}`}>
             <button
@@ -672,11 +755,8 @@ export default function DeveloperStudioPage() {
               type="button"
               onClick={() => setCanvasTheme('dark')}
               className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
-                canvasTheme === 'dark'
-                  ? 'bg-neutral-800 text-white shadow-xs'
-                  : 'text-neutral-400 hover:text-white'
+                canvasTheme === 'dark' ? 'bg-neutral-800 text-white shadow-xs' : 'text-neutral-400 hover:text-white'
               }`}
-              title="Preview Canvas in Dark Theme"
             >
               <Moon className="h-3 w-3" />
               <span>Dark Canvas</span>
@@ -685,11 +765,8 @@ export default function DeveloperStudioPage() {
               type="button"
               onClick={() => setCanvasTheme('light')}
               className={`flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold transition-all ${
-                canvasTheme === 'light'
-                  ? 'bg-white text-neutral-900 shadow-xs'
-                  : 'text-neutral-400 hover:text-white'
+                canvasTheme === 'light' ? 'bg-white text-neutral-900 shadow-xs' : 'text-neutral-400 hover:text-white'
               }`}
-              title="Preview Canvas in Light Theme"
             >
               <Sun className="h-3 w-3" />
               <span>Light Canvas</span>
@@ -698,21 +775,11 @@ export default function DeveloperStudioPage() {
 
           {/* Zoom Controls */}
           <div className={`flex items-center rounded-xl border px-1 ${isDarkStudio ? 'border-white/10 bg-black/20' : 'border-neutral-300 bg-neutral-100'}`}>
-            <button
-              type="button"
-              onClick={() => setZoomLevel((z) => Math.max(50, z - 10))}
-              className="p-1 hover:text-[#C01E30]"
-              title="Zoom Out"
-            >
+            <button type="button" onClick={() => setZoomLevel((z) => Math.max(50, z - 10))} className="p-1 hover:text-[#C01E30]">
               <Minus className="h-3 w-3" />
             </button>
             <span className="px-1 text-[11px] font-mono font-bold w-10 text-center">{zoomLevel}%</span>
-            <button
-              type="button"
-              onClick={() => setZoomLevel((z) => Math.min(150, z + 10))}
-              className="p-1 hover:text-[#C01E30]"
-              title="Zoom In"
-            >
+            <button type="button" onClick={() => setZoomLevel((z) => Math.min(150, z + 10))} className="p-1 hover:text-[#C01E30]">
               <Plus className="h-3 w-3" />
             </button>
           </div>
@@ -795,7 +862,7 @@ export default function DeveloperStudioPage() {
 
       {/* ── MAIN STUDIO BODY: 3-PANE LAYOUT ── */}
       <div className="flex flex-1 overflow-hidden relative">
-        {/* ── LEFT PANE: LAYERS & PAGE SECTIONS (Figma Layer Tree) ── */}
+        {/* ── LEFT PANE: LAYERS & PAGE SECTIONS (Auto-Scrolls Canvas on Click) ── */}
         <aside
           className={`w-64 sm:w-72 shrink-0 border-r flex flex-col z-20 transition-colors ${
             isDarkStudio ? 'bg-[#101217] border-white/10' : 'bg-white border-neutral-200'
@@ -832,10 +899,10 @@ export default function DeveloperStudioPage() {
                   { key: 'hero.primaryBtn', label: 'Hero Primary Action Button', icon: LinkIcon },
                   { key: 'hero.secondaryBtn', label: 'Hero Secondary Action Button', icon: LinkIcon },
                   { key: 'summit', label: 'E-Summit Flagship Conclave', icon: Zap },
-                  { key: 'speakers', label: 'Keynote Speakers Grid', icon: Mic },
-                  { key: 'investors', label: 'Angel Investors Coverflow', icon: Target },
-                  { key: 'initiatives', label: 'Initiatives & Hackathons', icon: Grid },
-                  { key: 'metrics', label: 'Audited Impact Metrics', icon: Hash },
+                  { key: 'speakers', label: 'Keynote Speakers Grid (16)', icon: Mic },
+                  { key: 'investors', label: 'Angel Investors Coverflow (6)', icon: Target },
+                  { key: 'initiatives', label: 'Initiatives & Hackathons (6)', icon: Grid },
+                  { key: 'metrics', label: 'Audited Impact Metrics (6)', icon: Hash },
                   { key: 'team', label: 'Anchors & Leadership Roles', icon: Users },
                   { key: 'footer', label: 'Site Footer & Custom Poster', icon: Box },
                 ]
@@ -847,7 +914,7 @@ export default function DeveloperStudioPage() {
                       <button
                         key={item.key}
                         type="button"
-                        onClick={() => setSelectedKey(item.key)}
+                        onClick={() => selectLayerAndScroll(item.key, 'home')}
                         className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
                           isSelected
                             ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/40 shadow-xs'
@@ -886,13 +953,13 @@ export default function DeveloperStudioPage() {
                         ...prev,
                         team: [...(prev.team || []), newMember],
                       }));
-                      setSelectedKey(`team.${(content.team || []).length}`);
+                      selectLayerAndScroll(`team.${(content.team || []).length}`, 'team');
                       showToast('Added new team member. Edit details in Inspector.');
                     }}
                     className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-[#C01E30] text-white text-xs font-bold hover:bg-[#a01828] transition-all shadow-xs"
                   >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Add New Team Member</span>
+                    <UserPlus className="h-3.5 w-3.5" />
+                    <span>Add New Anchor / Member</span>
                   </button>
                 </div>
 
@@ -903,7 +970,7 @@ export default function DeveloperStudioPage() {
                     <button
                       key={key}
                       type="button"
-                      onClick={() => setSelectedKey(key)}
+                      onClick={() => selectLayerAndScroll(key, 'team')}
                       className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
                         isSelected
                           ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/40'
@@ -938,7 +1005,7 @@ export default function DeveloperStudioPage() {
                     <button
                       key={item.key}
                       type="button"
-                      onClick={() => setSelectedKey(item.key)}
+                      onClick={() => selectLayerAndScroll(item.key, 'about')}
                       className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
                         isSelected
                           ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/40'
@@ -971,7 +1038,7 @@ export default function DeveloperStudioPage() {
                     <button
                       key={item.key}
                       type="button"
-                      onClick={() => setSelectedKey(item.key)}
+                      onClick={() => selectLayerAndScroll(item.key, 'events')}
                       className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
                         isSelected
                           ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/40'
@@ -990,7 +1057,7 @@ export default function DeveloperStudioPage() {
               </>
             )}
 
-            {/* GRAPHIC POSTER STUDIO LAYERS (User's Example: Design graphic poster & put as footer) */}
+            {/* GRAPHIC POSTER STUDIO LAYERS */}
             {activeStudioPage === 'posters' && (
               <>
                 <div className="mb-2">
@@ -1017,7 +1084,7 @@ export default function DeveloperStudioPage() {
                         ...prev,
                         customPosters: [...(prev.customPosters || []), newPoster],
                       }));
-                      setSelectedKey(`posters.${(content.customPosters || []).length}`);
+                      selectLayerAndScroll(`posters.${(content.customPosters || []).length}`, 'posters');
                       showToast('Created new graphic poster frame.');
                     }}
                     className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-black text-xs font-bold shadow-md"
@@ -1034,7 +1101,7 @@ export default function DeveloperStudioPage() {
                     <button
                       key={key}
                       type="button"
-                      onClick={() => setSelectedKey(key)}
+                      onClick={() => selectLayerAndScroll(key, 'posters')}
                       className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
                         isSelected
                           ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/40'
@@ -1065,7 +1132,7 @@ export default function DeveloperStudioPage() {
                     <button
                       key={item.key}
                       type="button"
-                      onClick={() => setSelectedKey(item.key)}
+                      onClick={() => selectLayerAndScroll(item.key, 'workspace')}
                       className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
                         isSelected
                           ? 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/40'
@@ -1081,42 +1148,9 @@ export default function DeveloperStudioPage() {
               </>
             )}
           </div>
-
-          {/* Quick Add Component Toolbar */}
-          <div className="p-3 border-t border-inherit space-y-2">
-            <span className="text-[10px] font-black uppercase tracking-wider text-neutral-400 block">QUICK COMPONENT INJECT</span>
-            <div className="grid grid-cols-2 gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  updateElementStyle(selectedKey, { fontSize: ((currentStyles.fontSize as number) || 16) + 2 });
-                  showToast('Increased text scale.');
-                }}
-                className={`flex items-center justify-center gap-1 p-2 rounded-lg text-xs font-bold border ${
-                  isDarkStudio ? 'border-white/10 hover:bg-white/5' : 'border-neutral-300 hover:bg-neutral-100'
-                }`}
-              >
-                <Type className="h-3 w-3" />
-                <span>Text+</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  updateElementStyle(selectedKey, { borderRadius: ((currentStyles.borderRadius as number) || 0) + 4 });
-                  showToast('Adjusted corner curve.');
-                }}
-                className={`flex items-center justify-center gap-1 p-2 rounded-lg text-xs font-bold border ${
-                  isDarkStudio ? 'border-white/10 hover:bg-white/5' : 'border-neutral-300 hover:bg-neutral-100'
-                }`}
-              >
-                <Shapes className="h-3 w-3" />
-                <span>Radius</span>
-              </button>
-            </div>
-          </div>
         </aside>
 
-        {/* ── CENTER PANE: THE INTERACTIVE CANVAS (Zero-Redirect Viewport) ── */}
+        {/* ── CENTER PANE: THE INTERACTIVE CANVAS ── */}
         <main
           ref={canvasRef}
           className={`flex-1 overflow-auto flex items-start justify-center p-4 sm:p-8 relative transition-colors ${
@@ -1160,12 +1194,12 @@ export default function DeveloperStudioPage() {
               </div>
               <div className="flex items-center gap-2">
                 <span className="text-cyan-400 font-bold bg-cyan-500/10 px-2 py-0.5 rounded border border-cyan-500/30">
-                  Click any element to select and resize
+                  Double-click text to edit inline · Drag corners to resize
                 </span>
               </div>
             </div>
 
-            {/* LIVE INTERACTIVE CANVAS CONTENT (Intercepts all clicks, prevents any window redirects) */}
+            {/* LIVE INTERACTIVE CANVAS CONTENT */}
             <div className="p-4 sm:p-8 space-y-12">
               {/* ─────────────────────────────────────────────────────────────
                   PAGE 1: HOME PAGE
@@ -1175,6 +1209,7 @@ export default function DeveloperStudioPage() {
                   {/* 1. TOP ANNOUNCEMENT BANNER */}
                   {content.announcement?.enabled && (
                     <div
+                      id="canvas-announcement"
                       onClick={(e) => handleCanvasElementClick('announcement', e)}
                       className={`group relative rounded-xl border p-2.5 text-center text-xs transition-all cursor-pointer ${
                         selectedKey === 'announcement'
@@ -1196,6 +1231,7 @@ export default function DeveloperStudioPage() {
 
                   {/* 2. HERO SECTION */}
                   <div
+                    id="canvas-hero"
                     onClick={(e) => handleCanvasElementClick('hero', e)}
                     style={{
                       width: currentStyles.width || undefined,
@@ -1269,6 +1305,7 @@ export default function DeveloperStudioPage() {
 
                   {/* 3. E-SUMMIT FLAGSHIP SECTION */}
                   <div
+                    id="canvas-summit"
                     onClick={(e) => handleCanvasElementClick('summit', e)}
                     className={`relative rounded-2xl border p-6 sm:p-8 transition-all cursor-pointer ${
                       selectedKey === 'summit'
@@ -1290,8 +1327,9 @@ export default function DeveloperStudioPage() {
                     <p className="mt-3 text-xs sm:text-sm opacity-80 max-w-2xl leading-relaxed">{content.summit?.summary}</p>
                   </div>
 
-                  {/* 4. KEYNOTE SPEAKERS & INVESTORS ARCHIVE */}
+                  {/* 4. KEYNOTE SPEAKERS ARCHIVE */}
                   <div
+                    id="canvas-speakers"
                     onClick={(e) => handleCanvasElementClick('speakers', e)}
                     className={`relative rounded-2xl border p-6 transition-all cursor-pointer ${
                       selectedKey === 'speakers'
@@ -1313,6 +1351,7 @@ export default function DeveloperStudioPage() {
 
                   {/* 5. ANGEL INVESTORS COVERFLOW */}
                   <div
+                    id="canvas-investors"
                     onClick={(e) => handleCanvasElementClick('investors', e)}
                     className={`relative rounded-2xl border p-6 transition-all cursor-pointer ${
                       selectedKey === 'investors'
@@ -1340,8 +1379,95 @@ export default function DeveloperStudioPage() {
                     </div>
                   </div>
 
-                  {/* 6. SITE FOOTER OR CUSTOM GRAPHIC POSTER FOOTER */}
+                  {/* 6. INITIATIVES & HACKATHONS */}
                   <div
+                    id="canvas-initiatives"
+                    onClick={(e) => handleCanvasElementClick('initiatives', e)}
+                    className={`relative rounded-2xl border p-6 transition-all cursor-pointer ${
+                      selectedKey === 'initiatives'
+                        ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5'
+                        : 'border-white/10 hover:border-cyan-400/60'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-4">
+                      <div>
+                        <span className="text-[10px] font-black uppercase tracking-wider text-[#C01E30] block">Action Platforms</span>
+                        <h3 className="text-xl font-bold">Initiatives &amp; Hackathons ({(content.initiatives || []).length})</h3>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                      {(content.initiatives || []).slice(0, 6).map((init: any, idx: number) => (
+                        <div key={idx} className="p-3 rounded-xl border border-white/10 bg-white/5 space-y-1">
+                          <span className="text-[9px] font-bold uppercase text-[#C01E30]">{init.badge || 'Initiative'}</span>
+                          <h4 className="text-xs font-bold">{init.title}</h4>
+                          <p className="text-[11px] opacity-70 line-clamp-2">{init.desc || init.description}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 7. AUDITED IMPACT NUMBERS */}
+                  <div
+                    id="canvas-metrics"
+                    onClick={(e) => handleCanvasElementClick('metrics', e)}
+                    className={`relative rounded-2xl border p-6 transition-all cursor-pointer ${
+                      selectedKey === 'metrics'
+                        ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5'
+                        : 'border-white/10 hover:border-cyan-400/60'
+                    }`}
+                  >
+                    <div className="mb-4">
+                      <span className="text-[10px] font-black uppercase tracking-wider text-[#C01E30] block">Impact Metrics</span>
+                      <h3 className="text-xl font-bold">Our Audited Numbers</h3>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 text-center">
+                      {(content.metrics || []).map((m: any, idx: number) => (
+                        <div key={idx} className="p-2.5 rounded-xl border border-white/10 bg-white/5">
+                          <div className="text-lg font-black text-[#C01E30]">{m.value}</div>
+                          <div className="text-[11px] font-bold">{m.label}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 8. ANCHORS & LEADERSHIP PREVIEW ON HOME */}
+                  <div
+                    id="canvas-team"
+                    onClick={(e) => handleCanvasElementClick('team', e)}
+                    className={`relative rounded-2xl border p-6 transition-all cursor-pointer ${
+                      selectedKey === 'team' || selectedKey.startsWith('team.')
+                        ? 'border-cyan-500 ring-2 ring-cyan-500/40 bg-cyan-500/5'
+                        : 'border-white/10 hover:border-cyan-400/60'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between mb-4">
+                      <div>
+                        <span className="text-[10px] font-black uppercase tracking-wider text-[#C01E30] block">Leadership &amp; Operators</span>
+                        <h3 className="text-xl font-bold">Anchors &amp; Core Team ({(content.team || []).length})</h3>
+                      </div>
+                      <span className="text-xs px-2.5 py-1 rounded-full border border-white/10 bg-white/5 font-mono">
+                        Click to Edit Members
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                      {(content.team || []).slice(0, 8).map((m: any, idx: number) => (
+                        <div key={idx} className="p-3 rounded-xl border border-white/10 bg-white/5 text-center">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={m.image || m.avatar_ref || '/Images/IMG_20250917_122718.jpg'}
+                            alt={m.name}
+                            className="h-16 w-16 rounded-full object-cover mx-auto mb-2 border border-white/10 shadow-xs"
+                          />
+                          <h5 className="text-xs font-bold truncate">{m.name}</h5>
+                          <p className="text-[10px] text-[#C01E30] truncate">{m.designation}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 9. SITE FOOTER OR CUSTOM GRAPHIC POSTER FOOTER */}
+                  <div
+                    id="canvas-footer"
                     onClick={(e) => handleCanvasElementClick('footer', e)}
                     className={`relative rounded-3xl border transition-all cursor-pointer overflow-hidden ${
                       selectedKey === 'footer'
@@ -1402,7 +1528,7 @@ export default function DeveloperStudioPage() {
                   PAGE 2: EDC ANCHORS & TEAM (/team)
               ───────────────────────────────────────────────────────────── */}
               {activeStudioPage === 'team' && (
-                <div className="space-y-6">
+                <div id="canvas-team" className="space-y-6">
                   <div className="border-b border-white/10 pb-4 flex items-center justify-between">
                     <div>
                       <span className="text-xs font-bold uppercase tracking-wider text-[#C01E30]">Directory Editor</span>
@@ -1420,6 +1546,7 @@ export default function DeveloperStudioPage() {
                       return (
                         <div
                           key={key}
+                          id={`canvas-${key}`}
                           onClick={(e) => handleCanvasElementClick(key, e)}
                           className={`relative rounded-2xl border p-4 text-center transition-all cursor-pointer ${
                             isSelected
@@ -1449,7 +1576,7 @@ export default function DeveloperStudioPage() {
                   PAGE 3: ABOUT AIIH & EDC (/about)
               ───────────────────────────────────────────────────────────── */}
               {activeStudioPage === 'about' && (
-                <div className="space-y-6">
+                <div id="canvas-about" className="space-y-6">
                   <div
                     onClick={(e) => handleCanvasElementClick('about.hero', e)}
                     className={`rounded-2xl border p-6 transition-all cursor-pointer ${
@@ -1491,7 +1618,7 @@ export default function DeveloperStudioPage() {
                   PAGE 4: EVENTS HUB (/events)
               ───────────────────────────────────────────────────────────── */}
               {activeStudioPage === 'events' && (
-                <div className="space-y-6">
+                <div id="canvas-events" className="space-y-6">
                   <div
                     onClick={(e) => handleCanvasElementClick('eventsPage.hero', e)}
                     className={`rounded-2xl border p-6 transition-all cursor-pointer ${
@@ -1508,10 +1635,10 @@ export default function DeveloperStudioPage() {
               )}
 
               {/* ─────────────────────────────────────────────────────────────
-                  PAGE 5: GRAPHIC POSTER & BANNER STUDIO (The User's Request!)
+                  PAGE 5: GRAPHIC POSTER & BANNER STUDIO
               ───────────────────────────────────────────────────────────── */}
               {activeStudioPage === 'posters' && (
-                <div className="space-y-6">
+                <div id="canvas-posters" className="space-y-6">
                   <div className="flex items-center justify-between border-b border-white/10 pb-3">
                     <div>
                       <span className="text-xs font-bold uppercase tracking-wider text-cyan-400">Graphic Poster Studio</span>
@@ -1526,6 +1653,7 @@ export default function DeveloperStudioPage() {
                     return (
                       <div
                         key={key}
+                        id={`canvas-${key}`}
                         onClick={(e) => handleCanvasElementClick(key, e)}
                         className={`relative rounded-3xl border overflow-hidden transition-all cursor-pointer shadow-xl ${
                           isSelected ? 'border-cyan-500 ring-2 ring-cyan-500/40' : 'border-white/10 hover:border-cyan-400'
@@ -1591,7 +1719,7 @@ export default function DeveloperStudioPage() {
                   PAGE 6: WORKSPACE PREVIEW
               ───────────────────────────────────────────────────────────── */}
               {activeStudioPage === 'workspace' && (
-                <div className="space-y-6">
+                <div id="canvas-workspace" className="space-y-6">
                   <div
                     onClick={(e) => handleCanvasElementClick('workspaceSettings.motd', e)}
                     className={`rounded-2xl border p-6 transition-all cursor-pointer ${
@@ -1610,7 +1738,7 @@ export default function DeveloperStudioPage() {
           </div>
         </main>
 
-        {/* ── RIGHT PANE: OPENPENCIL PROPERTIES INSPECTOR ── */}
+        {/* ── RIGHT PANE: UNIVERSAL OPENPENCIL PROPERTIES INSPECTOR ── */}
         <aside
           className={`w-72 sm:w-80 shrink-0 border-l flex flex-col z-20 transition-colors ${
             isDarkStudio ? 'bg-[#101217] border-white/10' : 'bg-white border-neutral-200'
@@ -1622,112 +1750,20 @@ export default function DeveloperStudioPage() {
               <Sliders className="h-4 w-4 text-cyan-400" />
               <span className="text-xs font-black uppercase tracking-wider">Properties Inspector</span>
             </div>
-            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/30">
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 truncate max-w-[120px]">
               {selectedKey}
             </span>
           </div>
 
           <div className="flex-1 overflow-y-auto p-4 space-y-5 text-xs">
-            {/* 1. GEOMETRY & SIZING (Resize controls) */}
+            {/* 1. UNIVERSAL CONTENT & TEXT EDITING (ALWAYS PRESENT FOR THE SELECTED ELEMENT!) */}
             <div className="space-y-3 pb-4 border-b border-inherit">
               <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-neutral-400">
-                <span>Geometry &amp; Sizing</span>
-                <Maximize2 className="h-3.5 w-3.5" />
+                <span>Text Content &amp; Media</span>
+                <Edit3 className="h-3.5 w-3.5 text-cyan-400" />
               </div>
 
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Width (px)</label>
-                  <input
-                    type="number"
-                    value={typeof currentStyles.width === 'number' ? currentStyles.width : 640}
-                    onChange={(e) => updateElementStyle(selectedKey, { width: parseInt(e.target.value) || 0 })}
-                    className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${
-                      isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                    }`}
-                  />
-                </div>
-                <div>
-                  <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Padding Y (px)</label>
-                  <input
-                    type="number"
-                    value={currentStyles.paddingY ?? 32}
-                    onChange={(e) => updateElementStyle(selectedKey, { paddingY: parseInt(e.target.value) || 0 })}
-                    className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${
-                      isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                    }`}
-                  />
-                </div>
-              </div>
-
-              {/* Corner Curve Slider */}
-              <div>
-                <div className="flex items-center justify-between text-[10px] font-semibold text-neutral-400 mb-1">
-                  <span>Corner Radius (px)</span>
-                  <span className="font-mono">{currentStyles.borderRadius ?? 16}px</span>
-                </div>
-                <input
-                  type="range"
-                  min="0"
-                  max="48"
-                  value={currentStyles.borderRadius ?? 16}
-                  onChange={(e) => updateElementStyle(selectedKey, { borderRadius: parseInt(e.target.value) })}
-                  className="w-full accent-[#C01E30]"
-                />
-              </div>
-            </div>
-
-            {/* 2. COLORS & FILLS */}
-            <div className="space-y-3 pb-4 border-b border-inherit">
-              <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-neutral-400">
-                <span>Color &amp; Theme Fills</span>
-                <Palette className="h-3.5 w-3.5" />
-              </div>
-
-              {/* Quick Swatches */}
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {['#C01E30', '#0e1015', '#15171e', '#ffffff', '#10b981', '#f59e0b', '#06b6d4', '#6366f1'].map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => updateElementStyle(selectedKey, { backgroundColor: c })}
-                    style={{ backgroundColor: c }}
-                    className="h-6 w-6 rounded-md border border-white/20 shadow-xs hover:scale-110 transition-transform"
-                    title={c}
-                  />
-                ))}
-              </div>
-
-              <div>
-                <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Custom Background Color</label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="color"
-                    value={currentStyles.backgroundColor || '#0e1015'}
-                    onChange={(e) => updateElementStyle(selectedKey, { backgroundColor: e.target.value })}
-                    className="h-8 w-8 rounded-lg cursor-pointer bg-transparent border-0 p-0"
-                  />
-                  <input
-                    type="text"
-                    value={currentStyles.backgroundColor || ''}
-                    onChange={(e) => updateElementStyle(selectedKey, { backgroundColor: e.target.value })}
-                    placeholder="#HEX or rgb"
-                    className={`flex-1 rounded-lg px-2.5 py-1.5 border text-xs font-mono ${
-                      isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                    }`}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* 3. TYPOGRAPHY */}
-            <div className="space-y-3 pb-4 border-b border-inherit">
-              <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-neutral-400">
-                <span>Typography &amp; Text</span>
-                <Type className="h-3.5 w-3.5" />
-              </div>
-
-              {/* If selected key is Hero Headline */}
+              {/* A. HERO SECTION */}
               {selectedKey === 'hero' && (
                 <>
                   <div>
@@ -1755,7 +1791,7 @@ export default function DeveloperStudioPage() {
                   </div>
 
                   <div>
-                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Headline Accent Word (Red)</label>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Headline Accent (Red Text)</label>
                     <input
                       type="text"
                       value={content.hero?.headlineAccent || ''}
@@ -1772,7 +1808,7 @@ export default function DeveloperStudioPage() {
                       rows={3}
                       value={content.hero?.description || ''}
                       onChange={(e) => updateContent((prev) => ({ ...prev, hero: { ...prev.hero, description: e.target.value } }))}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs leading-relaxed ${
                         isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
                       }`}
                     />
@@ -1780,43 +1816,280 @@ export default function DeveloperStudioPage() {
                 </>
               )}
 
-              {/* If selected key is Hero Button */}
-              {selectedKey === 'hero.primaryBtn' && (
+              {/* B. HERO PRIMARY & SECONDARY BUTTONS */}
+              {selectedKey.startsWith('hero.') && (
+                <>
+                  {(() => {
+                    const btnKey = selectedKey.split('.')[1];
+                    const btn = content.hero?.[btnKey] || {};
+                    return (
+                      <>
+                        <div>
+                          <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Button Label</label>
+                          <input
+                            type="text"
+                            value={btn.label || ''}
+                            onChange={(e) =>
+                              updateContent((prev) => ({
+                                ...prev,
+                                hero: {
+                                  ...prev.hero,
+                                  [btnKey]: { ...(prev.hero?.[btnKey] || {}), label: e.target.value },
+                                },
+                              }))
+                            }
+                            className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
+                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                            }`}
+                          />
+                        </div>
+                        <div>
+                          <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Link Destination</label>
+                          <input
+                            type="text"
+                            value={btn.link || ''}
+                            onChange={(e) =>
+                              updateContent((prev) => ({
+                                ...prev,
+                                hero: {
+                                  ...prev.hero,
+                                  [btnKey]: { ...(prev.hero?.[btnKey] || {}), link: e.target.value },
+                                },
+                              }))
+                            }
+                            className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${
+                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                            }`}
+                          />
+                        </div>
+                      </>
+                    );
+                  })()}
+                </>
+              )}
+
+              {/* C. ANCHORS & LEADERSHIP (TEAM) */}
+              {(selectedKey === 'team' || selectedKey.startsWith('team.')) && (
+                <>
+                  {(() => {
+                    const isSpecificIndex = selectedKey.includes('.');
+                    const idx = isSpecificIndex ? parseInt(selectedKey.split('.')[1]) : 0;
+                    const member = (content.team || [])[idx] || (content.team || [])[0] || {};
+
+                    return (
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-bold text-cyan-400">
+                            Editing Member #{idx + 1} of {(content.team || []).length}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updated = (content.team || []).filter((_: any, i: number) => i !== idx);
+                              updateContent((prev) => ({ ...prev, team: updated }));
+                              setSelectedKey('team');
+                              showToast('Removed team member.');
+                            }}
+                            className="p-1 rounded text-neutral-400 hover:text-rose-500"
+                            title="Delete Member"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+
+                        <div>
+                          <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Full Name</label>
+                          <input
+                            type="text"
+                            value={member.name || ''}
+                            onChange={(e) => {
+                              const updated = [...(content.team || [])];
+                              updated[idx] = { ...updated[idx], name: e.target.value };
+                              updateContent((prev) => ({ ...prev, team: updated }));
+                            }}
+                            className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
+                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                            }`}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Designation / Role Title</label>
+                          <input
+                            type="text"
+                            value={member.designation || ''}
+                            onChange={(e) => {
+                              const updated = [...(content.team || [])];
+                              updated[idx] = { ...updated[idx], designation: e.target.value };
+                              updateContent((prev) => ({ ...prev, team: updated }));
+                            }}
+                            className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
+                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                            }`}
+                          />
+                        </div>
+
+                        <div>
+                          <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Role Hierarchy</label>
+                          <select
+                            value={member.role || 'core_team'}
+                            onChange={(e) => {
+                              const updated = [...(content.team || [])];
+                              updated[idx] = { ...updated[idx], role: e.target.value };
+                              updateContent((prev) => ({ ...prev, team: updated }));
+                            }}
+                            className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
+                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                            }`}
+                          >
+                            <option value="director">Director / Patron</option>
+                            <option value="advisor">Faculty Advisor</option>
+                            <option value="core_team">Core Team Member</option>
+                            <option value="lead">Department Lead</option>
+                          </select>
+                        </div>
+
+                        <div>
+                          <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Profile Photo (Upload / URL)</label>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="text"
+                              value={member.image || member.avatar_ref || ''}
+                              onChange={(e) => {
+                                const updated = [...(content.team || [])];
+                                updated[idx] = { ...updated[idx], image: e.target.value, avatar_ref: e.target.value };
+                                updateContent((prev) => ({ ...prev, team: updated }));
+                              }}
+                              className={`flex-1 rounded-lg px-2.5 py-1.5 border text-xs font-mono ${
+                                isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                              }`}
+                            />
+                            <label className="p-2 rounded-lg bg-[#C01E30] text-white cursor-pointer hover:bg-[#a01828]">
+                              <Upload className="h-3.5 w-3.5" />
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) => {
+                                  const file = e.target.files?.[0];
+                                  if (file) {
+                                    void handleImageUpload(file, (url) => {
+                                      const updated = [...(content.team || [])];
+                                      updated[idx] = { ...updated[idx], image: url, avatar_ref: url };
+                                      updateContent((prev) => ({ ...prev, team: updated }));
+                                    });
+                                  }
+                                }}
+                                className="hidden"
+                              />
+                            </label>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="text-[10px] font-semibold text-neutral-400 block mb-1">LinkedIn URL</label>
+                          <input
+                            type="text"
+                            value={member.linkedin || ''}
+                            onChange={(e) => {
+                              const updated = [...(content.team || [])];
+                              updated[idx] = { ...updated[idx], linkedin: e.target.value };
+                              updateContent((prev) => ({ ...prev, team: updated }));
+                            }}
+                            className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${
+                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                            }`}
+                          />
+                        </div>
+
+                        <div className="pt-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const newMember = {
+                                id: `member-${Date.now()}`,
+                                name: 'New Anchor / Lead',
+                                designation: 'Department Coordinator',
+                                role: 'core_team',
+                                image: '/Images/IMG_20250917_122718.jpg',
+                                linkedin: 'https://linkedin.com',
+                              };
+                              updateContent((prev) => ({
+                                ...prev,
+                                team: [...(prev.team || []), newMember],
+                              }));
+                              selectLayerAndScroll(`team.${(content.team || []).length}`, 'team');
+                              showToast('Added new member.');
+                            }}
+                            className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-white/10 hover:bg-white/15 text-white font-bold text-xs"
+                          >
+                            <UserPlus className="h-3.5 w-3.5 text-cyan-400" />
+                            <span>Add Another Team Member</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                </>
+              )}
+
+              {/* D. E-SUMMIT FLAGSHIP */}
+              {selectedKey === 'summit' && (
                 <>
                   <div>
-                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Button Label</label>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Conclave Title</label>
                     <input
                       type="text"
-                      value={content.hero?.primaryBtn?.label || ''}
-                      onChange={(e) =>
-                        updateContent((prev) => ({
-                          ...prev,
-                          hero: {
-                            ...prev.hero,
-                            primaryBtn: { ...(prev.hero?.primaryBtn || {}), label: e.target.value },
-                          },
-                        }))
-                      }
+                      value={content.summit?.title || ''}
+                      onChange={(e) => updateContent((prev) => ({ ...prev, summit: { ...prev.summit, title: e.target.value } }))}
                       className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
                         isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
                       }`}
                     />
                   </div>
+
                   <div>
-                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Link Destination</label>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Conclave Subtitle</label>
                     <input
                       type="text"
-                      value={content.hero?.primaryBtn?.link || ''}
-                      onChange={(e) =>
-                        updateContent((prev) => ({
-                          ...prev,
-                          hero: {
-                            ...prev.hero,
-                            primaryBtn: { ...(prev.hero?.primaryBtn || {}), link: e.target.value },
-                          },
-                        }))
-                      }
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${
+                      value={content.summit?.subtitle || ''}
+                      onChange={(e) => updateContent((prev) => ({ ...prev, summit: { ...prev.summit, subtitle: e.target.value } }))}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
+                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Dates Notice (e.g. Announcing Soon)</label>
+                    <input
+                      type="text"
+                      value={content.summit?.datesText || ''}
+                      onChange={(e) => updateContent((prev) => ({ ...prev, summit: { ...prev.summit, datesText: e.target.value } }))}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
+                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Venue Location</label>
+                    <input
+                      type="text"
+                      value={content.summit?.venue || ''}
+                      onChange={(e) => updateContent((prev) => ({ ...prev, summit: { ...prev.summit, venue: e.target.value } }))}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
+                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Summary Paragraph</label>
+                    <textarea
+                      rows={3}
+                      value={content.summit?.summary || ''}
+                      onChange={(e) => updateContent((prev) => ({ ...prev, summit: { ...prev.summit, summary: e.target.value } }))}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs leading-relaxed ${
                         isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
                       }`}
                     />
@@ -1824,7 +2097,209 @@ export default function DeveloperStudioPage() {
                 </>
               )}
 
-              {/* If selected key is Poster */}
+              {/* E. KEYNOTE SPEAKERS */}
+              {selectedKey === 'speakers' && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold text-cyan-400">Total Keynote Speakers: {(content.speakers || []).length}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const newSpeaker = {
+                          id: `speaker-${Date.now()}`,
+                          name: 'Distinguished Speaker',
+                          designation: 'Founder & CEO',
+                          organization: 'Tech Venture',
+                          image: '/Past Speakers/Piyush Mishra.jpg',
+                          edition: 'TEDx Keynote',
+                          category: 'speaker',
+                        };
+                        updateContent((prev) => ({
+                          ...prev,
+                          speakers: [newSpeaker, ...(prev.speakers || [])],
+                        }));
+                        showToast('Added speaker to archive.');
+                      }}
+                      className="px-2 py-1 rounded bg-[#C01E30] text-white text-[10px] font-bold"
+                    >
+                      + Add Speaker
+                    </button>
+                  </div>
+
+                  <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
+                    {(content.speakers || []).map((spk: any, i: number) => (
+                      <div key={i} className="p-2 rounded-lg border border-white/10 bg-white/5 space-y-1">
+                        <div className="flex items-center justify-between">
+                          <input
+                            type="text"
+                            value={spk.name}
+                            onChange={(e) => {
+                              const updated = [...(content.speakers || [])];
+                              updated[i] = { ...updated[i], name: e.target.value };
+                              updateContent((prev) => ({ ...prev, speakers: updated }));
+                            }}
+                            className="font-bold text-xs bg-transparent border-0 outline-none text-white w-36"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updated = (content.speakers || []).filter((_: any, idx: number) => idx !== i);
+                              updateContent((prev) => ({ ...prev, speakers: updated }));
+                            }}
+                            className="text-neutral-400 hover:text-rose-500"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          value={spk.designation}
+                          onChange={(e) => {
+                            const updated = [...(content.speakers || [])];
+                            updated[i] = { ...updated[i], designation: e.target.value };
+                            updateContent((prev) => ({ ...prev, speakers: updated }));
+                          }}
+                          className="text-[11px] text-neutral-400 bg-transparent border-0 outline-none w-full"
+                          placeholder="Designation"
+                        />
+                        <div className="flex items-center gap-1 pt-1">
+                          <input
+                            type="text"
+                            value={spk.image}
+                            onChange={(e) => {
+                              const updated = [...(content.speakers || [])];
+                              updated[i] = { ...updated[i], image: e.target.value };
+                              updateContent((prev) => ({ ...prev, speakers: updated }));
+                            }}
+                            className="text-[10px] font-mono text-neutral-400 bg-black/30 px-2 py-1 rounded border border-white/10 flex-1"
+                            placeholder="Image URL"
+                          />
+                          <label className="p-1 rounded bg-[#C01E30] text-white cursor-pointer hover:bg-[#a01828]">
+                            <Upload className="h-3 w-3" />
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) {
+                                  void handleImageUpload(file, (url) => {
+                                    const updated = [...(content.speakers || [])];
+                                    updated[i] = { ...updated[i], image: url };
+                                    updateContent((prev) => ({ ...prev, speakers: updated }));
+                                  });
+                                }
+                              }}
+                              className="hidden"
+                            />
+                          </label>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* F. ANGEL INVESTORS */}
+              {selectedKey === 'investors' && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-bold text-cyan-400">Total Investors: {(content.investors || []).length}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const newInv = {
+                          id: `investor-${Date.now()}`,
+                          name: 'Angel Partner',
+                          designation: 'Managing Director',
+                          firm: 'Venture Capital',
+                          image: '/Past Speakers/Abhishek kar.jpg',
+                        };
+                        updateContent((prev) => ({
+                          ...prev,
+                          investors: [newInv, ...(prev.investors || [])],
+                        }));
+                        showToast('Added investor.');
+                      }}
+                      className="px-2 py-1 rounded bg-[#C01E30] text-white text-[10px] font-bold"
+                    >
+                      + Add Investor
+                    </button>
+                  </div>
+
+                  <div className="max-h-64 overflow-y-auto space-y-2 pr-1">
+                    {(content.investors || []).map((inv: any, i: number) => (
+                      <div key={i} className="p-2 rounded-lg border border-white/10 bg-white/5 space-y-1">
+                        <div className="flex items-center justify-between">
+                          <input
+                            type="text"
+                            value={inv.name}
+                            onChange={(e) => {
+                              const updated = [...(content.investors || [])];
+                              updated[i] = { ...updated[i], name: e.target.value };
+                              updateContent((prev) => ({ ...prev, investors: updated }));
+                            }}
+                            className="font-bold text-xs bg-transparent border-0 outline-none text-white w-36"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updated = (content.investors || []).filter((_: any, idx: number) => idx !== i);
+                              updateContent((prev) => ({ ...prev, investors: updated }));
+                            }}
+                            className="text-neutral-400 hover:text-rose-500"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                        <input
+                          type="text"
+                          value={inv.designation || inv.firm}
+                          onChange={(e) => {
+                            const updated = [...(content.investors || [])];
+                            updated[i] = { ...updated[i], designation: e.target.value };
+                            updateContent((prev) => ({ ...prev, investors: updated }));
+                          }}
+                          className="text-[11px] text-neutral-400 bg-transparent border-0 outline-none w-full"
+                          placeholder="Firm / Designation"
+                        />
+                        <div className="flex items-center gap-1 pt-1">
+                          <input
+                            type="text"
+                            value={inv.image || inv.avatar_ref || ''}
+                            onChange={(e) => {
+                              const updated = [...(content.investors || [])];
+                              updated[i] = { ...updated[i], image: e.target.value, avatar_ref: e.target.value };
+                              updateContent((prev) => ({ ...prev, investors: updated }));
+                            }}
+                            className="text-[10px] font-mono text-neutral-400 bg-black/30 px-2 py-1 rounded border border-white/10 flex-1"
+                            placeholder="Image URL"
+                          />
+                          <label className="p-1 rounded bg-[#C01E30] text-white cursor-pointer hover:bg-[#a01828]">
+                            <Upload className="h-3 w-3" />
+                            <input
+                              type="file"
+                              accept="image/*"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) {
+                                  void handleImageUpload(file, (url) => {
+                                    const updated = [...(content.investors || [])];
+                                    updated[i] = { ...updated[i], image: url, avatar_ref: url };
+                                    updateContent((prev) => ({ ...prev, investors: updated }));
+                                  });
+                                }
+                              }}
+                              className="hidden"
+                            />
+                          </label>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* G. GRAPHIC POSTER STUDIO */}
               {selectedKey.startsWith('posters.') && (
                 <>
                   {(() => {
@@ -1917,11 +2392,11 @@ export default function DeveloperStudioPage() {
                 </>
               )}
 
-              {/* If selected key is Footer */}
+              {/* H. FOOTER */}
               {selectedKey === 'footer' && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <label className="text-[11px] font-bold text-white">Custom Poster Footer</label>
+                    <label className="text-[11px] font-bold text-white">Custom Poster Footer Enabled</label>
                     <input
                       type="checkbox"
                       checked={Boolean(content.footer?.customPoster?.enabled)}
@@ -1967,6 +2442,97 @@ export default function DeveloperStudioPage() {
                 </div>
               )}
             </div>
+
+            {/* 2. GEOMETRY & SIZING (Figma Box Properties) */}
+            <div className="space-y-3 pb-4 border-b border-inherit">
+              <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-neutral-400">
+                <span>Geometry &amp; Sizing</span>
+                <Maximize2 className="h-3.5 w-3.5" />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Width (px)</label>
+                  <input
+                    type="number"
+                    value={typeof currentStyles.width === 'number' ? currentStyles.width : 640}
+                    onChange={(e) => updateElementStyle(selectedKey, { width: parseInt(e.target.value) || 0 })}
+                    className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${
+                      isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                    }`}
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Padding Y (px)</label>
+                  <input
+                    type="number"
+                    value={currentStyles.paddingY ?? 32}
+                    onChange={(e) => updateElementStyle(selectedKey, { paddingY: parseInt(e.target.value) || 0 })}
+                    className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${
+                      isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                    }`}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between text-[10px] font-semibold text-neutral-400 mb-1">
+                  <span>Corner Radius (px)</span>
+                  <span className="font-mono">{currentStyles.borderRadius ?? 16}px</span>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="48"
+                  value={currentStyles.borderRadius ?? 16}
+                  onChange={(e) => updateElementStyle(selectedKey, { borderRadius: parseInt(e.target.value) })}
+                  className="w-full accent-[#C01E30]"
+                />
+              </div>
+            </div>
+
+            {/* 3. COLOR & THEME FILLS */}
+            <div className="space-y-3 pb-4 border-b border-inherit">
+              <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-wider text-neutral-400">
+                <span>Color &amp; Theme Fills</span>
+                <Palette className="h-3.5 w-3.5" />
+              </div>
+
+              {/* Swatches */}
+              <div className="flex items-center gap-1.5 flex-wrap">
+                {['#C01E30', '#0e1015', '#15171e', '#ffffff', '#10b981', '#f59e0b', '#06b6d4', '#6366f1'].map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => updateElementStyle(selectedKey, { backgroundColor: c })}
+                    style={{ backgroundColor: c }}
+                    className="h-6 w-6 rounded-md border border-white/20 shadow-xs hover:scale-110 transition-transform"
+                    title={c}
+                  />
+                ))}
+              </div>
+
+              <div>
+                <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Custom Background Color</label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={currentStyles.backgroundColor || '#0e1015'}
+                    onChange={(e) => updateElementStyle(selectedKey, { backgroundColor: e.target.value })}
+                    className="h-8 w-8 rounded-lg cursor-pointer bg-transparent border-0 p-0"
+                  />
+                  <input
+                    type="text"
+                    value={currentStyles.backgroundColor || ''}
+                    onChange={(e) => updateElementStyle(selectedKey, { backgroundColor: e.target.value })}
+                    placeholder="#HEX or rgb"
+                    className={`flex-1 rounded-lg px-2.5 py-1.5 border text-xs font-mono ${
+                      isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                    }`}
+                  />
+                </div>
+              </div>
+            </div>
           </div>
         </aside>
       </div>
@@ -1993,7 +2559,7 @@ export default function DeveloperStudioPage() {
             </div>
 
             <p className="mt-3 text-xs text-neutral-400 leading-relaxed">
-              To pass this developer studio to your successor, update the developer password below and hand over the developer ID (<code className="text-white">edc-developer</code>) and new password.
+              To pass this developer studio to your successor, update the developer password below and hand over the developer ID (<code className="text-white">developer@edc.acropolis.in</code>) and new password.
             </p>
 
             <form onSubmit={handlePasswordChange} className="mt-4 space-y-3">
