@@ -7,6 +7,7 @@ import { DRIFT_WALL_TILES } from '../../data/seedData';
 import { useTheme } from '../../context/ThemeContext';
 import dynamic from 'next/dynamic';
 import { useMotionSystem } from '../../context/MotionContext';
+import defaultSiteContent from '../../data/siteContent.json';
 const DriftWall = dynamic(() => import('../ui/DriftWall').then(module => module.DriftWall), { ssr: false });
 import { KineticHeading } from '../ui/KineticHeading';
 import { LiquidButton } from '../ui/LiquidButton';
@@ -40,6 +41,21 @@ export function HomeHeroDrift() {
   const { isDark } = useTheme();
   const router = useRouter();
   const { introReady } = useMotionSystem();
+  const [content, setContent] = useState<any>(defaultSiteContent);
+
+  useEffect(() => {
+    fetch('/api/content')
+      .then((r) => r.json())
+      .then((data) => {
+        if (data && data.hero) setContent(data);
+      })
+      .catch(() => {});
+  }, []);
+
+  const hero = content.hero || defaultSiteContent.hero;
+  const primaryBtn = hero.primaryBtn || { label: 'Explore Live Events', link: '/events' };
+  const secondaryBtn = hero.secondaryBtn || { label: 'Sign In to Portal', link: '/account' };
+
   const wall = viewport === 'mobile'
     ? { columns: 3, tileWidth: 148, tileHeight: 100, gap: 12, radius: 7, tilt: 6, turn: -4, perspective: 1000, depth: 40, speed: 15, variance: 0.25, parallax: 0, lift: 24, fade: 0.4, dim: isDark ? 0.22 : 0.18 }
     : viewport === 'tablet'
@@ -70,32 +86,30 @@ export function HomeHeroDrift() {
         <div className="relative z-10 mx-auto flex max-w-[1200px] flex-col items-center px-4 py-16 text-center sm:px-6 sm:py-20 lg:py-24">
           <div className="inline-flex items-center gap-2.5 text-xs font-medium tracking-[0.02em] text-[var(--ink-secondary)] sm:text-[13px]">
             <span aria-hidden="true" className="hidden h-px w-5 bg-[#C01E30]/65 sm:inline-block" />
-            <span>Entrepreneurship Development Cell</span>
-            <span aria-hidden="true" className="text-[#C01E30]">·</span>
-            <span>Acropolis Indore</span>
+            <span>{hero.eyebrow || 'Entrepreneurship Development Cell · Acropolis Indore'}</span>
             <span aria-hidden="true" className="hidden h-px w-5 bg-[#C01E30]/65 sm:inline-block" />
           </div>
           <div className="mt-5 w-full max-w-[1060px] text-[clamp(2.35rem,4.9vw,4.35rem)] sm:mt-6">
             <KineticHeading
               as="h1"
-              text="Empowering the Next Wave of"
-              accentText="Student Founders"
+              text={hero.headline || 'Empowering the Next Wave of'}
+              accentText={hero.headlineAccent || 'Student Founders'}
               breakBeforeAccent="md"
-              replayKey="home-hero-headline"
+              replayKey={`home-hero-headline-${hero.headline}-${hero.headlineAccent}`}
               immediate
               className="font-display text-[var(--color-2-mood)] font-bold leading-[1.03] tracking-[-0.03em]"
               accentClassName="text-[#C01E30] dark:text-[#D93848]"
             />
           </div>
           <p className="mx-auto mt-5 max-w-[56ch] text-base leading-[1.65] text-[var(--ink-secondary)] sm:mt-6 sm:text-[1.0625rem]">
-            Operating in partnership with the <strong className="font-semibold text-[var(--color-2-mood)]">AIIH Foundation</strong> (Acropolis Institutional Incubation Hub), EDC AITR guides student builders from first hardware prototype to DPIIT recognition, pre-incubation grants, and angel investment across Central India.
+            {hero.description || 'Operating in partnership with the AIIH Foundation (Acropolis Institutional Incubation Hub), EDC AITR guides student builders from first hardware prototype to DPIIT recognition, pre-incubation grants, and angel investment across Central India.'}
           </p>
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3.5 sm:mt-8">
-            <LiquidButton variant="crimson-solid" onClick={() => router.push('/events')}>
-              <span>Explore Live Events</span><ArrowRight className="h-4 w-4" />
+            <LiquidButton variant={primaryBtn.variant || 'crimson-solid'} onClick={() => router.push(primaryBtn.link || '/events')}>
+              <span>{primaryBtn.label || 'Explore Live Events'}</span><ArrowRight className="h-4 w-4" />
             </LiquidButton>
-            <LiquidButton variant="outline" style={{ backgroundColor: 'var(--surface)' }} onClick={() => router.push('/account')}>
-              <span>Sign In to Portal</span>
+            <LiquidButton variant={secondaryBtn.variant || 'outline'} style={{ backgroundColor: 'var(--surface)' }} onClick={() => router.push(secondaryBtn.link || '/account')}>
+              <span>{secondaryBtn.label || 'Sign In to Portal'}</span>
             </LiquidButton>
           </div>
           <div className="mt-7 flex w-full max-w-xl flex-wrap items-center justify-center gap-x-3.5 gap-y-1.5 border-t border-[var(--border-strong)]/70 pt-5 text-xs font-medium text-[var(--ink-secondary)] sm:mt-8 sm:text-[13px]">

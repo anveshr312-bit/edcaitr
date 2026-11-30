@@ -29,9 +29,8 @@ export async function POST(req: Request) {
     }
 
     const payload = {
-      summit: body.summit || defaultContent.summit,
-      speakers: Array.isArray(body.speakers) ? body.speakers : defaultContent.speakers,
-      investors: Array.isArray(body.investors) ? body.investors : defaultContent.investors,
+      ...defaultContent,
+      ...body,
       lastUpdated: new Date().toISOString(),
     };
 

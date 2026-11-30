@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
-import { getPublicTeamProfiles } from '../../lib/events/events';
+import { getPublicTeamProfiles, type PublicTeamMember } from '../../lib/events/events';
 import { createPageMetadata } from '../../lib/seo';
 import { BreadcrumbStructuredData } from '../../components/StructuredData';
 import { AnchorsSection } from '../../components/team/AnchorsSection';
+import defaultSiteContent from '../../data/siteContent.json';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +23,20 @@ export const metadata: Metadata = createPageMetadata({
 });
 
 export default async function TeamPage() {
-  const currentTeam = await getPublicTeamProfiles();
+  const dbTeam = await getPublicTeamProfiles();
+  const contentTeam: PublicTeamMember[] = ((defaultSiteContent as any).team || []).map((m: any, idx: number) => ({
+    id: m.id || `team-${idx}`,
+    full_name: m.name || 'Team Member',
+    bio: m.bio || null,
+    designation: m.designation || null,
+    linkedin_url: m.linkedin || null,
+    avatar_ref: m.image || null,
+    role: (m.role as 'director' | 'advisor' | 'core_team') || 'core_team',
+    effective_from: null,
+    display_order: idx + 1,
+  }));
+
+  const currentTeam = dbTeam && dbTeam.length > 0 ? dbTeam : contentTeam;
 
   return (
     <div className="w-full max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12">

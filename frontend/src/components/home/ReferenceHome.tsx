@@ -57,11 +57,13 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
   const summitConfig = content.summit || defaultSiteContent.summit;
   const speakersList = (content.speakers || PAST_SPEAKERS) as Guest[];
   const investorsList = (content.investors || PAST_INVESTORS) as Guest[];
+  const initiativesList = (content.initiatives || INITIATIVES) as any[];
+  const metricsList = (content.metrics || IMPACT_METRICS) as any[];
 
   const fokusEvent = events.find((event) => event.slug === (summitConfig.slug || 'fokus-x-e-summit-2026'));
   const [partnersPaused, setPartnersPaused] = useState(false);
   const currentEvents = events.filter(event => ['ongoing', 'upcoming'].includes(eventAvailability(event).lifecycle));
-  const activeInitiative = INITIATIVES[activeInitiativeIndex] ?? INITIATIVES[0];
+  const activeInitiative = initiativesList[activeInitiativeIndex] ?? initiativesList[0];
 
   const partnerLogos: LogoNodeItem[] = useMemo(
     () =>
@@ -83,15 +85,15 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
 
   const galleryItems = useMemo(
     () =>
-      INITIATIVES.slice(0, 5).map((item) => ({
+      initiativesList.slice(0, 6).map((item: any) => ({
         image: item.image,
         label: item.title,
         subtitle: item.cadence,
         code: item.code,
-        link: events.some(event => event.slug === item.linkedSlug) ? `/events/${item.linkedSlug}` : undefined,
+        link: item.link || (events.some(event => event.slug === item.linkedSlug) ? `/events/${item.linkedSlug}` : undefined),
         alt: `${item.title} — EDC AITR`,
       })),
-    [events]
+    [initiativesList, events]
   );
 
   const investorSlides: Slide[] = useMemo(
@@ -170,14 +172,14 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
             <div className="grid grid-cols-1 lg:grid-cols-12">
               <div className="flex flex-col justify-between border-b border-[var(--border-hairline)] bg-[var(--surface-subtle)]/60 px-6 py-8 sm:px-8 sm:py-10 lg:col-span-6 lg:border-b-0 lg:border-r lg:px-10 lg:py-12">
                 <div className="flex items-center justify-between gap-3"><span className="font-mono-data text-[11px] font-medium tracking-[0.12em] text-[#C01E30] dark:text-[#D93848]">01</span><span aria-hidden="true" className="h-px max-w-12 flex-1 bg-[#C01E30]/35" /></div>
-                <div className="mt-6 sm:mt-8"><p className="whitespace-nowrap text-[clamp(3.1rem,5.2vw,4.65rem)] font-extrabold leading-[0.98] text-[#C01E30] dark:text-[#D93848]"><RollingStat value={IMPACT_METRICS[0].value} editorial replayOnHover={false} /></p><p className="mt-4 text-lg font-semibold tracking-[-0.01em] text-[var(--color-2-mood)] sm:mt-5 sm:text-xl">{IMPACT_METRICS[0].label}</p><p className="mt-2 max-w-[38ch] text-sm leading-[1.6] text-[var(--ink-secondary)] sm:text-[15px]">{IMPACT_METRICS[0].detail}</p></div>
+                <div className="mt-6 sm:mt-8"><p className="whitespace-nowrap text-[clamp(3.1rem,5.2vw,4.65rem)] font-extrabold leading-[0.98] text-[#C01E30] dark:text-[#D93848]"><RollingStat value={metricsList[0]?.value || '2 Lakh+'} editorial replayOnHover={false} /></p><p className="mt-4 text-lg font-semibold tracking-[-0.01em] text-[var(--color-2-mood)] sm:mt-5 sm:text-xl">{metricsList[0]?.label}</p><p className="mt-2 max-w-[38ch] text-sm leading-[1.6] text-[var(--ink-secondary)] sm:text-[15px]">{metricsList[0]?.detail}</p></div>
               </div>
               <div className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:col-span-6 lg:grid-cols-1 lg:divide-x-0 lg:divide-y">
-                {IMPACT_METRICS.slice(1, 3).map((metric, index) => <div key={metric.label} className="flex flex-col justify-center px-6 py-7 sm:px-7 sm:py-8 lg:px-10 lg:py-9 hover:bg-[var(--surface-subtle)]/30 transition-colors"><span className="font-mono-data text-[11px] font-medium tracking-[0.12em] text-[var(--ink-muted)]">0{index + 2}</span><p className="mt-3 whitespace-nowrap text-[clamp(2.25rem,3.3vw,3.05rem)] font-bold leading-[1.02] text-[var(--color-2-mood)]"><RollingStat value={metric.value} editorial replayOnHover={false} delay={0.08 + index * 0.06} /></p><p className="mt-2.5 text-base font-semibold text-[var(--color-2-mood)]">{metric.label}</p><p className="mt-1.5 max-w-[44ch] text-sm leading-[1.58] text-[var(--ink-secondary)]">{metric.detail}</p></div>)}
+                {metricsList.slice(1, 3).map((metric: any, index: number) => <div key={metric.label || index} className="flex flex-col justify-center px-6 py-7 sm:px-7 sm:py-8 lg:px-10 lg:py-9 hover:bg-[var(--surface-subtle)]/30 transition-colors"><span className="font-mono-data text-[11px] font-medium tracking-[0.12em] text-[var(--ink-muted)]">0{index + 2}</span><p className="mt-3 whitespace-nowrap text-[clamp(2.25rem,3.3vw,3.05rem)] font-bold leading-[1.02] text-[var(--color-2-mood)]"><RollingStat value={metric.value} editorial replayOnHover={false} delay={0.08 + index * 0.06} /></p><p className="mt-2.5 text-base font-semibold text-[var(--color-2-mood)]">{metric.label}</p><p className="mt-1.5 max-w-[44ch] text-sm leading-[1.58] text-[var(--ink-secondary)]">{metric.detail}</p></div>)}
               </div>
             </div>
             <div className="grid grid-cols-1 divide-y divide-[var(--border-hairline)] border-t border-[var(--border-hairline)] sm:grid-cols-3 sm:divide-x sm:divide-y-0 bg-[var(--surface-subtle)]/20">
-              {IMPACT_METRICS.slice(3).map((metric, index) => <div key={metric.label} className="flex flex-col justify-between px-6 py-7 sm:px-6 sm:py-8 lg:px-8 hover:bg-[var(--surface-subtle)]/40 transition-colors"><div><span className="font-mono-data text-[11px] font-medium tracking-[0.12em] text-[var(--ink-muted)]">0{index + 4}</span><p className="mt-3 whitespace-nowrap text-[clamp(1.75rem,2.3vw,2.25rem)] font-bold leading-[1.06] text-[var(--color-2-mood)]"><RollingStat value={metric.value} editorial replayOnHover={false} delay={0.18 + index * 0.05} /></p><p className="mt-2.5 text-sm font-semibold text-[var(--color-2-mood)] sm:text-[15px]">{metric.label}</p></div><p className="mt-2 max-w-[34ch] text-xs leading-[1.6] text-[var(--ink-muted)] sm:text-[13px]">{metric.detail}</p></div>)}
+              {metricsList.slice(3).map((metric: any, index: number) => <div key={metric.label || index} className="flex flex-col justify-between px-6 py-7 sm:px-6 sm:py-8 lg:px-8 hover:bg-[var(--surface-subtle)]/40 transition-colors"><div><span className="font-mono-data text-[11px] font-medium tracking-[0.12em] text-[var(--ink-muted)]">0{index + 4}</span><p className="mt-3 whitespace-nowrap text-[clamp(1.75rem,2.3vw,2.25rem)] font-bold leading-[1.06] text-[var(--color-2-mood)]"><RollingStat value={metric.value} editorial replayOnHover={false} delay={0.18 + index * 0.05} /></p><p className="mt-2.5 text-sm font-semibold text-[var(--color-2-mood)] sm:text-[15px]">{metric.label}</p></div><p className="mt-2 max-w-[34ch] text-xs leading-[1.6] text-[var(--ink-muted)] sm:text-[13px]">{metric.detail}</p></div>)}
             </div>
           </div>
         </AnimatedContent>

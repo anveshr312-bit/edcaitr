@@ -5,16 +5,25 @@ import Link from 'next/link';
 import defaultSiteContent from '../../data/siteContent.json';
 import {
   ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
   Check,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
+  Copy,
   Download,
+  ExternalLink,
   Eye,
+  FileText,
   Globe,
+  Grid,
+  Hash,
   Image as ImageIcon,
   Key,
   Layers,
   Layout,
+  Link as LinkIcon,
   Lock,
   LogOut,
   Maximize2,
@@ -24,48 +33,65 @@ import {
   MoveDown,
   MoveUp,
   Palette,
+  Phone,
   Plus,
   RefreshCw,
+  RotateCcw,
   Save,
+  Search,
   Send,
+  Sliders,
   Smartphone,
   Sparkles,
   Tablet,
+  Tag,
+  Target,
   Trash2,
   Upload,
   User,
   Users,
+  UtensilsCrossed,
+  X,
+  Zap,
 } from 'lucide-react';
 import Smooth3DSlideshow, { type Slide } from '../../components/ui/Smooth3DSlideshow';
 import { GuestCoverflow } from '../../components/ui/GuestCoverflow';
 
-type TabType = 'summit' | 'speakers' | 'investors' | 'gallery' | 'handover';
 type ViewportType = 'desktop' | 'tablet' | 'mobile';
+type ToolMode = 'inspect' | 'interact';
 
 export default function DeveloperStudioPage() {
-  // Auth state
+  // ── Auth state ──
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
   const [devIdInput, setDevIdInput] = useState('');
   const [devPasswordInput, setDevPasswordInput] = useState('');
   const [authError, setAuthError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
 
-  // Studio content state
+  // ── Studio content & UI state ──
   const [content, setContent] = useState<any>(defaultSiteContent);
-  const [activeTab, setActiveTab] = useState<TabType>('summit');
+  const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [selectedKey, setSelectedKey] = useState<string>('hero');
+  const [toolMode, setToolMode] = useState<ToolMode>('inspect');
   const [viewport, setViewport] = useState<ViewportType>('desktop');
-  const [selectedSpeakerIdx, setSelectedSpeakerIdx] = useState<number | null>(0);
-  const [selectedInvestorIdx, setSelectedInvestorIdx] = useState<number | null>(0);
+  const [zoomLevel, setZoomLevel] = useState<number>(100);
+  const [searchFilter, setSearchFilter] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const [uploadingImage, setUploadingImage] = useState<string | null>(null);
+  const [uploadingField, setUploadingField] = useState<string | null>(null);
 
-  // Handover state
+  // ── Handover state ──
+  const [currentDevPassword, setCurrentDevPassword] = useState('');
   const [newDevPassword, setNewDevPassword] = useState('');
   const [confirmDevPassword, setConfirmDevPassword] = useState('');
   const [handoverStatus, setHandoverStatus] = useState('');
 
-  // Check auth on mount
+  // ── Refs ──
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const jsonImportRef = useRef<HTMLInputElement | null>(null);
+  const canvasRef = useRef<HTMLDivElement | null>(null);
+
+  // Check auth and load content on mount
   useEffect(() => {
     async function checkAuth() {
       try {
@@ -73,7 +99,6 @@ export default function DeveloperStudioPage() {
         if (res.ok) {
           setIsAuthenticated(true);
         } else {
-          // Check localStorage session fallback
           const localToken = localStorage.getItem('edc_dev_token');
           if (localToken === 'edc_dev_session_secret') {
             setIsAuthenticated(true);
@@ -87,13 +112,12 @@ export default function DeveloperStudioPage() {
     }
     void checkAuth();
 
-    // Fetch latest live content
     async function loadContent() {
       try {
         const res = await fetch('/api/content');
         if (res.ok) {
           const data = await res.json();
-          setContent(data);
+          setContent({ ...defaultSiteContent, ...data });
         }
       } catch {}
     }
@@ -103,6 +127,15 @@ export default function DeveloperStudioPage() {
   function showToast(msg: string) {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(null), 3500);
+  }
+
+  // Update deep content field safely
+  function updateContent(updater: (prev: any) => any) {
+    setContent((prev: any) => {
+      const next = updater(prev);
+      setHasUnsavedChanges(true);
+      return { ...next };
+    });
   }
 
   // Handle Developer Login
@@ -125,7 +158,7 @@ export default function DeveloperStudioPage() {
 
       localStorage.setItem('edc_dev_token', 'edc_dev_session_secret');
       setIsAuthenticated(true);
-      showToast('Welcome to EDC Developer Studio!');
+      showToast('Welcome to EDC OpenPencil Developer Studio!');
     } catch (err: any) {
       setAuthError(err.message || 'Login failed');
     } finally {
@@ -146,13 +179,9 @@ export default function DeveloperStudioPage() {
     setIsAuthenticated(false);
   }
 
-  // Handle Image Upload for Speakers / Investors / Summit
-  async function handleImageUpload(
-    file: File,
-    onSuccess: (url: string) => void,
-    fieldKey: string
-  ) {
-    setUploadingImage(fieldKey);
+  // Handle Universal Image Upload
+  async function handleImageUpload(file: File, onSuccess: (url: string) => void) {
+    setUploadingField('active');
     try {
       const formData = new FormData();
       formData.append('file', file);
@@ -163,11 +192,12 @@ export default function DeveloperStudioPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Upload failed');
       onSuccess(data.url);
+      setHasUnsavedChanges(true);
       showToast('Image uploaded and applied!');
     } catch (err: any) {
       alert(`Upload failed: ${err.message}`);
     } finally {
-      setUploadingImage(null);
+      setUploadingField(null);
     }
   }
 
@@ -182,7 +212,8 @@ export default function DeveloperStudioPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to save');
-      showToast('🎉 Live Website Updated Successfully!');
+      setHasUnsavedChanges(false);
+      showToast('🚀 Live Website Updated Successfully across all devices!');
     } catch (err: any) {
       alert(`Error saving: ${err.message}`);
     } finally {
@@ -190,176 +221,159 @@ export default function DeveloperStudioPage() {
     }
   }
 
-  // Speaker CRUD
-  function addSpeaker() {
-    const newSpk = {
-      id: `speaker-${Date.now()}`,
-      name: 'New Keynote Speaker',
-      designation: 'Founder & CEO',
-      organization: 'Tech Innovations',
-      image: '/Past Speakers/Piyush Mishra.jpg',
-      alt: 'Speaker Photo',
-      edition: 'E-Summit',
-      category: 'speaker',
-      offsetY: 0,
+  // Export JSON Backup
+  function handleExportJson() {
+    const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(content, null, 2));
+    const downloadAnchor = document.createElement('a');
+    downloadAnchor.setAttribute('href', dataStr);
+    downloadAnchor.setAttribute('download', `edc-siteContent-backup-${new Date().toISOString().slice(0, 10)}.json`);
+    document.body.appendChild(downloadAnchor);
+    downloadAnchor.click();
+    downloadAnchor.remove();
+    showToast('Configuration backup exported!');
+  }
+
+  // Import JSON Backup
+  function handleImportJson(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const parsed = JSON.parse(event.target?.result as string);
+        setContent(parsed);
+        setHasUnsavedChanges(true);
+        showToast('Configuration imported! Remember to Publish Live.');
+      } catch (err: any) {
+        alert('Invalid JSON file format: ' + err.message);
+      }
     };
-    const nextSpeakers = [newSpk, ...(content.speakers || [])];
-    setContent({ ...content, speakers: nextSpeakers });
-    setSelectedSpeakerIdx(0);
-    showToast('New speaker added. Edit details below.');
+    reader.readAsText(file);
+    e.target.value = '';
   }
 
-  function removeSpeaker(idx: number) {
-    if (!confirm('Are you sure you want to remove this speaker?')) return;
-    const nextSpeakers = [...(content.speakers || [])];
-    nextSpeakers.splice(idx, 1);
-    setContent({ ...content, speakers: nextSpeakers });
-    setSelectedSpeakerIdx(nextSpeakers.length > 0 ? 0 : null);
-    showToast('Speaker removed.');
+  // Reset to Factory Defaults
+  function handleResetDefaults() {
+    if (confirm('Are you sure you want to restore factory default site content? Any unsaved edits will be discarded.')) {
+      setContent(defaultSiteContent);
+      setHasUnsavedChanges(true);
+      showToast('Restored factory defaults. Click Publish Live to confirm.');
+    }
   }
 
-  function moveSpeaker(idx: number, dir: -1 | 1) {
-    const list = [...(content.speakers || [])];
-    const target = idx + dir;
-    if (target < 0 || target >= list.length) return;
-    const temp = list[idx];
-    list[idx] = list[target];
-    list[target] = temp;
-    setContent({ ...content, speakers: list });
-    setSelectedSpeakerIdx(target);
-  }
-
-  // Investor CRUD
-  function addInvestor() {
-    const newInv = {
-      id: `investor-${Date.now()}`,
-      name: 'New Angel Investor',
-      designation: 'Managing Partner',
-      organization: 'Venture Capital Partners',
-      image: '/Past Speakers/Ankur-Goyal.jpg',
-      category: 'investor',
-    };
-    const nextInvestors = [newInv, ...(content.investors || [])];
-    setContent({ ...content, investors: nextInvestors });
-    setSelectedInvestorIdx(0);
-    showToast('New investor added.');
-  }
-
-  function removeInvestor(idx: number) {
-    if (!confirm('Are you sure you want to remove this investor?')) return;
-    const nextInvestors = [...(content.investors || [])];
-    nextInvestors.splice(idx, 1);
-    setContent({ ...content, investors: nextInvestors });
-    setSelectedInvestorIdx(nextInvestors.length > 0 ? 0 : null);
-    showToast('Investor removed.');
-  }
-
-  function moveInvestor(idx: number, dir: -1 | 1) {
-    const list = [...(content.investors || [])];
-    const target = idx + dir;
-    if (target < 0 || target >= list.length) return;
-    const temp = list[idx];
-    list[idx] = list[target];
-    list[target] = temp;
-    setContent({ ...content, investors: list });
-    setSelectedInvestorIdx(target);
-  }
-
-  // Handover Password Change
-  async function handleChangePassword(e: React.FormEvent) {
+  // Change Developer Password / Successor Handover
+  async function handlePasswordChange(e: React.FormEvent) {
     e.preventDefault();
     if (newDevPassword !== confirmDevPassword) {
-      setHandoverStatus('Passwords do not match.');
+      alert('New passwords do not match.');
       return;
     }
+    setHandoverStatus('Updating...');
     try {
       const res = await fetch('/api/developer/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'change_password',
-          password: devPasswordInput || 'edc@aitr#2026',
+          password: currentDevPassword,
           newPassword: newDevPassword,
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error);
-      setHandoverStatus('✅ Password updated! Share with next developer.');
+      if (!res.ok) throw new Error(data.error || 'Failed to change password');
+      showToast('Developer password updated successfully!');
+      setCurrentDevPassword('');
       setNewDevPassword('');
       setConfirmDevPassword('');
+      setHandoverStatus('Success! Save new password securely.');
     } catch (err: any) {
-      setHandoverStatus(`❌ ${err.message}`);
+      setHandoverStatus(`Error: ${err.message}`);
     }
   }
 
-  // Convert investors for 3D slideshow preview
-  const investorSlides: Slide[] = useMemo(() => {
-    return (content.investors || []).map((inv: any) => ({
-      image: {
-        src: inv.image || '',
-        alt: `${inv.name} — ${inv.designation}`,
-      },
-      title: `${inv.name}\n${inv.organization} · ${inv.designation}`,
-    }));
-  }, [content.investors]);
+  // Helper: Open element inspector on canvas click in Inspect Mode
+  function handleElementClick(key: string, e?: React.MouseEvent) {
+    if (toolMode === 'inspect') {
+      if (e) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      setSelectedKey(key);
+    }
+  }
 
-  // Loading state
+  // ───────────────────────────────────────────────
+  // LOGIN SCREEN
+  // ───────────────────────────────────────────────
   if (isAuthenticated === null) {
     return (
-      <div className="flex h-screen w-full items-center justify-center bg-[#0d0e12] text-white">
-        <RefreshCw className="h-6 w-6 animate-spin text-[#C01E30]" />
+      <div className="flex h-screen w-screen items-center justify-center bg-[#0e1015] text-white">
+        <div className="flex items-center gap-3">
+          <RefreshCw className="h-6 w-6 animate-spin text-[#C01E30]" />
+          <span className="text-sm font-semibold tracking-wider uppercase font-mono">
+            Loading EDC Developer Studio…
+          </span>
+        </div>
       </div>
     );
   }
 
-  // ─── LOGIN SCREEN FOR DEVELOPER / SUCCESSOR ───
-  if (!isAuthenticated) {
+  if (isAuthenticated === false) {
     return (
-      <div className="flex min-h-screen w-full items-center justify-center bg-[#0d0e12] p-4 font-sans text-white">
-        <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#15171e] p-8 shadow-2xl">
-          <div className="mb-6 text-center">
-            <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#C01E30]/20 border border-[#C01E30]/30 text-[#C01E30]">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-[#0a0c10] px-4 py-12 text-white">
+        <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#12151c] p-8 shadow-2xl backdrop-blur-xl">
+          <div className="flex flex-col items-center text-center">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#C01E30]/20 border border-[#C01E30]/40 text-[#C01E30] shadow-inner mb-4">
               <Sparkles className="h-7 w-7" />
             </div>
+            <span className="text-[10px] font-mono uppercase tracking-widest text-emerald-400 bg-emerald-500/10 px-2.5 py-0.5 rounded-full border border-emerald-500/20 mb-2">
+              OpenPencil Engine · Figma-Grade Editor
+            </span>
             <h1 className="text-2xl font-bold tracking-tight text-white">
               EDC Developer Studio
             </h1>
-            <p className="mt-1 text-xs text-gray-400">
-              Legacy Transfer Portal · Visual Canva-Like Website Editing
+            <p className="mt-2 text-xs text-neutral-400 leading-relaxed">
+              Full visual control over every section, button, speaker, investor, role, and text on the entire website.
             </p>
           </div>
 
-          <form onSubmit={handleLogin} className="space-y-4">
+          <form onSubmit={handleLogin} className="mt-8 space-y-4">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1">
-                Developer ID / Email
+              <label className="block text-xs font-semibold text-neutral-300 uppercase tracking-wider mb-1.5">
+                Developer ID / Role
               </label>
-              <input
-                type="text"
-                value={devIdInput}
-                onChange={(e) => setDevIdInput(e.target.value)}
-                placeholder="developer@edc.acropolis.in"
-                required
-                className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder-gray-500 focus:border-[#C01E30] focus:outline-none"
-              />
+              <div className="relative">
+                <input
+                  type="text"
+                  required
+                  value={devIdInput}
+                  onChange={(e) => setDevIdInput(e.target.value)}
+                  placeholder="developer@edc.acropolis.in or developer"
+                  className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder-neutral-500 focus:border-[#C01E30] focus:outline-none focus:ring-1 focus:ring-[#C01E30]"
+                />
+                <User className="absolute right-3.5 top-3.5 h-4 w-4 text-neutral-500 pointer-events-none" />
+              </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1">
+              <label className="block text-xs font-semibold text-neutral-300 uppercase tracking-wider mb-1.5">
                 Developer Password
               </label>
-              <input
-                type="password"
-                value={devPasswordInput}
-                onChange={(e) => setDevPasswordInput(e.target.value)}
-                placeholder="Enter password"
-                required
-                className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder-gray-500 focus:border-[#C01E30] focus:outline-none"
-              />
+              <div className="relative">
+                <input
+                  type="password"
+                  required
+                  value={devPasswordInput}
+                  onChange={(e) => setDevPasswordInput(e.target.value)}
+                  placeholder="••••••••••••"
+                  className="w-full rounded-xl border border-white/10 bg-black/40 px-4 py-3 text-sm text-white placeholder-neutral-500 focus:border-[#C01E30] focus:outline-none focus:ring-1 focus:ring-[#C01E30]"
+                />
+                <Key className="absolute right-3.5 top-3.5 h-4 w-4 text-neutral-500 pointer-events-none" />
+              </div>
             </div>
 
             {authError && (
-              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs text-rose-400">
+              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3 text-xs font-semibold text-rose-300">
                 {authError}
               </div>
             )}
@@ -367,30 +381,16 @@ export default function DeveloperStudioPage() {
             <button
               type="submit"
               disabled={authBusy}
-              className="w-full rounded-xl bg-[#C01E30] py-3.5 text-sm font-bold text-white transition-all hover:bg-[#a01828] disabled:opacity-50"
+              className="w-full rounded-xl bg-[#C01E30] py-3.5 text-sm font-bold text-white shadow-lg hover:bg-[#a01828] active:scale-[0.98] transition-all disabled:opacity-50"
             >
-              {authBusy ? 'Authenticating…' : 'Enter Canva Visual Studio →'}
+              {authBusy ? 'Authenticating…' : 'Enter Developer Studio'}
             </button>
-
-            {/* Quick Demo Pre-fill for Convenience */}
-            <div className="pt-2 text-center">
-              <button
-                type="button"
-                onClick={() => {
-                  setDevIdInput('developer@edc.acropolis.in');
-                  setDevPasswordInput('edc@aitr#2026');
-                }}
-                className="text-xs text-gray-400 hover:text-white underline"
-              >
-                Auto-fill default legacy credentials (developer@edc.acropolis.in)
-              </button>
-            </div>
           </form>
 
           <div className="mt-6 border-t border-white/10 pt-4 text-center">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white"
+              className="inline-flex items-center gap-1.5 text-xs text-neutral-400 hover:text-white transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Back to Public Website</span>
@@ -401,823 +401,2324 @@ export default function DeveloperStudioPage() {
     );
   }
 
-  // ─── CANVA VISUAL DEVELOPER STUDIO ───
+  // ───────────────────────────────────────────────
+  // MAIN FIGMA-GRADE DEVELOPER STUDIO
+  // ───────────────────────────────────────────────
   return (
-    <div className="flex h-screen w-full flex-col overflow-hidden bg-[#0e0f14] text-white font-sans antialiased">
-      {/* ── TOP CANVA NAVIGATION HEADER ── */}
-      <header className="flex h-14 shrink-0 items-center justify-between border-b border-white/10 bg-[#161821] px-4">
-        {/* Left: Branding & Status */}
+    <div className="flex h-screen w-screen flex-col overflow-hidden bg-[#0a0c10] text-[#e1e4ea] font-sans select-none">
+      {/* ── 1. TOP APP BAR ── */}
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-white/10 bg-[#12151c] px-3.5 z-30">
+        {/* Left: Brand & File State */}
         <div className="flex items-center gap-3">
           <Link
             href="/"
-            className="flex items-center gap-2 rounded-lg bg-[#C01E30]/20 px-2.5 py-1 text-xs font-bold text-[#C01E30] hover:bg-[#C01E30]/30 transition-all"
-            title="Exit to public website"
+            className="flex items-center gap-2 rounded-lg p-1.5 hover:bg-white/5 transition-colors"
+            title="View Public Site"
           >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            <span>Public Site</span>
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#C01E30] text-white font-black text-xs">
+              E
+            </div>
+            <div className="hidden sm:block">
+              <span className="text-xs font-bold text-white tracking-wide block">
+                EDC Studio
+              </span>
+              <span className="text-[10px] font-mono text-emerald-400 block -mt-0.5">
+                OpenPencil Engine
+              </span>
+            </div>
           </Link>
-          <div className="h-4 w-px bg-white/20" />
-          <div className="flex items-center gap-2">
-            <span className="font-bold tracking-tight text-white text-sm">
-              EDC Studio <span className="text-[#00c4cc] text-xs font-mono font-semibold">Canva UI</span>
-            </span>
-            <span className="hidden sm:inline-block rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-400 border border-emerald-500/30">
-              Live Preview
-            </span>
+
+          <div className="hidden md:flex items-center gap-2 border-l border-white/10 pl-3">
+            <span className="text-[11px] font-mono text-neutral-400">siteContent.json</span>
+            {hasUnsavedChanges ? (
+              <span className="flex items-center gap-1 text-[10px] font-bold text-amber-400 bg-amber-400/10 px-2 py-0.5 rounded-full border border-amber-400/20">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-ping" />
+                Unsaved Edits
+              </span>
+            ) : (
+              <span className="text-[10px] font-bold text-emerald-400 bg-emerald-400/10 px-2 py-0.5 rounded-full border border-emerald-400/20">
+                ✓ Synced
+              </span>
+            )}
           </div>
         </div>
 
-        {/* Center: Device Viewport Switcher */}
-        <div className="flex items-center gap-1 rounded-xl bg-black/40 p-1 border border-white/10">
-          <button
-            type="button"
-            onClick={() => setViewport('desktop')}
-            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-all ${
-              viewport === 'desktop'
-                ? 'bg-white/20 text-white shadow-xs'
-                : 'text-gray-400 hover:text-white'
-            }`}
-          >
-            <Monitor className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">Desktop</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewport('tablet')}
-            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-all ${
-              viewport === 'tablet'
-                ? 'bg-white/20 text-white shadow-xs'
-                : 'text-gray-400 hover:text-white'
-            }`}
-          >
-            <Tablet className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">Tablet</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewport('mobile')}
-            className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition-all ${
-              viewport === 'mobile'
-                ? 'bg-white/20 text-white shadow-xs'
-                : 'text-gray-400 hover:text-white'
-            }`}
-          >
-            <Smartphone className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">Mobile (375px)</span>
-          </button>
+        {/* Center: Tools & Viewport Controls (Figma Toolbar) */}
+        <div className="flex items-center gap-2">
+          {/* Tool Mode: Inspect (V) vs Interact (H) */}
+          <div className="flex rounded-lg bg-black/50 p-1 border border-white/10">
+            <button
+              type="button"
+              onClick={() => setToolMode('inspect')}
+              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition-all ${
+                toolMode === 'inspect'
+                  ? 'bg-cyan-500 text-black shadow-sm'
+                  : 'text-neutral-400 hover:text-white'
+              }`}
+              title="Inspect & Click-to-Edit Mode (V)"
+            >
+              <Target className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Select &amp; Edit</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setToolMode('interact')}
+              className={`flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-bold transition-all ${
+                toolMode === 'interact'
+                  ? 'bg-white/20 text-white shadow-sm'
+                  : 'text-neutral-400 hover:text-white'
+              }`}
+              title="Interactive Live Preview Mode (H)"
+            >
+              <Eye className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Interact</span>
+            </button>
+          </div>
+
+          {/* Viewport Frame Toggle */}
+          <div className="flex rounded-lg bg-black/50 p-1 border border-white/10">
+            <button
+              type="button"
+              onClick={() => setViewport('desktop')}
+              className={`p-1.5 rounded-md transition-all ${
+                viewport === 'desktop'
+                  ? 'bg-white/20 text-white'
+                  : 'text-neutral-400 hover:text-white'
+              }`}
+              title="Desktop View (1200px)"
+            >
+              <Monitor className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewport('tablet')}
+              className={`p-1.5 rounded-md transition-all ${
+                viewport === 'tablet'
+                  ? 'bg-white/20 text-white'
+                  : 'text-neutral-400 hover:text-white'
+              }`}
+              title="Tablet View (768px)"
+            >
+              <Tablet className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewport('mobile')}
+              className={`p-1.5 rounded-md transition-all ${
+                viewport === 'mobile'
+                  ? 'bg-white/20 text-white'
+                  : 'text-neutral-400 hover:text-white'
+              }`}
+              title="Mobile View (375px)"
+            >
+              <Smartphone className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* Zoom Level */}
+          <div className="hidden lg:flex items-center gap-1 text-[11px] font-mono text-neutral-400 bg-black/40 px-2 py-1 rounded-lg border border-white/10">
+            <button
+              type="button"
+              onClick={() => setZoomLevel((z) => Math.max(50, z - 10))}
+              className="hover:text-white"
+            >
+              -
+            </button>
+            <span>{zoomLevel}%</span>
+            <button
+              type="button"
+              onClick={() => setZoomLevel((z) => Math.min(150, z + 10))}
+              className="hover:text-white"
+            >
+              +
+            </button>
+          </div>
         </div>
 
-        {/* Right: Actions */}
+        {/* Right: Publish, Handover & Actions */}
         <div className="flex items-center gap-2">
+          {/* Quick Actions Dropdown / Icons */}
           <button
             type="button"
-            onClick={() => void handleLogout()}
-            className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-gray-400 hover:text-white transition-all"
-            title="Sign out of developer mode"
+            onClick={handleExportJson}
+            className="hidden sm:flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-neutral-300 hover:bg-white/10 hover:text-white transition-colors"
+            title="Download JSON Backup"
           >
-            <LogOut className="h-3.5 w-3.5" />
-            <span className="hidden lg:inline">Sign Out</span>
+            <Download className="h-3.5 w-3.5" />
+            <span>Export</span>
           </button>
 
           <button
             type="button"
-            onClick={() => void handlePublishLive()}
+            onClick={() => jsonImportRef.current?.click()}
+            className="hidden sm:flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-neutral-300 hover:bg-white/10 hover:text-white transition-colors"
+            title="Import JSON Backup"
+          >
+            <Upload className="h-3.5 w-3.5" />
+            <span>Import</span>
+          </button>
+          <input
+            ref={jsonImportRef}
+            type="file"
+            accept=".json"
+            onChange={handleImportJson}
+            className="hidden"
+          />
+
+          <button
+            type="button"
+            onClick={() => setSelectedKey('handover')}
+            className={`flex items-center gap-1 rounded-lg border border-white/10 px-2.5 py-1.5 text-xs transition-colors ${
+              selectedKey === 'handover'
+                ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                : 'bg-white/5 text-neutral-300 hover:bg-white/10 hover:text-white'
+            }`}
+            title="Handover & Password"
+          >
+            <Key className="h-3.5 w-3.5 text-amber-400" />
+            <span className="hidden md:inline">Handover</span>
+          </button>
+
+          {/* Primary Save Button */}
+          <button
+            type="button"
+            onClick={handlePublishLive}
             disabled={isSaving}
-            className="flex items-center gap-1.5 rounded-xl bg-[#C01E30] px-3.5 py-1.5 text-xs font-bold text-white shadow-md hover:bg-[#a01828] transition-all disabled:opacity-50"
+            className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-1.5 text-xs sm:text-sm font-bold text-white shadow-md transition-all active:scale-95 ${
+              hasUnsavedChanges
+                ? 'bg-[#C01E30] hover:bg-[#a01828] shadow-[0_0_16px_rgba(192,30,48,0.4)]'
+                : 'bg-emerald-600 hover:bg-emerald-500'
+            }`}
           >
             {isSaving ? (
-              <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+              <RefreshCw className="h-4 w-4 animate-spin" />
             ) : (
-              <Sparkles className="h-3.5 w-3.5" />
+              <Save className="h-4 w-4" />
             )}
             <span>{isSaving ? 'Publishing…' : 'Publish Live'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="rounded-lg p-1.5 text-neutral-400 hover:bg-rose-500/20 hover:text-rose-300 transition-colors"
+            title="Sign out of developer mode"
+          >
+            <LogOut className="h-4 w-4" />
           </button>
         </div>
       </header>
 
-      {/* Toast Notification */}
-      {toastMessage && (
-        <div className="fixed top-16 right-6 z-50 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-2xl animate-bounce">
-          {toastMessage}
-        </div>
-      )}
-
-      {/* ── WORKSPACE BODY: LEFT CANVA DOCK + CENTER LIVE CANVAS ── */}
-      <div className="flex flex-1 overflow-hidden">
-        {/* ── LEFT DOCK (CANVA TABS & INSPECTOR) ── */}
-        <div className="flex h-full w-full sm:w-[420px] shrink-0 flex-col border-r border-white/10 bg-[#14161f]">
-          {/* Canva Tabs Switcher Strip */}
-          <div className="flex border-b border-white/10 bg-[#10121a] px-2 py-1.5 overflow-x-auto scrollbar-none">
-            {[
-              { id: 'summit', label: 'E-Summit', icon: Layers },
-              { id: 'speakers', label: 'Speakers (16)', icon: Mic },
-              { id: 'investors', label: 'Investors (6)', icon: Users },
-              { id: 'handover', label: 'Legacy / Key', icon: Key },
-            ].map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id as TabType)}
-                  className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all whitespace-nowrap ${
-                    isActive
-                      ? 'bg-[#C01E30] text-white shadow-sm'
-                      : 'text-gray-400 hover:text-white hover:bg-white/5'
-                  }`}
-                >
-                  <Icon className="h-3.5 w-3.5" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
+      {/* ── 2. THREE-PANE FIGMA WORKSPACE ── */}
+      <div className="flex flex-1 overflow-hidden relative">
+        {/* ── LEFT PANE: LAYERS & SECTION TREE (Figma Layer Hierarchy) ── */}
+        <aside className="w-64 sm:w-72 shrink-0 border-r border-white/10 bg-[#12151c] flex flex-col z-20">
+          <div className="p-3 border-b border-white/10">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-400 flex items-center gap-1.5">
+                <Layers className="h-3.5 w-3.5 text-cyan-400" />
+                <span>Layers &amp; Elements</span>
+              </span>
+              <span className="text-[10px] font-mono text-neutral-500">
+                All Editable
+              </span>
+            </div>
+            {/* Quick Filter */}
+            <div className="relative">
+              <input
+                type="text"
+                value={searchFilter}
+                onChange={(e) => setSearchFilter(e.target.value)}
+                placeholder="Search buttons, roles, sections…"
+                className="w-full rounded-lg border border-white/10 bg-black/40 px-2.5 py-1.5 pr-7 text-xs text-white placeholder-neutral-500 focus:border-cyan-400 focus:outline-none"
+              />
+              <Search className="absolute right-2 top-2 h-3.5 w-3.5 text-neutral-500" />
+            </div>
           </div>
 
-          {/* Inspector Panel Body */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-5">
-            {/* ── 1. SUMMIT BANNER INSPECTOR ── */}
-            {activeTab === 'summit' && (
+          {/* Hierarchy Tree Navigation */}
+          <div className="flex-1 overflow-y-auto p-2 space-y-4 text-xs">
+            {/* SECTION: HOME PAGE */}
+            <div>
+              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                Home Page
+              </div>
+              <div className="space-y-0.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedKey('hero')}
+                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-colors ${
+                    selectedKey.startsWith('hero')
+                      ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
+                      : 'hover:bg-white/5 text-neutral-300'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    <Zap className="h-3.5 w-3.5 text-amber-400" />
+                    <span>Hero Section &amp; Buttons</span>
+                  </span>
+                  <span className="text-[10px] font-mono text-neutral-500">2 CTA</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedKey('summit')}
+                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-colors ${
+                    selectedKey.startsWith('summit')
+                      ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
+                      : 'hover:bg-white/5 text-neutral-300'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    <Sparkles className="h-3.5 w-3.5 text-[#C01E30]" />
+                    <span>E-Summit Conclave</span>
+                  </span>
+                  <span className="text-[10px] font-mono text-neutral-500">Flagship</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedKey('speakers')}
+                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-colors ${
+                    selectedKey.startsWith('speakers')
+                      ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
+                      : 'hover:bg-white/5 text-neutral-300'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    <Mic className="h-3.5 w-3.5 text-indigo-400" />
+                    <span>Keynote Speakers</span>
+                  </span>
+                  <span className="text-[10px] font-mono text-neutral-500">
+                    {content.speakers?.length || 0}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedKey('investors')}
+                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-colors ${
+                    selectedKey.startsWith('investors')
+                      ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
+                      : 'hover:bg-white/5 text-neutral-300'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    <Users className="h-3.5 w-3.5 text-emerald-400" />
+                    <span>Angel Investors &amp; VCs</span>
+                  </span>
+                  <span className="text-[10px] font-mono text-neutral-500">
+                    {content.investors?.length || 0}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedKey('initiatives')}
+                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-colors ${
+                    selectedKey.startsWith('initiatives')
+                      ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
+                      : 'hover:bg-white/5 text-neutral-300'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    <Grid className="h-3.5 w-3.5 text-rose-400" />
+                    <span>Initiatives &amp; Hackathons</span>
+                  </span>
+                  <span className="text-[10px] font-mono text-neutral-500">
+                    {content.initiatives?.length || 6}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedKey('metrics')}
+                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-colors ${
+                    selectedKey.startsWith('metrics')
+                      ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
+                      : 'hover:bg-white/5 text-neutral-300'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    <Hash className="h-3.5 w-3.5 text-purple-400" />
+                    <span>Audited Impact Numbers</span>
+                  </span>
+                  <span className="text-[10px] font-mono text-neutral-500">
+                    {content.metrics?.length || 6}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* SECTION: TEAM & ROLES (Requested explicitly by user) */}
+            <div>
+              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-neutral-400 flex items-center justify-between">
+                <span>Team &amp; Roles</span>
+                <span className="text-[9px] text-cyan-400 font-bold">Full Control</span>
+              </div>
+              <div className="space-y-0.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedKey('team')}
+                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-colors ${
+                    selectedKey.startsWith('team')
+                      ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
+                      : 'hover:bg-white/5 text-neutral-300'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    <Users className="h-3.5 w-3.5 text-emerald-400" />
+                    <span>All Anchors, Leads &amp; Roles</span>
+                  </span>
+                  <span className="text-[10px] font-mono text-neutral-500">
+                    {content.team?.length || 8}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* SECTION: GLOBAL BUTTONS & CTAS */}
+            <div>
+              <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                Global Buttons &amp; Banner
+              </div>
+              <div className="space-y-0.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedKey('announcement')}
+                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-colors ${
+                    selectedKey === 'announcement'
+                      ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
+                      : 'hover:bg-white/5 text-neutral-300'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    <Sparkles className="h-3.5 w-3.5 text-amber-400" />
+                    <span>Top Announcement Marquee</span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedKey('globalCtas')}
+                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-colors ${
+                    selectedKey === 'globalCtas'
+                      ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
+                      : 'hover:bg-white/5 text-neutral-300'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    <Target className="h-3.5 w-3.5 text-cyan-400" />
+                    <span>Global Action Buttons</span>
+                  </span>
+                  <span className="text-[10px] font-mono text-neutral-500">4 CTAs</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedKey('footer')}
+                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-colors ${
+                    selectedKey === 'footer'
+                      ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
+                      : 'hover:bg-white/5 text-neutral-300'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    <Phone className="h-3.5 w-3.5 text-blue-400" />
+                    <span>Footer, Contact &amp; Socials</span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedKey('theme')}
+                  className={`w-full flex items-center justify-between rounded-lg px-2.5 py-1.5 text-left transition-colors ${
+                    selectedKey === 'theme'
+                      ? 'bg-cyan-500/20 text-cyan-300 font-bold border border-cyan-500/30'
+                      : 'hover:bg-white/5 text-neutral-300'
+                  }`}
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    <Palette className="h-3.5 w-3.5 text-fuchsia-400" />
+                    <span>Theme Accents &amp; Colors</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Quick Reset */}
+            <div className="pt-2 border-t border-white/10">
+              <button
+                type="button"
+                onClick={handleResetDefaults}
+                className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-neutral-400 hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span>Reset to Factory Defaults</span>
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        {/* ── CENTER PANE: THE CANVAS (Live Interactive Preview Frame) ── */}
+        <main
+          ref={canvasRef}
+          className="flex-1 overflow-auto bg-[#07090e] flex items-start justify-center p-4 sm:p-8 relative"
+        >
+          {/* Zoom & Viewport Wrapper */}
+          <div
+            style={{
+              transform: `scale(${zoomLevel / 100})`,
+              transformOrigin: 'top center',
+              transition: 'transform 0.15s ease-out, width 0.25s ease-out',
+            }}
+            className={`bg-[#0e1015] border border-white/10 shadow-2xl rounded-2xl overflow-hidden transition-all ${
+              viewport === 'desktop'
+                ? 'w-full max-w-[1240px]'
+                : viewport === 'tablet'
+                ? 'w-[768px]'
+                : 'w-[375px]'
+            }`}
+          >
+            {/* Device Header Bar */}
+            <div className="flex items-center justify-between px-4 py-2 bg-[#12151c] border-b border-white/10 text-[11px] text-neutral-400 font-mono">
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80 inline-block" />
+                <span className="h-2.5 w-2.5 rounded-full bg-amber-500/80 inline-block" />
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/80 inline-block" />
+                <span className="ml-2 font-bold text-white">
+                  edc-aitr.ac.in · {viewport.toUpperCase()}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                {toolMode === 'inspect' && (
+                  <span className="text-cyan-400 font-bold bg-cyan-400/10 px-2 py-0.5 rounded border border-cyan-400/30">
+                    Inspect Tool Active: Click any item to edit
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* LIVE CANVAS MOCKUP & DIRECT EDITABLE REGIONS */}
+            <div className="p-4 sm:p-8 space-y-12">
+              {/* 1. TOP ANNOUNCEMENT BANNER */}
+              {content.announcement?.enabled && (
+                <div
+                  onClick={(e) => handleElementClick('announcement', e)}
+                  className={`group relative rounded-xl border p-2.5 text-center text-xs transition-all cursor-pointer ${
+                    selectedKey === 'announcement'
+                      ? 'border-cyan-400 bg-cyan-400/10 ring-2 ring-cyan-400/40'
+                      : 'border-amber-500/30 bg-amber-500/10 hover:border-cyan-400/80'
+                  }`}
+                >
+                  <span className="absolute -top-3 left-3 rounded bg-cyan-500 px-1.5 py-0.5 text-[9px] font-bold text-black uppercase opacity-0 group-hover:opacity-100 transition-opacity">
+                    Announcement Banner
+                  </span>
+                  <div className="flex items-center justify-center gap-2 font-semibold text-amber-300">
+                    <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+                      {content.announcement.badge || 'ANN'}
+                    </span>
+                    <span>{content.announcement.text}</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </div>
+                </div>
+              )}
+
+              {/* 2. HERO SECTION */}
+              <div
+                onClick={(e) => handleElementClick('hero', e)}
+                className={`group relative rounded-2xl border p-6 sm:p-10 text-center transition-all cursor-pointer ${
+                  selectedKey.startsWith('hero')
+                    ? 'border-cyan-400 bg-cyan-400/5 ring-2 ring-cyan-400/40'
+                    : 'border-white/5 hover:border-cyan-400/60'
+                }`}
+              >
+                <span className="absolute -top-3 left-4 rounded bg-cyan-500 px-2 py-0.5 text-[9px] font-bold text-black uppercase opacity-0 group-hover:opacity-100 transition-opacity">
+                  Hero Section (Click to Edit)
+                </span>
+
+                <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-neutral-300 mb-4">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#C01E30]" />
+                  <span>{content.hero?.eyebrow}</span>
+                </div>
+
+                <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white max-w-3xl mx-auto leading-tight">
+                  {content.hero?.headline}{' '}
+                  <span className="text-[#C01E30]">{content.hero?.headlineAccent}</span>
+                </h1>
+
+                <p className="mt-4 text-sm sm:text-base text-neutral-400 max-w-2xl mx-auto leading-relaxed">
+                  {content.hero?.description}
+                </p>
+
+                {/* Hero Buttons (Clickable to edit buttons directly) */}
+                <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+                  <div
+                    onClick={(e) => handleElementClick('hero.primaryBtn', e)}
+                    className={`rounded-xl px-5 py-2.5 text-xs sm:text-sm font-bold transition-all ${
+                      selectedKey === 'hero.primaryBtn'
+                        ? 'ring-2 ring-cyan-400 bg-[#C01E30] text-white shadow-lg'
+                        : 'bg-[#C01E30] text-white hover:ring-2 hover:ring-cyan-400'
+                    }`}
+                  >
+                    {content.hero?.primaryBtn?.label || 'Explore Live Events'} →
+                  </div>
+
+                  <div
+                    onClick={(e) => handleElementClick('hero.secondaryBtn', e)}
+                    className={`rounded-xl border border-white/20 bg-white/5 px-5 py-2.5 text-xs sm:text-sm font-semibold transition-all ${
+                      selectedKey === 'hero.secondaryBtn'
+                        ? 'ring-2 ring-cyan-400 text-white'
+                        : 'text-neutral-300 hover:ring-2 hover:ring-cyan-400'
+                    }`}
+                  >
+                    {content.hero?.secondaryBtn?.label || 'Sign In to Portal'}
+                  </div>
+                </div>
+              </div>
+
+              {/* 3. E-SUMMIT FLAGSHIP SECTION */}
+              <div
+                onClick={(e) => handleElementClick('summit', e)}
+                className={`group relative rounded-2xl border p-6 sm:p-8 transition-all cursor-pointer ${
+                  selectedKey.startsWith('summit')
+                    ? 'border-cyan-400 bg-cyan-400/5 ring-2 ring-cyan-400/40'
+                    : 'border-white/5 hover:border-cyan-400/60'
+                }`}
+              >
+                <span className="absolute -top-3 left-4 rounded bg-cyan-500 px-2 py-0.5 text-[9px] font-bold text-black uppercase opacity-0 group-hover:opacity-100 transition-opacity">
+                  E-Summit Section
+                </span>
+
+                <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-[#C01E30]">
+                    {content.summit?.badge}
+                  </span>
+                  <span className="text-xs text-neutral-400">EDC AITR · Annual Conclave</span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                  <div>
+                    <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
+                      {content.summit?.title}
+                    </h2>
+                    <p className="text-sm font-semibold text-neutral-300 mt-1">
+                      {content.summit?.subtitle}
+                    </p>
+                    <div className="mt-4 space-y-1 text-xs">
+                      <div className="text-amber-400 font-semibold">
+                        📅 {content.summit?.datesText}
+                      </div>
+                      <div className="text-neutral-400">
+                        📍 {content.summit?.venue}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="text-xs sm:text-sm text-neutral-300 leading-relaxed">
+                      {content.summit?.summary}
+                    </p>
+                    <div
+                      onClick={(e) => handleElementClick('summit.primaryBtn', e)}
+                      className="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-neutral-800 px-4 py-2 text-xs font-bold text-white hover:ring-2 hover:ring-cyan-400 transition-all"
+                    >
+                      <span>{content.summit?.primaryBtn?.label || 'View Conclave Details'}</span>
+                      <ArrowUpRight className="h-3.5 w-3.5" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 4. KEYNOTE SPEAKERS ARCHIVE */}
+              <div
+                onClick={(e) => handleElementClick('speakers', e)}
+                className={`group relative rounded-2xl border p-5 sm:p-6 transition-all cursor-pointer ${
+                  selectedKey.startsWith('speakers')
+                    ? 'border-cyan-400 bg-cyan-400/5 ring-2 ring-cyan-400/40'
+                    : 'border-white/5 hover:border-cyan-400/60'
+                }`}
+              >
+                <span className="absolute -top-3 left-4 rounded bg-cyan-500 px-2 py-0.5 text-[9px] font-bold text-black uppercase opacity-0 group-hover:opacity-100 transition-opacity">
+                  Keynote Speakers ({content.speakers?.length || 0})
+                </span>
+
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#C01E30]">
+                      Keynote Speakers Archive
+                    </span>
+                    <h3 className="text-xl font-bold text-white">Guests We Hosted</h3>
+                  </div>
+                  <span className="rounded-full bg-white/10 px-3 py-1 text-xs text-neutral-300">
+                    {content.speakers?.length || 0} Speakers
+                  </span>
+                </div>
+
+                <div className="overflow-hidden rounded-xl border border-white/10 bg-black/40 p-3">
+                  <GuestCoverflow guests={(content.speakers || []).slice(0, 8)} />
+                </div>
+              </div>
+
+              {/* 5. ANGEL INVESTORS & VCS */}
+              <div
+                onClick={(e) => handleElementClick('investors', e)}
+                className={`group relative rounded-2xl border p-5 sm:p-6 transition-all cursor-pointer ${
+                  selectedKey.startsWith('investors')
+                    ? 'border-cyan-400 bg-cyan-400/5 ring-2 ring-cyan-400/40'
+                    : 'border-white/5 hover:border-cyan-400/60'
+                }`}
+              >
+                <span className="absolute -top-3 left-4 rounded bg-cyan-500 px-2 py-0.5 text-[9px] font-bold text-black uppercase opacity-0 group-hover:opacity-100 transition-opacity">
+                  Angel Investors &amp; VCs ({content.investors?.length || 0})
+                </span>
+
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#C01E30]">
+                      Venture Capital &amp; Angel Syndicates
+                    </span>
+                    <h3 className="text-xl font-bold text-white">Angel Investors &amp; VCs</h3>
+                  </div>
+                  <span className="rounded-full bg-white/10 px-3 py-1 text-xs text-neutral-300">
+                    {content.investors?.length || 0} Investors
+                  </span>
+                </div>
+
+                <div className="w-full h-[320px] relative flex items-center justify-center bg-black/40 rounded-xl border border-white/10 overflow-hidden">
+                  <Smooth3DSlideshow
+                    slides={(content.investors || []).map((inv: any) => ({
+                      image: { src: inv.image || '', alt: inv.name },
+                      title: `${inv.name}\n${inv.organization} · ${inv.designation}`,
+                    }))}
+                    cardWidth={200}
+                    cardHeight={240}
+                    radius={4}
+                    tilt={10}
+                    sideTilt={6}
+                    gap={6}
+                    opacity={70}
+                    showTitle={true}
+                    titleColor="#ffffff"
+                  />
+                </div>
+              </div>
+
+              {/* 6. TEAM, ANCHORS & ROLES SECTION (User's primary requirement) */}
+              <div
+                onClick={(e) => handleElementClick('team', e)}
+                className={`group relative rounded-2xl border p-5 sm:p-6 transition-all cursor-pointer ${
+                  selectedKey.startsWith('team')
+                    ? 'border-cyan-400 bg-cyan-400/5 ring-2 ring-cyan-400/40'
+                    : 'border-white/5 hover:border-cyan-400/60'
+                }`}
+              >
+                <span className="absolute -top-3 left-4 rounded bg-cyan-500 px-2 py-0.5 text-[9px] font-bold text-black uppercase opacity-0 group-hover:opacity-100 transition-opacity">
+                  EDC Anchors &amp; Roles ({content.team?.length || 0})
+                </span>
+
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#C01E30]">
+                      Leadership &amp; Execution Roles
+                    </span>
+                    <h3 className="text-xl font-bold text-white">EDC Anchors &amp; Core Team</h3>
+                  </div>
+                  <span className="rounded-full bg-emerald-500/15 text-emerald-400 px-3 py-1 text-xs font-bold border border-emerald-500/30">
+                    {content.team?.length || 0} Configured Roles
+                  </span>
+                </div>
+
+                {/* Team Cards Preview Grid */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {(content.team || []).map((member: any, idx: number) => (
+                    <div
+                      key={member.id || idx}
+                      onClick={(e) => handleElementClick(`team.${idx}`, e)}
+                      className={`rounded-xl border p-3 text-center transition-all ${
+                        selectedKey === `team.${idx}`
+                          ? 'border-cyan-400 bg-cyan-400/15 shadow-md'
+                          : 'border-white/10 bg-white/5 hover:border-cyan-400/50'
+                      }`}
+                    >
+                      <div className="h-14 w-14 rounded-full mx-auto mb-2 overflow-hidden bg-neutral-800 border border-white/20 flex items-center justify-center">
+                        {member.image ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={member.image}
+                            alt={member.name}
+                            className="h-full w-full object-cover"
+                          />
+                        ) : (
+                          <User className="h-6 w-6 text-neutral-400" />
+                        )}
+                      </div>
+                      <h4 className="text-xs font-bold text-white truncate">{member.name}</h4>
+                      <p className="text-[10px] text-[#C01E30] font-semibold truncate">
+                        {member.designation}
+                      </p>
+                      <span className="mt-1 inline-block text-[9px] uppercase tracking-wider text-neutral-400 bg-black/40 px-2 py-0.5 rounded-full">
+                        {member.role?.replace('_', ' ')}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* 7. INITIATIVES & PROGRAMS */}
+              <div
+                onClick={(e) => handleElementClick('initiatives', e)}
+                className={`group relative rounded-2xl border p-5 sm:p-6 transition-all cursor-pointer ${
+                  selectedKey.startsWith('initiatives')
+                    ? 'border-cyan-400 bg-cyan-400/5 ring-2 ring-cyan-400/40'
+                    : 'border-white/5 hover:border-cyan-400/60'
+                }`}
+              >
+                <span className="absolute -top-3 left-4 rounded bg-cyan-500 px-2 py-0.5 text-[9px] font-bold text-black uppercase opacity-0 group-hover:opacity-100 transition-opacity">
+                  Initiatives &amp; Programs ({content.initiatives?.length || 0})
+                </span>
+
+                <div className="flex items-center justify-between mb-4">
+                  <div>
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#C01E30]">
+                      Flagship Programs
+                    </span>
+                    <h3 className="text-xl font-bold text-white">Our Year-Round Initiatives</h3>
+                  </div>
+                  <span className="rounded-full bg-white/10 px-3 py-1 text-xs text-neutral-300">
+                    {content.initiatives?.length || 0} Programs
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  {(content.initiatives || []).slice(0, 3).map((init: any, idx: number) => (
+                    <div
+                      key={init.code || idx}
+                      onClick={(e) => handleElementClick(`initiatives.${idx}`, e)}
+                      className="rounded-xl border border-white/10 bg-white/5 p-3 text-left hover:border-cyan-400 transition-colors"
+                    >
+                      <span className="text-[10px] font-mono font-bold text-[#C01E30]">
+                        {init.code} · {init.cadence}
+                      </span>
+                      <h4 className="text-xs font-bold text-white mt-1">{init.title}</h4>
+                      <p className="text-[11px] text-neutral-400 mt-1 line-clamp-2">
+                        {init.summary}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* 8. AUDITED IMPACT NUMBERS */}
+              <div
+                onClick={(e) => handleElementClick('metrics', e)}
+                className={`group relative rounded-2xl border p-5 sm:p-6 transition-all cursor-pointer ${
+                  selectedKey.startsWith('metrics')
+                    ? 'border-cyan-400 bg-cyan-400/5 ring-2 ring-cyan-400/40'
+                    : 'border-white/5 hover:border-cyan-400/60'
+                }`}
+              >
+                <span className="absolute -top-3 left-4 rounded bg-cyan-500 px-2 py-0.5 text-[9px] font-bold text-black uppercase opacity-0 group-hover:opacity-100 transition-opacity">
+                  Impact Metrics &amp; Track Record
+                </span>
+
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-xl font-bold text-white">Numbers That We Hit</h3>
+                  <span className="text-xs text-neutral-400">Audited Outcomes</span>
+                </div>
+
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                  {(content.metrics || []).map((m: any, idx: number) => (
+                    <div
+                      key={m.label || idx}
+                      onClick={(e) => handleElementClick(`metrics.${idx}`, e)}
+                      className="rounded-xl border border-white/10 bg-black/40 p-3 hover:border-cyan-400 transition-colors"
+                    >
+                      <div className="text-xl font-extrabold text-[#C01E30]">{m.value}</div>
+                      <div className="text-xs font-bold text-white mt-0.5">{m.label}</div>
+                      <div className="text-[10px] text-neutral-400 mt-1 line-clamp-1">{m.detail}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* 9. GLOBAL CTAS & FOOTER DESK */}
+              <div
+                onClick={(e) => handleElementClick('globalCtas', e)}
+                className={`group relative rounded-2xl border p-6 text-center transition-all cursor-pointer ${
+                  selectedKey === 'globalCtas' || selectedKey === 'footer'
+                    ? 'border-cyan-400 bg-cyan-400/5 ring-2 ring-cyan-400/40'
+                    : 'border-white/5 hover:border-cyan-400/60'
+                }`}
+              >
+                <span className="absolute -top-3 left-4 rounded bg-cyan-500 px-2 py-0.5 text-[9px] font-bold text-black uppercase opacity-0 group-hover:opacity-100 transition-opacity">
+                  Global Action Buttons &amp; Footer
+                </span>
+
+                <div className="flex flex-wrap items-center justify-center gap-3">
+                  <span className="rounded-full bg-[#C01E30] px-4 py-2 text-xs font-bold text-white shadow">
+                    {content.globalCtas?.joinEdc?.label || 'Apply to Join EDC'}
+                  </span>
+                  <span className="rounded-full border border-white/20 bg-white/5 px-4 py-2 text-xs font-bold text-white">
+                    {content.globalCtas?.partnerWithUs?.label || 'Request Partnership Deck'}
+                  </span>
+                  <span className="rounded-full border border-white/20 bg-white/5 px-4 py-2 text-xs font-bold text-white">
+                    {content.globalCtas?.contactDesk?.label || 'Submit Startup Brief'}
+                  </span>
+                </div>
+
+                <div className="mt-6 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between text-xs text-neutral-400">
+                  <span>{content.footer?.email || 'edc@acropolis.in'}</span>
+                  <span>{content.footer?.phone || '+91 731 473 0000'}</span>
+                  <span className="truncate max-w-xs">{content.footer?.address}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </main>
+
+        {/* ── RIGHT PANE: DEEP PROPERTY INSPECTOR (Figma-Style Inspector) ── */}
+        <aside className="w-80 sm:w-96 shrink-0 border-l border-white/10 bg-[#12151c] flex flex-col z-20 overflow-y-auto">
+          {/* Header of Inspector */}
+          <div className="p-3.5 border-b border-white/10 bg-[#161a24] flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Sliders className="h-4 w-4 text-cyan-400" />
+              <span className="text-xs font-bold uppercase tracking-wider text-white">
+                Properties Inspector
+              </span>
+            </div>
+            <span className="text-[10px] font-mono text-cyan-400 bg-cyan-400/10 px-2 py-0.5 rounded border border-cyan-400/20">
+              {selectedKey}
+            </span>
+          </div>
+
+          {/* INSPECTOR CONTROLS BASED ON SELECTION */}
+          <div className="p-4 space-y-6 text-xs">
+            {/* ── CASE 1: HERO SECTION OR HERO BUTTONS ── */}
+            {selectedKey.startsWith('hero') && (
               <div className="space-y-4">
-                <div className="border-b border-white/10 pb-2">
-                  <h3 className="text-sm font-bold text-white">E-Summit Branding & Banner</h3>
-                  <p className="text-xs text-gray-400">
-                    Edit title, tagline, dates, venue, and description without code.
-                  </p>
+                <div className="flex items-center gap-2 text-white font-bold text-sm border-b border-white/10 pb-2">
+                  <Zap className="h-4 w-4 text-amber-400" />
+                  <span>Hero Section &amp; Buttons</span>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-gray-300 mb-1">
+                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                    Top Eyebrow Badge
+                  </label>
+                  <input
+                    type="text"
+                    value={content.hero?.eyebrow || ''}
+                    onChange={(e) =>
+                      updateContent((prev) => ({
+                        ...prev,
+                        hero: { ...prev.hero, eyebrow: e.target.value },
+                      }))
+                    }
+                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                    Main Headline
+                  </label>
+                  <input
+                    type="text"
+                    value={content.hero?.headline || ''}
+                    onChange={(e) =>
+                      updateContent((prev) => ({
+                        ...prev,
+                        hero: { ...prev.hero, headline: e.target.value },
+                      }))
+                    }
+                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                    Headline Accent Word (Red text)
+                  </label>
+                  <input
+                    type="text"
+                    value={content.hero?.headlineAccent || ''}
+                    onChange={(e) =>
+                      updateContent((prev) => ({
+                        ...prev,
+                        hero: { ...prev.hero, headlineAccent: e.target.value },
+                      }))
+                    }
+                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-[#C01E30] font-bold focus:border-cyan-400 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                    Narrative Pitch / Description
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={content.hero?.description || ''}
+                    onChange={(e) =>
+                      updateContent((prev) => ({
+                        ...prev,
+                        hero: { ...prev.hero, description: e.target.value },
+                      }))
+                    }
+                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none leading-relaxed"
+                  />
+                </div>
+
+                {/* Primary Button Controls */}
+                <div className="rounded-xl border border-white/10 bg-black/30 p-3 space-y-3">
+                  <div className="flex items-center justify-between text-white font-bold text-xs">
+                    <span>Primary Action Button</span>
+                    <span className="text-[10px] text-cyan-400">#hero-btn-1</span>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-neutral-400 uppercase mb-1">
+                      Button Label
+                    </label>
+                    <input
+                      type="text"
+                      value={content.hero?.primaryBtn?.label || ''}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          hero: {
+                            ...prev.hero,
+                            primaryBtn: { ...prev.hero?.primaryBtn, label: e.target.value },
+                          },
+                        }))
+                      }
+                      className="w-full rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 text-white focus:border-cyan-400 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-neutral-400 uppercase mb-1">
+                      Button Link / Destination
+                    </label>
+                    <input
+                      type="text"
+                      value={content.hero?.primaryBtn?.link || ''}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          hero: {
+                            ...prev.hero,
+                            primaryBtn: { ...prev.hero?.primaryBtn, link: e.target.value },
+                          },
+                        }))
+                      }
+                      className="w-full rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 text-white focus:border-cyan-400 focus:outline-none font-mono text-[11px]"
+                    />
+                  </div>
+                </div>
+
+                {/* Secondary Button Controls */}
+                <div className="rounded-xl border border-white/10 bg-black/30 p-3 space-y-3">
+                  <div className="flex items-center justify-between text-white font-bold text-xs">
+                    <span>Secondary Action Button</span>
+                    <span className="text-[10px] text-cyan-400">#hero-btn-2</span>
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-neutral-400 uppercase mb-1">
+                      Button Label
+                    </label>
+                    <input
+                      type="text"
+                      value={content.hero?.secondaryBtn?.label || ''}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          hero: {
+                            ...prev.hero,
+                            secondaryBtn: { ...prev.hero?.secondaryBtn, label: e.target.value },
+                          },
+                        }))
+                      }
+                      className="w-full rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 text-white focus:border-cyan-400 focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-neutral-400 uppercase mb-1">
+                      Button Link / Destination
+                    </label>
+                    <input
+                      type="text"
+                      value={content.hero?.secondaryBtn?.link || ''}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          hero: {
+                            ...prev.hero,
+                            secondaryBtn: { ...prev.hero?.secondaryBtn, link: e.target.value },
+                          },
+                        }))
+                      }
+                      className="w-full rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 text-white focus:border-cyan-400 focus:outline-none font-mono text-[11px]"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ── CASE 2: E-SUMMIT FLAGSHIP CONCLAVE ── */}
+            {selectedKey.startsWith('summit') && (
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 text-white font-bold text-sm border-b border-white/10 pb-2">
+                  <Sparkles className="h-4 w-4 text-[#C01E30]" />
+                  <span>E-Summit Conclave</span>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
                     Event Title
                   </label>
                   <input
                     type="text"
                     value={content.summit?.title || ''}
                     onChange={(e) =>
-                      setContent({
-                        ...content,
-                        summit: { ...content.summit, title: e.target.value },
-                      })
+                      updateContent((prev) => ({
+                        ...prev,
+                        summit: { ...prev.summit, title: e.target.value },
+                      }))
                     }
-                    placeholder="E-Summit"
-                    className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white focus:border-[#C01E30] focus:outline-none"
+                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-bold focus:border-cyan-400 focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-gray-300 mb-1">
-                    Subtitle / Tagline
+                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                    Subtitle
                   </label>
                   <input
                     type="text"
                     value={content.summit?.subtitle || ''}
                     onChange={(e) =>
-                      setContent({
-                        ...content,
-                        summit: { ...content.summit, subtitle: e.target.value },
-                      })
+                      updateContent((prev) => ({
+                        ...prev,
+                        summit: { ...prev.summit, subtitle: e.target.value },
+                      }))
                     }
-                    placeholder="The Most Awaited Event of EDC AITR"
-                    className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white focus:border-[#C01E30] focus:outline-none"
+                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-gray-300 mb-1">
-                    Dates Notice (No days / TBA as requested)
+                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                    Top Badge Text
+                  </label>
+                  <input
+                    type="text"
+                    value={content.summit?.badge || ''}
+                    onChange={(e) =>
+                      updateContent((prev) => ({
+                        ...prev,
+                        summit: { ...prev.summit, badge: e.target.value },
+                      }))
+                    }
+                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                    Dates Notice (No fixed dates)
                   </label>
                   <input
                     type="text"
                     value={content.summit?.datesText || ''}
                     onChange={(e) =>
-                      setContent({
-                        ...content,
-                        summit: { ...content.summit, datesText: e.target.value },
-                      })
+                      updateContent((prev) => ({
+                        ...prev,
+                        summit: { ...prev.summit, datesText: e.target.value },
+                      }))
                     }
-                    placeholder="Dates to be Announced · Announcing Soon"
-                    className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white focus:border-[#C01E30] focus:outline-none"
+                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-amber-300 font-semibold focus:border-cyan-400 focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-gray-300 mb-1">
+                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
                     Venue
                   </label>
                   <input
                     type="text"
                     value={content.summit?.venue || ''}
                     onChange={(e) =>
-                      setContent({
-                        ...content,
-                        summit: { ...content.summit, venue: e.target.value },
-                      })
+                      updateContent((prev) => ({
+                        ...prev,
+                        summit: { ...prev.summit, venue: e.target.value },
+                      }))
                     }
-                    placeholder="AITR Main Auditorium, Indore"
-                    className="w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2 text-sm text-white focus:border-[#C01E30] focus:outline-none"
+                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-gray-300 mb-1">
-                    Summary / Description
+                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                    Conclave Summary
                   </label>
                   <textarea
                     rows={4}
                     value={content.summit?.summary || ''}
                     onChange={(e) =>
-                      setContent({
-                        ...content,
-                        summit: { ...content.summit, summary: e.target.value },
-                      })
+                      updateContent((prev) => ({
+                        ...prev,
+                        summit: { ...prev.summit, summary: e.target.value },
+                      }))
                     }
-                    className="w-full rounded-xl border border-white/10 bg-black/40 p-3 text-xs text-white focus:border-[#C01E30] focus:outline-none"
+                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none leading-relaxed"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                    Button Label &amp; Link
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      placeholder="Button Label"
+                      value={content.summit?.primaryBtn?.label || ''}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          summit: {
+                            ...prev.summit,
+                            primaryBtn: { ...prev.summit?.primaryBtn, label: e.target.value },
+                          },
+                        }))
+                      }
+                      className="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Destination Link"
+                      value={content.summit?.primaryBtn?.link || ''}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          summit: {
+                            ...prev.summit,
+                            primaryBtn: { ...prev.summit?.primaryBtn, link: e.target.value },
+                          },
+                        }))
+                      }
+                      className="rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-mono text-[11px] focus:border-cyan-400 focus:outline-none"
+                    />
+                  </div>
                 </div>
               </div>
             )}
 
-            {/* ── 2. KEYNOTE SPEAKERS INSPECTOR ── */}
-            {activeTab === 'speakers' && (
+            {/* ── CASE 3: TEAM, ANCHORS & ROLES (Full Role Editor) ── */}
+            {selectedKey.startsWith('team') && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                  <div>
-                    <h3 className="text-sm font-bold text-white">Keynote Speakers</h3>
-                    <p className="text-xs text-gray-400">
-                      {content.speakers?.length || 0} Keynote guests hosted
-                    </p>
+                  <div className="flex items-center gap-2 text-white font-bold text-sm">
+                    <Users className="h-4 w-4 text-emerald-400" />
+                    <span>Team Anchors &amp; Roles</span>
                   </div>
                   <button
                     type="button"
-                    onClick={addSpeaker}
-                    className="flex items-center gap-1 rounded-lg bg-[#C01E30] px-2.5 py-1 text-xs font-bold text-white hover:bg-[#a01828]"
+                    onClick={() => {
+                      const newMember = {
+                        id: `team-${Date.now()}`,
+                        name: 'New Team Lead',
+                        role: 'core_team',
+                        designation: 'Head of Department',
+                        domain: 'Operational Domain',
+                        bio: 'Coordinating student teams and flagship conclave execution.',
+                        image: '',
+                        linkedin: 'https://linkedin.com',
+                        email: 'edc@acropolis.in',
+                      };
+                      updateContent((prev) => ({
+                        ...prev,
+                        team: [newMember, ...(prev.team || [])],
+                      }));
+                      setSelectedKey('team.0');
+                      showToast('New team role created! Edit details below.');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-500"
+                  >
+                    <Plus className="h-3 w-3" />
+                    <span>Add Role</span>
+                  </button>
+                </div>
+
+                {/* Team member selector pills */}
+                <div className="flex gap-1.5 overflow-x-auto pb-2 border-b border-white/10">
+                  {(content.team || []).map((m: any, idx: number) => (
+                    <button
+                      key={m.id || idx}
+                      type="button"
+                      onClick={() => setSelectedKey(`team.${idx}`)}
+                      className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all ${
+                        selectedKey === `team.${idx}`
+                          ? 'bg-cyan-500 text-black shadow'
+                          : 'bg-white/5 text-neutral-300 hover:bg-white/10'
+                      }`}
+                    >
+                      {m.name || `Member ${idx + 1}`}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Active Member Properties */}
+                {(() => {
+                  const idxStr = selectedKey.split('.')[1];
+                  const currentIdx = idxStr ? parseInt(idxStr, 10) : 0;
+                  const member = content.team?.[currentIdx] || content.team?.[0];
+                  if (!member) return <p className="text-neutral-400">No member selected.</p>;
+
+                  return (
+                    <div className="space-y-3.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-white">
+                          Editing Role #{currentIdx + 1}
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (currentIdx > 0) {
+                                updateContent((prev) => {
+                                  const list = [...(prev.team || [])];
+                                  const temp = list[currentIdx];
+                                  list[currentIdx] = list[currentIdx - 1];
+                                  list[currentIdx - 1] = temp;
+                                  return { ...prev, team: list };
+                                });
+                                setSelectedKey(`team.${currentIdx - 1}`);
+                              }
+                            }}
+                            disabled={currentIdx === 0}
+                            className="p-1 rounded bg-white/5 hover:bg-white/10 disabled:opacity-30"
+                            title="Move Up"
+                          >
+                            <MoveUp className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (currentIdx < (content.team?.length || 0) - 1) {
+                                updateContent((prev) => {
+                                  const list = [...(prev.team || [])];
+                                  const temp = list[currentIdx];
+                                  list[currentIdx] = list[currentIdx + 1];
+                                  list[currentIdx + 1] = temp;
+                                  return { ...prev, team: list };
+                                });
+                                setSelectedKey(`team.${currentIdx + 1}`);
+                              }
+                            }}
+                            disabled={currentIdx >= (content.team?.length || 0) - 1}
+                            className="p-1 rounded bg-white/5 hover:bg-white/10 disabled:opacity-30"
+                            title="Move Down"
+                          >
+                            <MoveDown className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (confirm(`Delete role for ${member.name}?`)) {
+                                updateContent((prev) => {
+                                  const list = [...(prev.team || [])];
+                                  list.splice(currentIdx, 1);
+                                  return { ...prev, team: list };
+                                });
+                                setSelectedKey('team.0');
+                                showToast('Role deleted.');
+                              }
+                            }}
+                            className="p-1 rounded bg-rose-500/20 text-rose-300 hover:bg-rose-500/30"
+                            title="Delete this role"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Photo preview and upload */}
+                      <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-black/40 p-3">
+                        <div className="h-16 w-16 rounded-xl overflow-hidden bg-neutral-800 border border-white/20 shrink-0 flex items-center justify-center">
+                          {member.image ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={member.image}
+                              alt={member.name}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <User className="h-8 w-8 text-neutral-500" />
+                          )}
+                        </div>
+                        <div className="space-y-1.5 flex-1">
+                          <label className="block text-[10px] text-neutral-400 uppercase font-bold">
+                            Profile Picture
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-cyan-500"
+                          >
+                            <Upload className="h-3.5 w-3.5" />
+                            <span>Upload Photo</span>
+                          </button>
+                          <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              if (file) {
+                                void handleImageUpload(file, (url) => {
+                                  updateContent((prev) => {
+                                    const list = [...(prev.team || [])];
+                                    list[currentIdx] = { ...list[currentIdx], image: url };
+                                    return { ...prev, team: list };
+                                  });
+                                });
+                              }
+                            }}
+                            className="hidden"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                          Full Name
+                        </label>
+                        <input
+                          type="text"
+                          value={member.name || ''}
+                          onChange={(e) =>
+                            updateContent((prev) => {
+                              const list = [...(prev.team || [])];
+                              list[currentIdx] = { ...list[currentIdx], name: e.target.value };
+                              return { ...prev, team: list };
+                            })
+                          }
+                          className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-bold focus:border-cyan-400 focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                            Official Designation
+                          </label>
+                          <input
+                            type="text"
+                            value={member.designation || ''}
+                            onChange={(e) =>
+                              updateContent((prev) => {
+                                const list = [...(prev.team || [])];
+                                list[currentIdx] = { ...list[currentIdx], designation: e.target.value };
+                                return { ...prev, team: list };
+                              })
+                            }
+                            className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                            Role Tier
+                          </label>
+                          <select
+                            value={member.role || 'core_team'}
+                            onChange={(e) =>
+                              updateContent((prev) => {
+                                const list = [...(prev.team || [])];
+                                list[currentIdx] = { ...list[currentIdx], role: e.target.value };
+                                return { ...prev, team: list };
+                              })
+                            }
+                            className="w-full rounded-lg border border-white/10 bg-black/40 px-2 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                          >
+                            <option value="director">Directorate</option>
+                            <option value="advisor">Faculty Advisor</option>
+                            <option value="core_team">Core Team / Lead</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                          Domain / Department
+                        </label>
+                        <input
+                          type="text"
+                          value={member.domain || ''}
+                          onChange={(e) =>
+                            updateContent((prev) => {
+                              const list = [...(prev.team || [])];
+                              list[currentIdx] = { ...list[currentIdx], domain: e.target.value };
+                              return { ...prev, team: list };
+                            })
+                          }
+                          placeholder="e.g. Technical Architecture, Corporate Relations"
+                          className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                          Bio / Responsibilities
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={member.bio || ''}
+                          onChange={(e) =>
+                            updateContent((prev) => {
+                              const list = [...(prev.team || [])];
+                              list[currentIdx] = { ...list[currentIdx], bio: e.target.value };
+                              return { ...prev, team: list };
+                            })
+                          }
+                          className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                            LinkedIn URL
+                          </label>
+                          <input
+                            type="text"
+                            value={member.linkedin || ''}
+                            onChange={(e) =>
+                              updateContent((prev) => {
+                                const list = [...(prev.team || [])];
+                                list[currentIdx] = { ...list[currentIdx], linkedin: e.target.value };
+                                return { ...prev, team: list };
+                              })
+                            }
+                            className="w-full rounded-lg border border-white/10 bg-black/40 px-2 py-1.5 text-white font-mono text-[11px] focus:border-cyan-400 focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                            Email
+                          </label>
+                          <input
+                            type="email"
+                            value={member.email || ''}
+                            onChange={(e) =>
+                              updateContent((prev) => {
+                                const list = [...(prev.team || [])];
+                                list[currentIdx] = { ...list[currentIdx], email: e.target.value };
+                                return { ...prev, team: list };
+                              })
+                            }
+                            className="w-full rounded-lg border border-white/10 bg-black/40 px-2 py-1.5 text-white font-mono text-[11px] focus:border-cyan-400 focus:outline-none"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+            )}
+
+            {/* ── CASE 4: SPEAKERS ARCHIVE ── */}
+            {selectedKey.startsWith('speakers') && (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between border-b border-white/10 pb-2">
+                  <div className="flex items-center gap-2 text-white font-bold text-sm">
+                    <Mic className="h-4 w-4 text-indigo-400" />
+                    <span>Keynote Speakers</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const newSpk = {
+                        id: `speaker-${Date.now()}`,
+                        name: 'New Keynote Speaker',
+                        designation: 'Founder & CEO',
+                        organization: 'Company Name',
+                        image: '/Past Speakers/Piyush Mishra.jpg',
+                        alt: 'Speaker Photo',
+                        edition: 'E-Summit',
+                        category: 'speaker',
+                        offsetY: 0,
+                      };
+                      updateContent((prev) => ({
+                        ...prev,
+                        speakers: [newSpk, ...(prev.speakers || [])],
+                      }));
+                      setSelectedKey('speakers.0');
+                      showToast('New speaker added!');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-indigo-500"
                   >
                     <Plus className="h-3 w-3" />
                     <span>Add Speaker</span>
                   </button>
                 </div>
 
-                {/* Speaker Cards Carousel / Accordion List */}
-                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                  {(content.speakers || []).map((spk: any, idx: number) => {
-                    const isSelected = selectedSpeakerIdx === idx;
-                    return (
-                      <div
-                        key={spk.id || idx}
-                        onClick={() => setSelectedSpeakerIdx(idx)}
-                        className={`flex items-center gap-3 rounded-xl border p-2.5 cursor-pointer transition-all ${
-                          isSelected
-                            ? 'border-[#00c4cc] bg-[#00c4cc]/10 shadow-sm'
-                            : 'border-white/5 bg-black/20 hover:bg-black/40'
-                        }`}
-                      >
-                        <img
-                          src={spk.image}
-                          alt={spk.name}
-                          className="h-10 w-10 rounded-full object-cover border border-white/20 shrink-0"
-                          onError={(e: any) => {
-                            e.target.src = '/Past Speakers/Piyush Mishra.jpg';
-                          }}
-                        />
-                        <div className="flex-1 min-w-0">
-                          <div className="text-xs font-bold text-white truncate">
-                            {spk.name}
-                          </div>
-                          <div className="text-[11px] text-gray-400 truncate">
-                            {spk.organization}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              moveSpeaker(idx, -1);
-                            }}
-                            className="p-1 text-gray-400 hover:text-white"
-                            title="Move Up"
-                          >
-                            <MoveUp className="h-3 w-3" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              moveSpeaker(idx, 1);
-                            }}
-                            className="p-1 text-gray-400 hover:text-white"
-                            title="Move Down"
-                          >
-                            <MoveDown className="h-3 w-3" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              removeSpeaker(idx);
-                            }}
-                            className="p-1 text-rose-400 hover:text-rose-300"
-                            title="Delete"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
+                {/* Speaker Selector Pills */}
+                <div className="flex gap-1.5 overflow-x-auto pb-2 border-b border-white/10">
+                  {(content.speakers || []).map((s: any, idx: number) => (
+                    <button
+                      key={s.id || idx}
+                      type="button"
+                      onClick={() => setSelectedKey(`speakers.${idx}`)}
+                      className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all ${
+                        selectedKey === `speakers.${idx}`
+                          ? 'bg-cyan-500 text-black shadow'
+                          : 'bg-white/5 text-neutral-300 hover:bg-white/10'
+                      }`}
+                    >
+                      {s.name || `Speaker ${idx + 1}`}
+                    </button>
+                  ))}
                 </div>
 
-                {/* Edit Form for Selected Speaker */}
-                {selectedSpeakerIdx !== null && content.speakers?.[selectedSpeakerIdx] && (
-                  <div className="rounded-xl border border-white/10 bg-black/30 p-3.5 space-y-3">
-                    <div className="text-xs font-bold text-[#00c4cc] uppercase tracking-wider">
-                      Editing Speaker #{selectedSpeakerIdx + 1}
-                    </div>
+                {/* Speaker Properties */}
+                {(() => {
+                  const idxStr = selectedKey.split('.')[1];
+                  const currentIdx = idxStr ? parseInt(idxStr, 10) : 0;
+                  const speaker = content.speakers?.[currentIdx] || content.speakers?.[0];
+                  if (!speaker) return <p className="text-neutral-400">No speaker selected.</p>;
 
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-300 mb-1">
-                        Full Name
-                      </label>
-                      <input
-                        type="text"
-                        value={content.speakers[selectedSpeakerIdx].name || ''}
-                        onChange={(e) => {
-                          const updated = [...content.speakers];
-                          updated[selectedSpeakerIdx].name = e.target.value;
-                          setContent({ ...content, speakers: updated });
-                        }}
-                        className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-white focus:border-[#C01E30] focus:outline-none"
-                      />
-                    </div>
+                  return (
+                    <div className="space-y-3.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-white">
+                          Speaker #{currentIdx + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (confirm(`Remove ${speaker.name}?`)) {
+                              updateContent((prev) => {
+                                const list = [...(prev.speakers || [])];
+                                list.splice(currentIdx, 1);
+                                return { ...prev, speakers: list };
+                              });
+                              setSelectedKey('speakers.0');
+                              showToast('Speaker removed.');
+                            }
+                          }}
+                          className="p-1 rounded bg-rose-500/20 text-rose-300 hover:bg-rose-500/30"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
 
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-300 mb-1">
-                        Designation / Role
-                      </label>
-                      <input
-                        type="text"
-                        value={content.speakers[selectedSpeakerIdx].designation || ''}
-                        onChange={(e) => {
-                          const updated = [...content.speakers];
-                          updated[selectedSpeakerIdx].designation = e.target.value;
-                          setContent({ ...content, speakers: updated });
-                        }}
-                        className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-white focus:border-[#C01E30] focus:outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-300 mb-1">
-                        Company / Organization
-                      </label>
-                      <input
-                        type="text"
-                        value={content.speakers[selectedSpeakerIdx].organization || ''}
-                        onChange={(e) => {
-                          const updated = [...content.speakers];
-                          updated[selectedSpeakerIdx].organization = e.target.value;
-                          setContent({ ...content, speakers: updated });
-                        }}
-                        className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-white focus:border-[#C01E30] focus:outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-300 mb-1">
-                        Photo Image URL or Upload
-                      </label>
-                      <div className="flex gap-2">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                          Speaker Name
+                        </label>
                         <input
                           type="text"
-                          value={content.speakers[selectedSpeakerIdx].image || ''}
-                          onChange={(e) => {
-                            const updated = [...content.speakers];
-                            updated[selectedSpeakerIdx].image = e.target.value;
-                            setContent({ ...content, speakers: updated });
-                          }}
-                          className="flex-1 rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-white focus:border-[#C01E30] focus:outline-none"
+                          value={speaker.name || ''}
+                          onChange={(e) =>
+                            updateContent((prev) => {
+                              const list = [...(prev.speakers || [])];
+                              list[currentIdx] = { ...list[currentIdx], name: e.target.value };
+                              return { ...prev, speakers: list };
+                            })
+                          }
+                          className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-bold focus:border-cyan-400 focus:outline-none"
                         />
-                        <label className="flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white/20 cursor-pointer">
-                          <Upload className="h-3 w-3" />
-                          <span>Upload</span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                            Designation
+                          </label>
                           <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(e) => {
-                              const f = e.target.files?.[0];
-                              if (f) {
-                                void handleImageUpload(
-                                  f,
-                                  (url) => {
-                                    const updated = [...content.speakers];
-                                    updated[selectedSpeakerIdx].image = url;
-                                    setContent({ ...content, speakers: updated });
-                                  },
-                                  `spk_${selectedSpeakerIdx}`
-                                );
-                              }
-                            }}
+                            type="text"
+                            value={speaker.designation || ''}
+                            onChange={(e) =>
+                              updateContent((prev) => {
+                                const list = [...(prev.speakers || [])];
+                                list[currentIdx] = { ...list[currentIdx], designation: e.target.value };
+                                return { ...prev, speakers: list };
+                              })
+                            }
+                            className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
                           />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                            Organization
+                          </label>
+                          <input
+                            type="text"
+                            value={speaker.organization || ''}
+                            onChange={(e) =>
+                              updateContent((prev) => {
+                                const list = [...(prev.speakers || [])];
+                                list[currentIdx] = { ...list[currentIdx], organization: e.target.value };
+                                return { ...prev, speakers: list };
+                              })
+                            }
+                            className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Photo URL & Offset */}
+                      <div>
+                        <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                          Image Source / URL
                         </label>
+                        <input
+                          type="text"
+                          value={speaker.image || ''}
+                          onChange={(e) =>
+                            updateContent((prev) => {
+                              const list = [...(prev.speakers || [])];
+                              list[currentIdx] = { ...list[currentIdx], image: e.target.value };
+                              return { ...prev, speakers: list };
+                            })
+                          }
+                          className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-mono text-[11px] focus:border-cyan-400 focus:outline-none"
+                        />
+                      </div>
+
+                      <div>
+                        <div className="flex justify-between text-[11px] text-neutral-400 mb-1">
+                          <span>Vertical Face Offset</span>
+                          <span className="font-mono text-cyan-400">{speaker.offsetY || 0}px</span>
+                        </div>
+                        <input
+                          type="range"
+                          min={-80}
+                          max={80}
+                          value={speaker.offsetY || 0}
+                          onChange={(e) =>
+                            updateContent((prev) => {
+                              const list = [...(prev.speakers || [])];
+                              list[currentIdx] = {
+                                ...list[currentIdx],
+                                offsetY: parseInt(e.target.value, 10),
+                              };
+                              return { ...prev, speakers: list };
+                            })
+                          }
+                          className="w-full accent-cyan-400"
+                        />
                       </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
               </div>
             )}
 
-            {/* ── 3. INVESTORS & VCS INSPECTOR ── */}
-            {activeTab === 'investors' && (
+            {/* ── CASE 5: ANGEL INVESTORS & VCS ── */}
+            {selectedKey.startsWith('investors') && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between border-b border-white/10 pb-2">
-                  <div>
-                    <h3 className="text-sm font-bold text-white">Angel Investors & VCs</h3>
-                    <p className="text-xs text-gray-400">
-                      {content.investors?.length || 0} Investors rendered in 3D Coverflow
-                    </p>
+                  <div className="flex items-center gap-2 text-white font-bold text-sm">
+                    <Users className="h-4 w-4 text-emerald-400" />
+                    <span>Angel Investors &amp; VCs</span>
                   </div>
                   <button
                     type="button"
-                    onClick={addInvestor}
-                    className="flex items-center gap-1 rounded-lg bg-[#C01E30] px-2.5 py-1 text-xs font-bold text-white hover:bg-[#a01828]"
+                    onClick={() => {
+                      const newInv = {
+                        id: `investor-${Date.now()}`,
+                        name: 'New Angel Investor',
+                        designation: 'Managing Partner',
+                        organization: 'Venture Capital',
+                        image: '/Past Speakers/Mahavir Pratap Sharma.jpg',
+                        category: 'investor',
+                        edition: 'PitchBiz',
+                        offsetY: 0,
+                      };
+                      updateContent((prev) => ({
+                        ...prev,
+                        investors: [newInv, ...(prev.investors || [])],
+                      }));
+                      setSelectedKey('investors.0');
+                      showToast('New investor added!');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-500"
                   >
                     <Plus className="h-3 w-3" />
                     <span>Add Investor</span>
                   </button>
                 </div>
 
-                {/* Investors List */}
-                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                  {(content.investors || []).map((inv: any, idx: number) => {
-                    const isSelected = selectedInvestorIdx === idx;
-                    return (
-                      <div
-                        key={inv.id || idx}
-                        onClick={() => setSelectedInvestorIdx(idx)}
-                        className={`flex items-center gap-3 rounded-xl border p-2.5 cursor-pointer transition-all ${
-                          isSelected
-                            ? 'border-[#00c4cc] bg-[#00c4cc]/10 shadow-sm'
-                            : 'border-white/5 bg-black/20 hover:bg-black/40'
-                        }`}
-                      >
-                        <img
-                          src={inv.image}
-                          alt={inv.name}
-                          className="h-10 w-10 rounded-full object-cover border border-white/20 shrink-0"
-                          onError={(e: any) => {
-                            e.target.src = '/Past Speakers/Ankur-Goyal.jpg';
-                          }}
-                        />
-                        <div className="flex-1 min-w-0">
-                          <div className="text-xs font-bold text-white truncate">
-                            {inv.name}
-                          </div>
-                          <div className="text-[11px] text-gray-400 truncate">
-                            {inv.organization}
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              moveInvestor(idx, -1);
-                            }}
-                            className="p-1 text-gray-400 hover:text-white"
-                          >
-                            <MoveUp className="h-3 w-3" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              moveInvestor(idx, 1);
-                            }}
-                            className="p-1 text-gray-400 hover:text-white"
-                          >
-                            <MoveDown className="h-3 w-3" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              removeInvestor(idx);
-                            }}
-                            className="p-1 text-rose-400 hover:text-rose-300"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
+                {/* Investor Selector Pills */}
+                <div className="flex gap-1.5 overflow-x-auto pb-2 border-b border-white/10">
+                  {(content.investors || []).map((inv: any, idx: number) => (
+                    <button
+                      key={inv.id || idx}
+                      type="button"
+                      onClick={() => setSelectedKey(`investors.${idx}`)}
+                      className={`shrink-0 rounded-lg px-2.5 py-1 text-[11px] font-bold transition-all ${
+                        selectedKey === `investors.${idx}`
+                          ? 'bg-cyan-500 text-black shadow'
+                          : 'bg-white/5 text-neutral-300 hover:bg-white/10'
+                      }`}
+                    >
+                      {inv.name || `Investor ${idx + 1}`}
+                    </button>
+                  ))}
                 </div>
 
-                {/* Selected Investor Edit Card */}
-                {selectedInvestorIdx !== null && content.investors?.[selectedInvestorIdx] && (
-                  <div className="rounded-xl border border-white/10 bg-black/30 p-3.5 space-y-3">
-                    <div className="text-xs font-bold text-[#00c4cc] uppercase tracking-wider">
-                      Editing Investor #{selectedInvestorIdx + 1}
-                    </div>
+                {/* Investor Properties */}
+                {(() => {
+                  const idxStr = selectedKey.split('.')[1];
+                  const currentIdx = idxStr ? parseInt(idxStr, 10) : 0;
+                  const inv = content.investors?.[currentIdx] || content.investors?.[0];
+                  if (!inv) return <p className="text-neutral-400">No investor selected.</p>;
 
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-300 mb-1">
-                        Full Name
-                      </label>
-                      <input
-                        type="text"
-                        value={content.investors[selectedInvestorIdx].name || ''}
-                        onChange={(e) => {
-                          const updated = [...content.investors];
-                          updated[selectedInvestorIdx].name = e.target.value;
-                          setContent({ ...content, investors: updated });
-                        }}
-                        className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-white focus:border-[#C01E30] focus:outline-none"
-                      />
-                    </div>
+                  return (
+                    <div className="space-y-3.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-white">
+                          Investor #{currentIdx + 1}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (confirm(`Remove ${inv.name}?`)) {
+                              updateContent((prev) => {
+                                const list = [...(prev.investors || [])];
+                                list.splice(currentIdx, 1);
+                                return { ...prev, investors: list };
+                              });
+                              setSelectedKey('investors.0');
+                              showToast('Investor removed.');
+                            }
+                          }}
+                          className="p-1 rounded bg-rose-500/20 text-rose-300 hover:bg-rose-500/30"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
 
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-300 mb-1">
-                        Designation / Role
-                      </label>
-                      <input
-                        type="text"
-                        value={content.investors[selectedInvestorIdx].designation || ''}
-                        onChange={(e) => {
-                          const updated = [...content.investors];
-                          updated[selectedInvestorIdx].designation = e.target.value;
-                          setContent({ ...content, investors: updated });
-                        }}
-                        className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-white focus:border-[#C01E30] focus:outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-300 mb-1">
-                        VC Fund / Angel Network
-                      </label>
-                      <input
-                        type="text"
-                        value={content.investors[selectedInvestorIdx].organization || ''}
-                        onChange={(e) => {
-                          const updated = [...content.investors];
-                          updated[selectedInvestorIdx].organization = e.target.value;
-                          setContent({ ...content, investors: updated });
-                        }}
-                        className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-white focus:border-[#C01E30] focus:outline-none"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-semibold text-gray-300 mb-1">
-                        Photo Image URL or Upload
-                      </label>
-                      <div className="flex gap-2">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                          Investor Name
+                        </label>
                         <input
                           type="text"
-                          value={content.investors[selectedInvestorIdx].image || ''}
-                          onChange={(e) => {
-                            const updated = [...content.investors];
-                            updated[selectedInvestorIdx].image = e.target.value;
-                            setContent({ ...content, investors: updated });
-                          }}
-                          className="flex-1 rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-white focus:border-[#C01E30] focus:outline-none"
+                          value={inv.name || ''}
+                          onChange={(e) =>
+                            updateContent((prev) => {
+                              const list = [...(prev.investors || [])];
+                              list[currentIdx] = { ...list[currentIdx], name: e.target.value };
+                              return { ...prev, investors: list };
+                            })
+                          }
+                          className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-bold focus:border-cyan-400 focus:outline-none"
                         />
-                        <label className="flex items-center gap-1 rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-white/20 cursor-pointer">
-                          <Upload className="h-3 w-3" />
-                          <span>Upload</span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                            Designation
+                          </label>
                           <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            onChange={(e) => {
-                              const f = e.target.files?.[0];
-                              if (f) {
-                                void handleImageUpload(
-                                  f,
-                                  (url) => {
-                                    const updated = [...content.investors];
-                                    updated[selectedInvestorIdx].image = url;
-                                    setContent({ ...content, investors: updated });
-                                  },
-                                  `inv_${selectedInvestorIdx}`
-                                );
-                              }
-                            }}
+                            type="text"
+                            value={inv.designation || ''}
+                            onChange={(e) =>
+                              updateContent((prev) => {
+                                const list = [...(prev.investors || [])];
+                                list[currentIdx] = { ...list[currentIdx], designation: e.target.value };
+                                return { ...prev, investors: list };
+                              })
+                            }
+                            className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
                           />
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                            Venture Fund / Network
+                          </label>
+                          <input
+                            type="text"
+                            value={inv.organization || ''}
+                            onChange={(e) =>
+                              updateContent((prev) => {
+                                const list = [...(prev.investors || [])];
+                                list[currentIdx] = { ...list[currentIdx], organization: e.target.value };
+                                return { ...prev, investors: list };
+                              })
+                            }
+                            className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                          Image Source / URL
                         </label>
+                        <input
+                          type="text"
+                          value={inv.image || ''}
+                          onChange={(e) =>
+                            updateContent((prev) => {
+                              const list = [...(prev.investors || [])];
+                              list[currentIdx] = { ...list[currentIdx], image: e.target.value };
+                              return { ...prev, investors: list };
+                            })
+                          }
+                          className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-mono text-[11px] focus:border-cyan-400 focus:outline-none"
+                        />
                       </div>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
               </div>
             )}
 
-            {/* ── 4. LEGACY TRANSFER & HANDOVER ── */}
-            {activeTab === 'handover' && (
+            {/* ── CASE 6: GLOBAL BUTTONS & CTAS (User's requirement: "each button") ── */}
+            {selectedKey === 'globalCtas' && (
               <div className="space-y-4">
-                <div className="border-b border-white/10 pb-2">
-                  <h3 className="text-sm font-bold text-white">Legacy Transfer &amp; Handover</h3>
-                  <p className="text-xs text-gray-400">
-                    Pass the website management rights to the next student developer without code.
-                  </p>
+                <div className="flex items-center gap-2 text-white font-bold text-sm border-b border-white/10 pb-2">
+                  <Target className="h-4 w-4 text-cyan-400" />
+                  <span>Global Call-To-Action Buttons</span>
                 </div>
 
-                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5 space-y-2">
-                  <div className="flex items-center gap-2 text-xs font-bold text-emerald-400">
-                    <Key className="h-4 w-4" />
-                    <span>How to Hand Over Legacy</span>
+                {/* Join EDC CTA */}
+                <div className="rounded-xl border border-white/10 bg-black/30 p-3 space-y-2">
+                  <span className="text-xs font-bold text-white block">Button 1: Apply to Join EDC</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      placeholder="Label"
+                      value={content.globalCtas?.joinEdc?.label || ''}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          globalCtas: {
+                            ...prev.globalCtas,
+                            joinEdc: { ...prev.globalCtas?.joinEdc, label: e.target.value },
+                          },
+                        }))
+                      }
+                      className="rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 text-white"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Link"
+                      value={content.globalCtas?.joinEdc?.link || ''}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          globalCtas: {
+                            ...prev.globalCtas,
+                            joinEdc: { ...prev.globalCtas?.joinEdc, link: e.target.value },
+                          },
+                        }))
+                      }
+                      className="rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 text-white font-mono text-[10px]"
+                    />
                   </div>
-                  <p className="text-xs text-gray-300 leading-relaxed">
-                    Simply give your successor:
-                    <br />
-                    1. <strong>URL:</strong> <code className="bg-black/40 px-1 py-0.5 rounded text-emerald-300">/developer</code>
-                    <br />
-                    2. <strong>Developer ID:</strong> <code className="bg-black/40 px-1 py-0.5 rounded text-emerald-300">developer@edc.acropolis.in</code>
-                    <br />
-                    3. <strong>Your Developer Password</strong>
-                  </p>
                 </div>
 
-                <form onSubmit={handleChangePassword} className="space-y-3 rounded-xl border border-white/10 bg-black/30 p-3.5">
-                  <div className="text-xs font-bold text-gray-300">Update Developer Password</div>
+                {/* Partner With Us CTA */}
+                <div className="rounded-xl border border-white/10 bg-black/30 p-3 space-y-2">
+                  <span className="text-xs font-bold text-white block">Button 2: Partner With Us</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      placeholder="Label"
+                      value={content.globalCtas?.partnerWithUs?.label || ''}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          globalCtas: {
+                            ...prev.globalCtas,
+                            partnerWithUs: { ...prev.globalCtas?.partnerWithUs, label: e.target.value },
+                          },
+                        }))
+                      }
+                      className="rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 text-white"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Link"
+                      value={content.globalCtas?.partnerWithUs?.link || ''}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          globalCtas: {
+                            ...prev.globalCtas,
+                            partnerWithUs: { ...prev.globalCtas?.partnerWithUs, link: e.target.value },
+                          },
+                        }))
+                      }
+                      className="rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 text-white font-mono text-[10px]"
+                    />
+                  </div>
+                </div>
+
+                {/* Contact Desk CTA */}
+                <div className="rounded-xl border border-white/10 bg-black/30 p-3 space-y-2">
+                  <span className="text-xs font-bold text-white block">Button 3: Contact Desk</span>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      placeholder="Label"
+                      value={content.globalCtas?.contactDesk?.label || ''}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          globalCtas: {
+                            ...prev.globalCtas,
+                            contactDesk: { ...prev.globalCtas?.contactDesk, label: e.target.value },
+                          },
+                        }))
+                      }
+                      className="rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 text-white"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Link"
+                      value={content.globalCtas?.contactDesk?.link || ''}
+                      onChange={(e) =>
+                        updateContent((prev) => ({
+                          ...prev,
+                          globalCtas: {
+                            ...prev.globalCtas,
+                            contactDesk: { ...prev.globalCtas?.contactDesk, link: e.target.value },
+                          },
+                        }))
+                      }
+                      className="rounded-lg border border-white/10 bg-black/50 px-2.5 py-1.5 text-white font-mono text-[10px]"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ── CASE 7: ANNOUNCEMENT MARQUEE ── */}
+            {selectedKey === 'announcement' && (
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 text-white font-bold text-sm border-b border-white/10 pb-2">
+                  <Sparkles className="h-4 w-4 text-amber-400" />
+                  <span>Top Announcement Marquee</span>
+                </div>
+
+                <div className="flex items-center justify-between rounded-xl border border-white/10 bg-black/30 p-3">
+                  <span className="text-xs font-semibold text-white">Enable Announcement Bar</span>
+                  <input
+                    type="checkbox"
+                    checked={Boolean(content.announcement?.enabled)}
+                    onChange={(e) =>
+                      updateContent((prev) => ({
+                        ...prev,
+                        announcement: { ...prev.announcement, enabled: e.target.checked },
+                      }))
+                    }
+                    className="h-4 w-4 accent-cyan-400"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                    Badge Tag (e.g. CONCLAVE)
+                  </label>
+                  <input
+                    type="text"
+                    value={content.announcement?.badge || ''}
+                    onChange={(e) =>
+                      updateContent((prev) => ({
+                        ...prev,
+                        announcement: { ...prev.announcement, badge: e.target.value },
+                      }))
+                    }
+                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-bold focus:border-cyan-400 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                    Announcement Message
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={content.announcement?.text || ''}
+                    onChange={(e) =>
+                      updateContent((prev) => ({
+                        ...prev,
+                        announcement: { ...prev.announcement, text: e.target.value },
+                      }))
+                    }
+                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                    Target Link / Destination
+                  </label>
+                  <input
+                    type="text"
+                    value={content.announcement?.link || ''}
+                    onChange={(e) =>
+                      updateContent((prev) => ({
+                        ...prev,
+                        announcement: { ...prev.announcement, link: e.target.value },
+                      }))
+                    }
+                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-mono text-[11px] focus:border-cyan-400 focus:outline-none"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* ── CASE 8: FOOTER, CONTACT & SOCIALS ── */}
+            {selectedKey === 'footer' && (
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 text-white font-bold text-sm border-b border-white/10 pb-2">
+                  <Phone className="h-4 w-4 text-blue-400" />
+                  <span>Footer &amp; Contact Desk</span>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                    Official Email
+                  </label>
+                  <input
+                    type="email"
+                    value={content.footer?.email || ''}
+                    onChange={(e) =>
+                      updateContent((prev) => ({
+                        ...prev,
+                        footer: { ...prev.footer, email: e.target.value },
+                      }))
+                    }
+                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-mono focus:border-cyan-400 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                    Official Phone
+                  </label>
+                  <input
+                    type="text"
+                    value={content.footer?.phone || ''}
+                    onChange={(e) =>
+                      updateContent((prev) => ({
+                        ...prev,
+                        footer: { ...prev.footer, phone: e.target.value },
+                      }))
+                    }
+                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-mono focus:border-cyan-400 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                    Campus Address
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={content.footer?.address || ''}
+                    onChange={(e) =>
+                      updateContent((prev) => ({
+                        ...prev,
+                        footer: { ...prev.footer, address: e.target.value },
+                      }))
+                    }
+                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                    Instagram Handle / URL
+                  </label>
+                  <input
+                    type="text"
+                    value={content.footer?.instagram || ''}
+                    onChange={(e) =>
+                      updateContent((prev) => ({
+                        ...prev,
+                        footer: { ...prev.footer, instagram: e.target.value },
+                      }))
+                    }
+                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-mono text-[11px] focus:border-cyan-400 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                    LinkedIn URL
+                  </label>
+                  <input
+                    type="text"
+                    value={content.footer?.linkedin || ''}
+                    onChange={(e) =>
+                      updateContent((prev) => ({
+                        ...prev,
+                        footer: { ...prev.footer, linkedin: e.target.value },
+                      }))
+                    }
+                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-mono text-[11px] focus:border-cyan-400 focus:outline-none"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* ── CASE 9: THEME & BRAND ACCENTS ── */}
+            {selectedKey === 'theme' && (
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 text-white font-bold text-sm border-b border-white/10 pb-2">
+                  <Palette className="h-4 w-4 text-fuchsia-400" />
+                  <span>Theme &amp; Brand Accent</span>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-1">
+                    Brand Name
+                  </label>
+                  <input
+                    type="text"
+                    value={content.theme?.brandName || 'EDC AITR'}
+                    onChange={(e) =>
+                      updateContent((prev) => ({
+                        ...prev,
+                        theme: { ...prev.theme, brandName: e.target.value },
+                      }))
+                    }
+                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-bold focus:border-cyan-400 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-semibold text-neutral-400 uppercase mb-2">
+                    Primary Accent Color
+                  </label>
+                  <div className="flex items-center gap-2 mb-3">
+                    {['#C01E30', '#D97706', '#10B981', '#6366F1', '#EC4899', '#3B82F6'].map(
+                      (color) => (
+                        <button
+                          key={color}
+                          type="button"
+                          onClick={() =>
+                            updateContent((prev) => ({
+                              ...prev,
+                              theme: { ...prev.theme, accentColor: color },
+                            }))
+                          }
+                          style={{ backgroundColor: color }}
+                          className={`h-7 w-7 rounded-full border-2 transition-transform ${
+                            content.theme?.accentColor === color
+                              ? 'border-white scale-110 shadow-lg'
+                              : 'border-transparent hover:scale-105'
+                          }`}
+                        />
+                      )
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    value={content.theme?.accentColor || '#C01E30'}
+                    onChange={(e) =>
+                      updateContent((prev) => ({
+                        ...prev,
+                        theme: { ...prev.theme, accentColor: e.target.value },
+                      }))
+                    }
+                    className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white font-mono focus:border-cyan-400 focus:outline-none"
+                  />
+                </div>
+              </div>
+            )}
+
+            {/* ── CASE 10: SUCCESSOR HANDOVER & PASSWORD TRANSFER ── */}
+            {selectedKey === 'handover' && (
+              <div className="space-y-4">
+                <div className="flex items-center gap-2 text-white font-bold text-sm border-b border-white/10 pb-2">
+                  <Key className="h-4 w-4 text-amber-400" />
+                  <span>Successor Handover &amp; Password</span>
+                </div>
+
+                <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300 leading-relaxed">
+                  <strong>Legacy Transfer:</strong> To hand over full site-editing control to the next tenure developer or junior team lead, update the developer password below and hand over this portal URL: <code className="font-mono text-white">/developer</code>.
+                </div>
+
+                <form onSubmit={handlePasswordChange} className="space-y-3">
                   <div>
-                    <label className="block text-[11px] font-semibold text-gray-400 mb-1">
-                      New Password
+                    <label className="block text-[10px] text-neutral-400 uppercase font-semibold mb-1">
+                      Current Password
                     </label>
                     <input
                       type="password"
-                      value={newDevPassword}
-                      onChange={(e) => setNewDevPassword(e.target.value)}
-                      placeholder="Minimum 6 characters"
                       required
-                      className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-white focus:border-[#C01E30] focus:outline-none"
+                      value={currentDevPassword}
+                      onChange={(e) => setCurrentDevPassword(e.target.value)}
+                      className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
                     />
                   </div>
+
                   <div>
-                    <label className="block text-[11px] font-semibold text-gray-400 mb-1">
+                    <label className="block text-[10px] text-neutral-400 uppercase font-semibold mb-1">
+                      New Password (min 6 characters)
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      value={newDevPassword}
+                      onChange={(e) => setNewDevPassword(e.target.value)}
+                      className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[10px] text-neutral-400 uppercase font-semibold mb-1">
                       Confirm New Password
                     </label>
                     <input
                       type="password"
+                      required
                       value={confirmDevPassword}
                       onChange={(e) => setConfirmDevPassword(e.target.value)}
-                      placeholder="Re-type new password"
-                      required
-                      className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-1.5 text-xs text-white focus:border-[#C01E30] focus:outline-none"
+                      className="w-full rounded-lg border border-white/10 bg-black/40 px-3 py-2 text-white focus:border-cyan-400 focus:outline-none"
                     />
                   </div>
 
                   {handoverStatus && (
-                    <div className="text-xs font-medium text-amber-300">{handoverStatus}</div>
+                    <div className="text-[11px] font-semibold text-amber-300">
+                      {handoverStatus}
+                    </div>
                   )}
 
                   <button
                     type="submit"
-                    className="w-full rounded-lg bg-[#C01E30] py-2 text-xs font-bold text-white hover:bg-[#a01828]"
+                    className="w-full rounded-xl bg-amber-600 py-2.5 text-xs font-bold text-white shadow hover:bg-amber-500"
                   >
-                    Save New Credentials
+                    Update Developer Credentials
                   </button>
                 </form>
               </div>
             )}
           </div>
-        </div>
-
-        {/* ── CENTER WORKSPACE: REAL-TIME CANVA CANVAS PREVIEW ── */}
-        <div className="flex-1 overflow-y-auto bg-[#0a0b0e] p-4 md:p-8 flex items-start justify-center">
-          <div
-            className={`transition-all duration-300 shadow-2xl overflow-hidden rounded-2xl border border-white/10 bg-[#fafafc] dark:bg-[#101011] text-[#030405] dark:text-[#f1f0ed] ${
-              viewport === 'mobile'
-                ? 'w-[375px] min-h-[720px] rounded-[36px] border-4 border-gray-700 my-4 shadow-2xl ring-12 ring-black/50'
-                : viewport === 'tablet'
-                ? 'w-[768px] min-h-[800px] my-4'
-                : 'w-full max-w-5xl'
-            }`}
-          >
-            {/* Mobile Device Status Bar Mockup */}
-            {viewport === 'mobile' && (
-              <div className="flex h-7 items-center justify-between bg-black px-6 text-[10px] text-gray-400 select-none">
-                <span>9:41</span>
-                <div className="h-3.5 w-16 rounded-full bg-gray-800" />
-                <span>5G 100%</span>
-              </div>
-            )}
-
-            {/* Live Render Content */}
-            <div className="p-4 sm:p-8 space-y-12">
-              {/* E-Summit Hero Banner Section Preview */}
-              <section
-                onClick={() => setActiveTab('summit')}
-                className="relative group rounded-2xl border-2 border-transparent hover:border-[#00c4cc] p-6 transition-all cursor-pointer bg-gradient-to-br from-[#fafafc] to-[#f4f4f6] dark:from-[#171719] dark:to-[#202022] shadow-sm"
-              >
-                <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-[#00c4cc] text-black text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
-                  <Palette className="h-3 w-3" />
-                  <span>Click to Edit Summit in Canva</span>
-                </div>
-
-                <div className="inline-flex items-center gap-2 rounded-full border border-[#C01E30]/20 bg-[#C01E30]/10 px-3 py-1 text-xs font-bold text-[#C01E30] mb-3">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>{content.summit?.badge || 'Flagship Annual Conclave'}</span>
-                </div>
-
-                <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight text-[#030405] dark:text-white">
-                  {content.summit?.title || 'E-Summit'}
-                </h2>
-
-                <p className="mt-1 text-base sm:text-lg font-medium text-[#C01E30]">
-                  {content.summit?.subtitle || 'The Most Awaited Event of EDC AITR'}
-                </p>
-
-                <div className="mt-4 flex flex-wrap items-center gap-4 text-xs font-semibold text-gray-600 dark:text-gray-400">
-                  <span className="rounded-lg bg-black/5 dark:bg-white/10 px-2.5 py-1">
-                    📅 {content.summit?.datesText || 'Dates to be Announced'}
-                  </span>
-                  <span className="rounded-lg bg-black/5 dark:bg-white/10 px-2.5 py-1">
-                    📍 {content.summit?.venue || 'AITR Main Auditorium, Indore'}
-                  </span>
-                </div>
-
-                <p className="mt-4 text-xs sm:text-sm text-gray-600 dark:text-gray-300 leading-relaxed max-w-2xl">
-                  {content.summit?.summary}
-                </p>
-              </section>
-
-              {/* Keynote Speakers Section Preview */}
-              <section
-                onClick={() => setActiveTab('speakers')}
-                className="relative group rounded-2xl border-2 border-transparent hover:border-[#00c4cc] p-4 transition-all cursor-pointer"
-              >
-                <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-[#00c4cc] text-black text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 z-10">
-                  <Palette className="h-3 w-3" />
-                  <span>Click to Edit Speakers ({content.speakers?.length})</span>
-                </div>
-
-                <div className="mb-4">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#C01E30]">
-                    Keynote Archive
-                  </span>
-                  <h3 className="text-xl sm:text-2xl font-bold">Guests We Hosted</h3>
-                </div>
-
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {(content.speakers || []).slice(0, 8).map((spk: any, i: number) => (
-                    <div
-                      key={spk.id || i}
-                      className="rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#1a1c24] p-3 text-center shadow-xs"
-                    >
-                      <img
-                        src={spk.image}
-                        alt={spk.name}
-                        className="mx-auto h-16 w-16 rounded-full object-cover border border-black/10 mb-2"
-                        onError={(e: any) => {
-                          e.target.src = '/Past Speakers/Piyush Mishra.jpg';
-                        }}
-                      />
-                      <div className="text-xs font-bold truncate">{spk.name}</div>
-                      <div className="text-[10px] text-gray-500 truncate">{spk.organization}</div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              {/* Angel Investors & VCs 3D Slideshow Section Preview */}
-              <section
-                onClick={() => setActiveTab('investors')}
-                className="relative group rounded-2xl border-2 border-transparent hover:border-[#00c4cc] p-4 transition-all cursor-pointer"
-              >
-                <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity bg-[#00c4cc] text-black text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1 z-10">
-                  <Palette className="h-3 w-3" />
-                  <span>Click to Edit Investors ({content.investors?.length})</span>
-                </div>
-
-                <div className="mb-4">
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-[#C01E30]">
-                    Venture Partners
-                  </span>
-                  <h3 className="text-xl sm:text-2xl font-bold">Angel Investors &amp; VCs</h3>
-                </div>
-
-                <div className="h-72 w-full relative overflow-hidden rounded-xl bg-black/10 dark:bg-black/40">
-                  <Smooth3DSlideshow
-                    slides={investorSlides}
-                    cardWidth={viewport === 'mobile' ? 240 : 320}
-                    cardHeight={viewport === 'mobile' ? 260 : 260}
-                    radius={4}
-                    tilt={8}
-                    sideTilt={5}
-                    gap={5}
-                    opacity={70}
-                    showTitle={true}
-                    titleColor="#ffffff"
-                  />
-                </div>
-              </section>
-            </div>
-          </div>
-        </div>
+        </aside>
       </div>
+
+      {/* ── TOAST NOTIFICATION ── */}
+      {toastMessage && (
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 rounded-2xl border border-emerald-500/40 bg-[#12151c] px-4 py-3 text-xs font-bold text-emerald-300 shadow-2xl animate-in slide-in-from-bottom-3">
+          <Sparkles className="h-4 w-4 text-emerald-400" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,4 +1,20 @@
 {
+  "hero": {
+    "eyebrow": "Entrepreneurship Development Cell · Acropolis Indore",
+    "headline": "Empowering the Next Wave of",
+    "headlineAccent": "Student Founders",
+    "description": "Operating in partnership with the AIIH Foundation (Acropolis Institutional Incubation Hub), EDC AITR guides student builders from first hardware prototype to DPIIT recognition, pre-incubation grants, and angel investment across Central India.",
+    "primaryBtn": {
+      "label": "Explore Live Events",
+      "link": "/events",
+      "variant": "crimson-solid"
+    },
+    "secondaryBtn": {
+      "label": "Sign In to Portal",
+      "link": "/account",
+      "variant": "outline"
+    }
+  },
   "summit": {
     "title": "E-Summit",
     "subtitle": "The Most Awaited Event of EDC AITR",
@@ -253,5 +269,224 @@
       "category": "investor",
       "offsetY": 0
     }
-  ]
+  ],
+  "initiatives": [
+    {
+      "code": "SUMMIT",
+      "title": "E-Summit (Annual Conclave)",
+      "summary": "Flagship three-day entrepreneurship conclave uniting founders, venture partners, policymakers, and student builders across Madhya Pradesh.",
+      "cadence": "Annual · March Edition",
+      "link": "/events/fokus-x-e-summit-2026",
+      "btnLabel": "Inspect Conclave",
+      "image": "/Images/events/edc-event-22.webp"
+    },
+    {
+      "code": "PITCHBIZ",
+      "title": "PitchBiz Investment Arena",
+      "summary": "High-conviction live pitch floor where vetted student startups present directly to TiE MP, Lead Angels Network, and MP Angel Network.",
+      "cadence": "Bi-Annual · Seed & Pre-Seed",
+      "link": "/events/pitchbiz-investment-arena-2026",
+      "btnLabel": "View Pitch Floor",
+      "image": "/Images/events/edc-event-07.jpg"
+    },
+    {
+      "code": "INCUBATION",
+      "title": "AIIH Venture Pre-Incubation",
+      "summary": "Structured venture pre-incubation cohort co-run with AIIH Foundation offering prototyping labs, cloud credits, and milestone reviews.",
+      "cadence": "Multi-Stage · AIIH Backed",
+      "link": "/contact",
+      "btnLabel": "Learn More",
+      "image": "/Images/events/edc-event-16.jpg"
+    },
+    {
+      "code": "KRIYETA",
+      "title": "Kriyeta National Hackathon",
+      "summary": "Intensive 48-hour product engineering sprint bringing nationwide student teams to build deployable software and hardware prototypes.",
+      "cadence": "48-Hour National Sprint",
+      "link": "/events/kriyeta-national-hackathon-4",
+      "btnLabel": "Inspect Sprint",
+      "image": "/Images/events/edc-event-17.jpg"
+    },
+    {
+      "code": "MASTERS",
+      "title": "Founder Masterclasses & PMx",
+      "summary": "Hands-on operator bootcamps covering SaaS unit economics, GTM playbooks, product teardowns, cap tables, and institutional term sheets.",
+      "cadence": "Monthly Operator Series",
+      "link": "/events",
+      "btnLabel": "Browse Masterclasses",
+      "image": "/Images/events/edc-event-19.webp"
+    },
+    {
+      "code": "TEDX",
+      "title": "TEDx Acropolis & Disruptive Dialogues",
+      "summary": "Curated long-form fireside dialogues challenging orthodoxies across technology, design, grassroots manufacturing, and social leadership.",
+      "cadence": "Curated Speaker Series",
+      "link": "/events",
+      "btnLabel": "View Dialogues",
+      "image": "/Images/events/edc-event-26.webp"
+    }
+  ],
+  "metrics": [
+    {
+      "value": "2 Lakh+",
+      "label": "Audience Reach",
+      "detail": "Cumulative digital & on-ground founder audience across Central India"
+    },
+    {
+      "value": "50+",
+      "label": "Startups Supported",
+      "detail": "Student & alumni ventures pre-incubated with AIIH Foundation"
+    },
+    {
+      "value": "₹1.5 Cr+",
+      "label": "Grants & Funding Pipeline",
+      "detail": "Facilitated across DPIIT, MP Startup Policy, and NIDHI-EIR programs"
+    },
+    {
+      "value": "45+",
+      "label": "Marquee Speakers Hosted",
+      "detail": "Unicorn founders, operators, venture investors, and cultural icons"
+    },
+    {
+      "value": "12 Teams",
+      "label": "Operational Divisions",
+      "detail": "Student-led execution architecture powering year-round conclaves"
+    },
+    {
+      "value": "4 Cities",
+      "label": "Regional Transit Coverage",
+      "detail": "Dedicated Acropolis campus transit connecting Indore, Dewas, Ujjain, Maksi"
+    }
+  ],
+  "team": [
+    {
+      "id": "director-1",
+      "name": "Dr. S. C. Sharma",
+      "role": "director",
+      "designation": "Director & Patron",
+      "domain": "Institutional Directorate",
+      "bio": "Steering academic excellence and venture creation at Acropolis Institute of Technology and Research.",
+      "image": "/Images/events/edc-event-01.jpg",
+      "linkedin": "https://linkedin.com",
+      "email": "director@acropolis.in"
+    },
+    {
+      "id": "advisor-1",
+      "name": "Prof. Nitin Kulkarni",
+      "role": "advisor",
+      "designation": "Faculty Advisor & Head of Incubation",
+      "domain": "Academic Advisory",
+      "bio": "Guiding student startups from ideation to seed grants through AIIH Foundation.",
+      "image": "/Images/events/edc-event-06.jpg",
+      "linkedin": "https://linkedin.com",
+      "email": "edc@acropolis.in"
+    },
+    {
+      "id": "advisor-2",
+      "name": "Dr. Shilpa Bhati",
+      "role": "advisor",
+      "designation": "Associate Faculty Advisor",
+      "domain": "Student Affairs & Mentorship",
+      "bio": "Mentoring student leads and coordinating inter-collegiate entrepreneurship summits.",
+      "image": "",
+      "linkedin": "https://linkedin.com",
+      "email": "edc@acropolis.in"
+    },
+    {
+      "id": "lead-president",
+      "name": "President",
+      "role": "core_team",
+      "designation": "Student President",
+      "domain": "Executive Council",
+      "bio": "Leading the overall vision, execution, and external alliances for EDC AITR.",
+      "image": "",
+      "linkedin": "https://linkedin.com",
+      "email": "edc@acropolis.in"
+    },
+    {
+      "id": "lead-tech",
+      "name": "Technical Lead",
+      "role": "core_team",
+      "designation": "Head of Engineering & Digital Systems",
+      "domain": "Technical & Web Architecture",
+      "bio": "Architecting digital portal, gate check-in systems, and event infrastructure.",
+      "image": "",
+      "linkedin": "https://linkedin.com",
+      "email": "edc@acropolis.in"
+    },
+    {
+      "id": "lead-corporate",
+      "name": "Corporate Relations Lead",
+      "role": "core_team",
+      "designation": "Head of Corporate Relations & Sponsorships",
+      "domain": "Corporate Relations",
+      "bio": "Managing brand sponsorships, venture capital partnerships, and keynote delegations.",
+      "image": "",
+      "linkedin": "https://linkedin.com",
+      "email": "edc@acropolis.in"
+    },
+    {
+      "id": "lead-ops",
+      "name": "Operations Lead",
+      "role": "core_team",
+      "designation": "Head of Operations & Logistics",
+      "domain": "Ground Operations",
+      "bio": "Managing stage logistics, delegate crowd flow, ticketing, and hall management.",
+      "image": "",
+      "linkedin": "https://linkedin.com",
+      "email": "edc@acropolis.in"
+    },
+    {
+      "id": "lead-media",
+      "name": "Media & PR Lead",
+      "role": "core_team",
+      "designation": "Head of Media & Public Relations",
+      "domain": "Media & Branding",
+      "bio": "Directing digital campaigns, cinematography, press releases, and ecosystem reach.",
+      "image": "",
+      "linkedin": "https://linkedin.com",
+      "email": "edc@acropolis.in"
+    }
+  ],
+  "announcement": {
+    "enabled": true,
+    "badge": "FLAGSHIP CONCLAVE",
+    "text": "E-Summit 2026: Central India’s Most Awaited Conclave · Announcing Soon",
+    "link": "/#summit"
+  },
+  "globalCtas": {
+    "joinEdc": {
+      "label": "Apply to Join EDC",
+      "link": "/account/apply",
+      "variant": "crimson-solid"
+    },
+    "partnerWithUs": {
+      "label": "Request Partnership Deck",
+      "link": "/contact",
+      "variant": "outline"
+    },
+    "contactDesk": {
+      "label": "Submit Startup Brief",
+      "link": "/contact",
+      "variant": "outline"
+    },
+    "navButton": {
+      "label": "Portal",
+      "link": "/account",
+      "variant": "glass"
+    }
+  },
+  "footer": {
+    "tagline": "Empowering Student Founders Across Central India",
+    "email": "edc@acropolis.in",
+    "phone": "+91 731 473 0000",
+    "address": "Acropolis Institute of Technology & Research, Bypass Road, Manglia Square, Indore, MP 453771",
+    "instagram": "https://instagram.com/edc_acropolis",
+    "linkedin": "https://linkedin.com/company/edc-aitr",
+    "youtube": "https://youtube.com/@edc_aitr"
+  },
+  "theme": {
+    "accentColor": "#C01E30",
+    "brandName": "EDC AITR"
+  }
 }
