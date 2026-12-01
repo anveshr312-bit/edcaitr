@@ -3,13 +3,12 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, useMemo } from 'react';
-import { ArrowRight, ArrowUpRight, Globe, Zap } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Globe, LayoutDashboard } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { createClient } from '../../lib/supabase/client';
 import { EdcLogo } from '../ui/Primitives';
 import { FooterParticleLogo } from '../ui/FooterParticleLogo';
 import { GooeyNav, type GooeyNavItem } from '../ui/GooeyNav';
-import { MinimalGridBackground } from '../ui/MinimalGridBackground';
 import { ThemeToggleButton } from '../ui/ThemeToggle';
 import { GooeySearch, type SearchResultItem } from '../ui/GooeySearch';
 import { NotificationsDrawer } from '../ui/NotificationsDrawer';
@@ -201,22 +200,20 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-clip bg-[var(--color-1-mood)] text-[var(--color-2-mood)] transition-colors duration-200">
-      {/* Background canvas: Minimal, professional architectural grid with top ambient glow and vignette mask */}
-      <MinimalGridBackground variant="grid" size={48} interactive />
-
       {/* Staff Public Website Awareness Banner */}
       {isStaffUser && !isWorkspaceRoute && (
-        <div className="relative z-50 border-b border-[#C01E30]/20 bg-[#C01E30]/[0.08] px-4 py-1.5 text-center text-xs text-[#C01E30] dark:text-[#E67C87] flex items-center justify-center gap-2 font-medium">
-          <span>Signed in as <strong className="capitalize">{role.replace('_', ' ')}</strong> · You are viewing the public website</span>
-          <Link href="/workspace" className="inline-flex items-center gap-1 font-bold underline hover:opacity-80">
-            <span>Return to Workspace Hub</span>
+        <div className="relative z-50 border-b border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-1.5 text-center text-xs text-[var(--text-secondary)] flex items-center justify-center gap-2 font-medium">
+          <span>Signed in as <strong className="capitalize text-[var(--color-2-mood)]">{role.replace('_', ' ')}</strong></span>
+          <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
+          <Link href="/workspace" className="inline-flex items-center gap-1 font-semibold text-[#C01E30] dark:text-[#E67C87] hover:underline">
+            <span>Workspace Hub</span>
             <ArrowRight className="h-3 w-3" />
           </Link>
         </div>
       )}
 
-      {/* Unslopped Frosted Glass Header - On mobile check-in mode, hidden to give gate volunteers full-screen viewport */}
-      <header className={`sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--surface)]/85 backdrop-blur-xl backdrop-saturate-150 shadow-xs transition-colors ${pathname.includes('/checkin') ? 'hidden sm:block' : ''
+      {/* Editorial Header */}
+      <header className={`sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--surface)] transition-colors ${pathname.includes('/checkin') ? 'hidden sm:block' : ''
         }`}>
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2 sm:px-6 md:h-[68px] md:flex-nowrap md:gap-4 md:py-0">
           {/* Logo */}
@@ -288,22 +285,22 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
                 {isWorkspaceRoute ? (
                   <Link
                     href="/"
-                    className="inline-flex h-9 items-center gap-1 rounded-full border border-border/70 bg-secondary/70 px-2.5 sm:px-3 text-xs font-semibold text-foreground hover:bg-secondary hover:border-border transition-all"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-2.5 sm:px-3 text-xs font-medium text-[var(--color-2-mood)] hover:border-[var(--border-strong)] transition-colors"
                     title="View the public website"
                   >
-                    <Globe className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span className="hidden sm:inline">Public Website</span>
+                    <Globe className="h-3.5 w-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />
+                    <span className="hidden sm:inline">Public Site</span>
                     <span className="sm:hidden">Site</span>
-                    <ArrowUpRight className="h-3 w-3 opacity-60 hidden sm:inline" />
+                    <ArrowUpRight className="h-3 w-3 opacity-60 hidden sm:inline" strokeWidth={1.5} />
                   </Link>
                 ) : (
                   <Link
                     href="/workspace"
-                    className="inline-flex h-9 items-center gap-1 rounded-full border border-[#C01E30]/40 bg-[#C01E30]/10 px-2.5 sm:px-3 text-xs font-semibold text-[#C01E30] hover:bg-[#C01E30]/20 transition-all shadow-xs"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-2.5 sm:px-3 text-xs font-medium text-[var(--color-2-mood)] hover:border-[#C01E30] hover:text-[#C01E30] transition-colors"
                     title="Switch to Workspace Hub"
                   >
-                    <Zap className="h-3.5 w-3.5 fill-[#C01E30]" />
-                    <span className="hidden sm:inline">Workspace Hub</span>
+                    <LayoutDashboard className="h-3.5 w-3.5 text-[#C01E30]" strokeWidth={1.5} />
+                    <span className="hidden sm:inline">Workspace</span>
                     <span className="sm:hidden">Hub</span>
                   </Link>
                 )}
@@ -314,10 +311,10 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
             {user ? (
               <Link
                 href="/account/dashboard"
-                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border/60 bg-secondary/80 px-3 text-xs font-semibold text-foreground hover:border-[#C01E30] hover:bg-secondary transition-colors"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 text-xs font-medium text-[var(--color-2-mood)] hover:border-[var(--border-strong)] transition-colors"
                 title={user.email ? `Signed in as ${user.email}` : 'My Account'}
               >
-                <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" aria-hidden="true" />
                 <span className="max-w-[80px] sm:max-w-[110px] truncate">
                   {fullName ? fullName.split(' ')[0] : 'Dashboard'}
                 </span>
@@ -325,9 +322,9 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
             ) : (
               <Link
                 href="/account"
-                className="inline-flex h-9 items-center rounded-full bg-[#C01E30] px-4 text-xs font-bold text-white shadow-xs hover:bg-[#a01828] transition-colors"
+                className="inline-flex h-8 items-center rounded-lg bg-[#C01E30] px-3.5 text-xs font-medium text-white hover:bg-[#9E1625] transition-colors"
               >
-                Sign In
+                Sign in
               </Link>
             )}
 
