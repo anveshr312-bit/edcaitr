@@ -24,8 +24,12 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.tear-ticket[data-disabled] {
-  opacity: 0.6;
+.tear-ticket[data-disabled]:not([data-used]) {
+  opacity: 1;
+}
+
+.tear-ticket[data-disabled][data-used] {
+  opacity: 0.88;
 }
 
 .tear-ticket__stage {

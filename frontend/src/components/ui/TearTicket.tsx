@@ -165,6 +165,8 @@ export default function TearTicket({
   const controlled = torn !== undefined;
   const [inner, setInner] = useState(defaultTorn);
   const used = controlled ? torn : inner;
+  const [visualUsed, setVisualUsed] = useState(used);
+  const prevUsedRef = useRef(used);
   const [grabbing, setGrabbing] = useState(false);
   const [instant, setInstant] = useState(used);
   const [fit, setFit] = useState(1);
@@ -179,7 +181,7 @@ export default function TearTicket({
     [width, height, stubSize, radius, holes, holeSize, notch, roughness, vertical]
   );
   const cfg = useRef<any>({});
-  cfg.current = { geo, tearAngle, stretch, resistance, height, notch, reduce, onTear, controlled };
+  cfg.current = { geo, tearAngle, stretch, resistance, height, notch, reduce, onTear, controlled, used };
   const sim = useRef<any>({
     raf: 0,
     last: 0,
@@ -312,6 +314,7 @@ export default function TearTicket({
   const finish = () => {
     const c = cfg.current;
     if (stubRef.current) stubRef.current.style.visibility = 'hidden';
+    setVisualUsed(true);
     if (!c.controlled) setInner(true);
     c.onTear?.();
   };
@@ -322,7 +325,28 @@ export default function TearTicket({
     const dt = clamp((now - s.last) / 1000, 0.001, 0.034);
     s.last = now;
     const limit = rad(c.tearAngle);
-    if (s.phase === 'held') {
+    if (s.phase === 'auto') {
+      s.age += dt;
+      const progress = clamp(s.age / 0.28, 0, 1);
+      s.theta = progress * (limit + 0.14);
+      s.sx = (c.geo.vertical ? 0 : 3) * progress;
+      s.sy = (c.geo.vertical ? 3 : 0) * progress;
+      let left = 0;
+      c.geo.bridges.forEach((b: any, i: number) => {
+        if (s.snapped[i]) return;
+        const d = Math.abs(b.mid - s.hingeV);
+        if (2 * d * Math.sin(s.theta / 2) + progress * 6 > c.stretch * 0.7 || progress >= 0.92) {
+          s.snapped[i] = true;
+          s.snapAt[i] = now;
+          s.bv -= 520 / c.geo.bridges.length;
+        } else left += 1;
+      });
+      if (left === 0 || progress >= 1) {
+        s.phase = 'drop';
+        s.age = 0;
+        s.bv -= 160;
+      }
+    } else if (s.phase === 'held') {
       const count = c.geo.bridges.length;
       let intact = 0;
       for (let i = 0; i < count; i += 1) if (!s.snapped[i]) intact += 1;
@@ -427,16 +451,53 @@ export default function TearTicket({
     s.snapped = [];
     s.snapAt = [];
     s.span = [];
-    if (stubRef.current) stubRef.current.style.visibility = '';
+    if (stubRef.current) stubRef.current.style.visibility = cfg.current.used ? 'hidden' : '';
     paint(performance.now());
   };
 
   useEffect(() => {
+    const wasUsed = prevUsedRef.current;
+    prevUsedRef.current = used;
+
     if (used) {
       const s = sim.current;
-      if (s.phase === 'idle' && stubRef.current) stubRef.current.style.visibility = 'hidden';
+      if (!wasUsed && !reduce && s.phase === 'idle') {
+        // Animate realistic peel & drop when torn state flips live (e.g. from counter scan)
+        cancelAnimationFrame(s.raf);
+        const end = geo.ends[0];
+        s.sign = geo.vertical ? -1 : 1;
+        s.hinge = { x: end.x, y: end.y };
+        s.hingeV = end.v;
+        if (stubRef.current) {
+          stubRef.current.style.transformOrigin = `${s.hinge.x}px ${s.hinge.y}px`;
+          stubRef.current.style.visibility = '';
+        }
+        s.theta = 0;
+        s.thetaV = 0;
+        s.sx = 0;
+        s.sy = 0;
+        s.vx = geo.vertical ? 95 : 140;
+        s.vy = geo.vertical ? 180 : -95;
+        s.spin = 2.6 * s.sign;
+        s.fade = 1;
+        s.age = 0;
+        s.snapped = [];
+        s.snapAt = [];
+        s.span = [];
+        s.phase = 'auto';
+        setInstant(false);
+        run();
+        return;
+      }
+
+      if (s.phase === 'idle') {
+        setVisualUsed(true);
+        if (stubRef.current) stubRef.current.style.visibility = 'hidden';
+      }
       return;
     }
+
+    setVisualUsed(false);
     setInstant(false);
     reset();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -566,9 +627,9 @@ export default function TearTicket({
     <div
       ref={rootRef}
       className={`tear-ticket${className ? ` ${className}` : ''}`}
-      data-used={used ? '' : undefined}
+      data-used={visualUsed ? '' : undefined}
       data-orientation={orientation}
-      data-shift={used && recenter ? (vertical ? 'y' : 'x') : undefined}
+      data-shift={visualUsed && recenter ? (vertical ? 'y' : 'x') : undefined}
       data-instant={instant ? '' : undefined}
       data-grabbing={grabbing ? '' : undefined}
       data-disabled={disabled ? '' : undefined}

@@ -4,9 +4,12 @@ import {
   generateCouponsForRegistration,
   parseEventFoodConfig,
 } from '@/lib/events/foodCoupons';
+import { getRedemptionsForRegistration } from '@/lib/events/foodCouponsServer';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id: registrationId } = await params;
@@ -39,51 +42,25 @@ export async function GET(
 
   const event = Array.isArray(reg.events) ? reg.events[0] : reg.events;
   if (!event) {
-    return NextResponse.json({ coupons: [] });
+    return NextResponse.json(
+      { coupons: [] },
+      { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+    );
   }
 
   const foodConfig = parseEventFoodConfig(event);
   if (!foodConfig.enabled) {
-    return NextResponse.json({ coupons: [] });
+    return NextResponse.json(
+      { coupons: [] },
+      { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+    );
   }
 
   const participantName = Array.isArray(reg.profiles)
     ? reg.profiles[0]?.full_name
-    : (reg.profiles as any)?.full_name || 'Attendee';
+    : (reg.profiles as { full_name?: string } | null)?.full_name || 'Attendee';
 
-  // Fetch redemptions from event_manuals or food_coupons
-  const redemptions: Record<string, { redeemed_at: string; redeemed_by?: string }> = {};
-
-  try {
-    const { data: dbCoupons } = await admin
-      .from('food_coupons')
-      .select('qr_token, status, redeemed_at, redeemed_by')
-      .eq('registration_id', registrationId)
-      .eq('status', 'redeemed');
-
-    if (dbCoupons) {
-      for (const c of dbCoupons) {
-        if (c.redeemed_at) {
-          redemptions[c.qr_token] = { redeemed_at: c.redeemed_at, redeemed_by: c.redeemed_by };
-        }
-      }
-    }
-  } catch {}
-
-  try {
-    const { data: logs } = await admin
-      .from('event_manuals')
-      .select('title, created_at, content')
-      .eq('event_id', event.id)
-      .like('title', `[FOOD_REDEEM]:EDC-COUPON:${event.id}:${registrationId}:%`);
-
-    if (logs) {
-      for (const log of logs) {
-        const token = log.title.replace('[FOOD_REDEEM]:', '');
-        redemptions[token] = { redeemed_at: log.created_at };
-      }
-    }
-  } catch {}
+  const redemptions = await getRedemptionsForRegistration(event.id, registrationId);
 
   const coupons = generateCouponsForRegistration({
     eventId: event.id,
@@ -95,5 +72,8 @@ export async function GET(
     redemptions,
   });
 
-  return NextResponse.json({ coupons });
+  return NextResponse.json(
+    { coupons },
+    { headers: { 'Cache-Control': 'no-store, no-cache, must-revalidate' } }
+  );
 }

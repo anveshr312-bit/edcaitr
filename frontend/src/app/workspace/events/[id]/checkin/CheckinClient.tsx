@@ -75,6 +75,8 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const lastScannedRef = useRef<{ token: string; timestamp: number } | null>(null);
+  const scanTickRef = useRef(0);
+  const busyRef = useRef(false);
 
   // Low Network / Offline State
   const [isOffline, setIsOffline] = useState(false);
@@ -251,6 +253,7 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
       }
       lastScannedRef.current = { token, timestamp: now };
 
+      busyRef.current = true;
       setBusy(true);
 
       // Auto-detect coupon mode if token starts with EDC-COUPON
@@ -317,29 +320,42 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
       try {
         // If device is completely offline, verify against local cache immediately
         if (isOffline) {
-          const handled = tryOfflineVerification();
-          if (!handled) {
+          if (activeMode === 'food') {
             playFeedback(false);
             setResult({
               ok: false,
-              message: 'Token not found in offline roster cache.',
-              detail: 'Connect to internet to verify new registrations.',
+              message: 'Device is offline.',
+              detail: 'Connect to internet to verify & tear meal coupons.',
             });
+          } else {
+            const handled = tryOfflineVerification();
+            if (!handled) {
+              playFeedback(false);
+              setResult({
+                ok: false,
+                message: 'Token not found in offline roster cache.',
+                detail: 'Connect to internet to verify new registrations.',
+              });
+            }
           }
           setTokenInput('');
+          busyRef.current = false;
           setBusy(false);
           return;
         }
 
-        // Live network request with 4-second timeout to avoid gate freezes in low-network spots
+        // Live network request with 10-second timeout (tolerates serverless cold starts)
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 4000);
+        const timeoutId = setTimeout(() => controller.abort(), 10000);
 
         if (activeMode === 'food') {
           const res = await fetch(`/api/events/${eventId}/food-coupons/redeem`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ qr_token: token }),
+            body: JSON.stringify({
+              qr_token: token,
+              expected_meal_type: selectedMeal,
+            }),
             signal: controller.signal,
           });
           clearTimeout(timeoutId);
@@ -398,34 +414,50 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
         }
         setTokenInput('');
       } catch {
-        // Network timeout or drop: fallback to offline verification!
-        const handled = tryOfflineVerification();
-        if (!handled) {
+        if (activeMode === 'food') {
           playFeedback(false);
           setResult({
             ok: false,
-            message: 'Weak campus network and token not in offline cache.',
-            detail: 'Please retry or type the Ticket Code manually.',
+            message: 'Network timeout verifying meal coupon.',
+            detail: 'Live connection is required to verify and tear meal coupons without duplicates.',
           });
+        } else {
+          // Network timeout or drop: fallback to offline admission verification!
+          const handled = tryOfflineVerification();
+          if (!handled) {
+            playFeedback(false);
+            setResult({
+              ok: false,
+              message: 'Weak campus network and token not in offline cache.',
+              detail: 'Please retry or type the Ticket Code manually.',
+            });
+          }
         }
         setTokenInput('');
       } finally {
+        busyRef.current = false;
         setBusy(false);
       }
     },
-    [eventId, isOffline, mode, offlineAttendees, offlineQueue]
+    [eventId, isOffline, mode, offlineAttendees, offlineQueue, selectedMeal]
   );
+
+  const processTokenRef = useRef(processToken);
+  processTokenRef.current = processToken;
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     void processToken(tokenInput);
   }
 
-  // Scan frame with universal jsQR
+  // Scan frame with universal jsQR (high-res center reticle crop + full-frame fallback)
   const scanVideoFrame = useCallback(() => {
-    if (busy) return;
+    if (busyRef.current) return;
     const video = videoRef.current;
-    if (!video || video.readyState !== video.HAVE_ENOUGH_DATA) return;
+    if (!video || video.readyState < video.HAVE_CURRENT_DATA) return;
+    const vw = video.videoWidth;
+    const vh = video.videoHeight;
+    if (!vw || !vh) return;
 
     if (!canvasRef.current) {
       canvasRef.current = document.createElement('canvas');
@@ -434,19 +466,43 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
 
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
-    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    scanTickRef.current += 1;
 
-    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-    const code = jsQR(imageData.data, imageData.width, imageData.height, {
-      inversionAttempts: 'dontInvert',
-    });
-
-    if (code && code.data) {
-      void processToken(code.data);
+    // 1. Native-resolution center reticle crop (72% of shorter edge) for crisp dense QR decoding
+    const cropSize = Math.floor(Math.min(vw, vh) * 0.72);
+    const sx = Math.floor((vw - cropSize) / 2);
+    const sy = Math.floor((vh - cropSize) / 2);
+    if (cropSize > 120) {
+      canvas.width = cropSize;
+      canvas.height = cropSize;
+      ctx.drawImage(video, sx, sy, cropSize, cropSize, 0, 0, cropSize, cropSize);
+      const roiData = ctx.getImageData(0, 0, cropSize, cropSize);
+      const roiCode = jsQR(roiData.data, roiData.width, roiData.height, {
+        inversionAttempts: 'attemptBoth',
+      });
+      if (roiCode && roiCode.data) {
+        void processTokenRef.current(roiCode.data);
+        return;
+      }
     }
-  }, [busy, processToken]);
+
+    // 2. Full-frame fallback on alternate frames for off-center / close-up QRs
+    if (scanTickRef.current % 2 === 0) {
+      const scale = vw > 900 ? 900 / vw : 1;
+      const fw = Math.floor(vw * scale);
+      const fh = Math.floor(vh * scale);
+      canvas.width = fw;
+      canvas.height = fh;
+      ctx.drawImage(video, 0, 0, fw, fh);
+      const fullData = ctx.getImageData(0, 0, fw, fh);
+      const fullCode = jsQR(fullData.data, fullData.width, fullData.height, {
+        inversionAttempts: 'attemptBoth',
+      });
+      if (fullCode && fullCode.data) {
+        void processTokenRef.current(fullCode.data);
+      }
+    }
+  }, []);
 
   // Helper to query media stream across fallback constraints
   async function acquireCameraStream(facing: 'environment' | 'user'): Promise<MediaStream> {
@@ -486,7 +542,7 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
 
   // Start Camera with explicit permissions & constraints
   const startCamera = useCallback(
-    async (facing: 'environment' | 'user' = facingMode) => {
+    async (facing: 'environment' | 'user' = 'environment') => {
       setIsRequestingCamera(true);
       setCameraError(null);
 
@@ -538,8 +594,8 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
         setFacingMode(facing);
         setCameraError(null);
 
-        // Run scanner frame processing every 180ms
-        scanIntervalRef.current = setInterval(scanVideoFrame, 180);
+        // Run high-speed scanner frame processing every 120ms
+        scanIntervalRef.current = setInterval(scanVideoFrame, 120);
       } catch (err: any) {
         console.warn('Camera permission or device error:', err);
         const name = err?.name;
@@ -557,7 +613,7 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
         setIsRequestingCamera(false);
       }
     },
-    [facingMode, scanVideoFrame]
+    [scanVideoFrame]
   );
 
   // Stop camera
@@ -611,22 +667,27 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    busyRef.current = true;
     setBusy(true);
     const reader = new FileReader();
     reader.onload = (event) => {
       const img = new Image();
       img.onload = () => {
         const canvas = document.createElement('canvas');
-        canvas.width = img.width;
-        canvas.height = img.height;
+        const scale = img.width > 1200 ? 1200 / img.width : 1;
+        canvas.width = Math.floor(img.width * scale);
+        canvas.height = Math.floor(img.height * scale);
         const ctx = canvas.getContext('2d');
         if (!ctx) {
+          busyRef.current = false;
           setBusy(false);
           return;
         }
-        ctx.drawImage(img, 0, 0);
-        const imgData = ctx.getImageData(0, 0, img.width, img.height);
-        const decoded = jsQR(imgData.data, imgData.width, imgData.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const decoded = jsQR(imgData.data, imgData.width, imgData.height, {
+          inversionAttempts: 'attemptBoth',
+        });
         if (decoded && decoded.data) {
           void processToken(decoded.data);
         } else {
@@ -636,6 +697,7 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
             message: 'No readable QR code found in photo.',
             detail: 'Please take a clearer, well-lit photo of the ticket QR.',
           });
+          busyRef.current = false;
           setBusy(false);
         }
       };
@@ -942,7 +1004,11 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
               {result.isAlreadyRedeemed && (
                 <div className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">
                   <XCircle className="h-3 w-3" />
-                  <span>REPEAT SCAN DENIED: Already marked as attended.</span>
+                  <span>
+                    {result.mealTitle
+                      ? `REPEAT SCAN DENIED: ${result.mealTitle} already redeemed.`
+                      : 'REPEAT SCAN DENIED: Already marked as attended.'}
+                  </span>
                 </div>
               )}
             </div>

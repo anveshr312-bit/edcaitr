@@ -43,19 +43,24 @@ export async function POST(
     );
   }
 
-  let body: { qr_token?: string };
+  let body: { qr_token?: string; expected_meal_type?: string };
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: 'Invalid JSON payload.' }, { status: 400 });
   }
 
-  const { qr_token } = body;
+  const { qr_token, expected_meal_type } = body;
   if (!qr_token || typeof qr_token !== 'string') {
     return NextResponse.json({ error: 'qr_token is required.' }, { status: 400 });
   }
 
-  const result = await redeemFoodCoupon(eventId, qr_token, ctx.id);
+  const validMealFilter =
+    expected_meal_type && ['all', 'breakfast', 'lunch', 'high_tea', 'dinner'].includes(expected_meal_type)
+      ? (expected_meal_type as 'all' | 'breakfast' | 'lunch' | 'high_tea' | 'dinner')
+      : undefined;
+
+  const result = await redeemFoodCoupon(eventId, qr_token, ctx.id, validMealFilter);
 
   if (!result.ok) {
     const status = result.error === 'ALREADY_REDEEMED' ? 409 : 400;

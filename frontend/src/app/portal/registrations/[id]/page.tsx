@@ -1,25 +1,13 @@
 import React from 'react';
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import {
-  ArrowLeft,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  CreditCard,
-  MapPin,
-  QrCode,
-  Ticket,
-  User,
-  UtensilsCrossed,
-  XCircle,
-} from 'lucide-react';
+import { UtensilsCrossed } from 'lucide-react';
 import { createClient } from '../../../../lib/supabase/server';
 import { generateQrDataUrl } from '../../../../lib/tickets/email';
 import {
   generateCouponsForRegistration,
   parseEventFoodConfig,
 } from '../../../../lib/events/foodCoupons';
+import { getRedemptionsForRegistration } from '../../../../lib/events/foodCouponsServer';
 import TicketPrinterClient from './TicketPrinterClient';
 import FoodCouponsSection from './FoodCouponsSection';
 
@@ -62,27 +50,12 @@ export default async function RegistrationDetailPage({
   const att = Array.isArray(reg.attendance_logs) ? reg.attendance_logs[0] : reg.attendance_logs;
 
   const qrDataUrl = ticket?.qr_token ? await generateQrDataUrl(ticket.qr_token) : null;
-  const isConfirmed = reg.status === 'confirmed';
 
-  // Load food coupons if enabled for this event
+  // Load food coupons if enabled for this event (via admin reader so participants always see redemption logs)
   const foodConfig = parseEventFoodConfig(ev);
-  let coupons: any[] = [];
+  let coupons: ReturnType<typeof generateCouponsForRegistration> = [];
   if (foodConfig.enabled && ev?.id) {
-    const redemptions: Record<string, { redeemed_at: string; redeemed_by?: string }> = {};
-    try {
-      const { data: logs } = await supabase
-        .from('event_manuals')
-        .select('title, created_at')
-        .eq('event_id', ev.id)
-        .like('title', `[FOOD_REDEEM]:EDC-COUPON:${ev.id}:${reg.id}:%`);
-
-      if (logs) {
-        for (const log of logs) {
-          const token = log.title.replace('[FOOD_REDEEM]:', '');
-          redemptions[token] = { redeemed_at: log.created_at };
-        }
-      }
-    } catch {}
+    const redemptions = await getRedemptionsForRegistration(ev.id, reg.id);
 
     coupons = generateCouponsForRegistration({
       eventId: ev.id,
@@ -97,59 +70,20 @@ export default async function RegistrationDetailPage({
 
   return (
     <div className="mx-auto w-full max-w-[560px] px-3 py-3 sm:px-6 sm:py-8 space-y-3">
-      {/* Sleek, Compact Breadcrumb & Quick Status Bar */}
-      <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
-        <Link
-          href="/portal/registrations"
-          className="inline-flex items-center gap-1.5 font-medium transition-colors hover:text-[#C01E30]"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>My Registrations</span>
-        </Link>
-
-        <div className="flex items-center gap-1.5">
-          <span
-            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-              isConfirmed
-                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-            }`}
-          >
-            {isConfirmed ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
-            <span>{isConfirmed ? 'Confirmed' : 'Pending'}</span>
-          </span>
-
-          {att && (
-            <span className="inline-flex items-center rounded-full bg-blue-500/15 text-blue-700 dark:text-blue-300 px-2 py-0.5 text-[11px] font-semibold">
-              Checked In
-            </span>
-          )}
-        </div>
-      </div>
-
-      {/* Hero: Compact Ticket Pass (Zero scrolling on phones) */}
-      {ticket && qrDataUrl ? (
-        <TicketPrinterClient
-          eventTitle={ev?.title ?? 'EDC AITR Event'}
-          eventVenue={ev?.venue ?? null}
-          eventStartsAt={ev?.starts_at ?? null}
-          attendeeName={profile?.full_name || user.email || 'Participant'}
-          category={reg.participant_category}
-          ticketCode={ticket.ticket_code}
-          qrDataUrl={qrDataUrl}
-          emailSentAt={ticket.email_sent_at ?? null}
-        />
-      ) : (
-        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-6 text-center sm:p-10">
-          <Clock className="mx-auto h-10 w-10 text-amber-500 opacity-80" />
-          <h2 className="mt-3 text-sm font-bold text-[var(--color-2-mood)]">
-            Registration Under Processing
-          </h2>
-          <p className="mt-1.5 text-xs leading-relaxed text-[var(--text-secondary)] max-w-sm mx-auto">
-            Your admission pass and QR code will be generated once payment confirmation or seat allocation is verified by event administrators.
-          </p>
-        </div>
-      )}
+      {/* Live Breadcrumb, Status Badges & Admission Pass */}
+      <TicketPrinterClient
+        registrationId={reg.id}
+        initialStatus={reg.status}
+        initialCheckedInAt={att?.checked_in_at ?? null}
+        eventTitle={ev?.title ?? 'EDC AITR Event'}
+        eventVenue={ev?.venue ?? null}
+        eventStartsAt={ev?.starts_at ?? null}
+        attendeeName={profile?.full_name || user.email || 'Participant'}
+        category={reg.participant_category}
+        ticketCode={ticket?.ticket_code ?? null}
+        qrDataUrl={qrDataUrl}
+        emailSentAt={ticket?.email_sent_at ?? null}
+      />
 
       {/* Food Coupons Section if meals are enabled */}
       {coupons.length > 0 && (
