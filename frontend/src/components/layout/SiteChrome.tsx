@@ -3,12 +3,13 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, useMemo } from 'react';
-import { ArrowRight, ArrowUpRight, Globe, LayoutDashboard } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Globe, Zap } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { createClient } from '../../lib/supabase/client';
 import { EdcLogo } from '../ui/Primitives';
 import { FooterParticleLogo } from '../ui/FooterParticleLogo';
 import { GooeyNav, type GooeyNavItem } from '../ui/GooeyNav';
+import { MinimalGridBackground } from '../ui/MinimalGridBackground';
 import { ThemeToggleButton } from '../ui/ThemeToggle';
 import { GooeySearch, type SearchResultItem } from '../ui/GooeySearch';
 import { NotificationsDrawer } from '../ui/NotificationsDrawer';
@@ -200,20 +201,22 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-clip bg-[var(--color-1-mood)] text-[var(--color-2-mood)] transition-colors duration-200">
+      {/* Background canvas: Minimal, professional architectural grid with top ambient glow and vignette mask */}
+      <MinimalGridBackground variant="grid" size={48} interactive />
+
       {/* Staff Public Website Awareness Banner */}
       {isStaffUser && !isWorkspaceRoute && (
-        <div className="relative z-50 border-b border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-1.5 text-center text-xs text-[var(--text-secondary)] flex items-center justify-center gap-2 font-medium">
-          <span>Signed in as <strong className="capitalize text-[var(--color-2-mood)]">{role.replace('_', ' ')}</strong></span>
-          <span aria-hidden="true" className="text-[var(--text-muted)]">·</span>
-          <Link href="/workspace" className="inline-flex items-center gap-1 font-semibold text-[#C01E30] dark:text-[#E67C87] hover:underline">
-            <span>Workspace Hub</span>
+        <div className="relative z-50 border-b border-[#C01E30]/20 bg-[#C01E30]/[0.08] px-4 py-1.5 text-center text-xs text-[#C01E30] dark:text-[#E67C87] flex items-center justify-center gap-2 font-medium">
+          <span>Signed in as <strong className="capitalize">{role.replace('_', ' ')}</strong> · You are viewing the public website</span>
+          <Link href="/workspace" className="inline-flex items-center gap-1 font-bold underline hover:opacity-80">
+            <span>Return to Workspace Hub</span>
             <ArrowRight className="h-3 w-3" />
           </Link>
         </div>
       )}
 
-      {/* Editorial Header */}
-      <header className={`sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--surface)] transition-colors ${pathname.includes('/checkin') ? 'hidden sm:block' : ''
+      {/* Unslopped Frosted Glass Header - On mobile check-in mode, hidden to give gate volunteers full-screen viewport */}
+      <header className={`sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--surface)]/85 backdrop-blur-xl backdrop-saturate-150 shadow-xs transition-colors ${pathname.includes('/checkin') ? 'hidden sm:block' : ''
         }`}>
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2 sm:px-6 md:h-[68px] md:flex-nowrap md:gap-4 md:py-0">
           {/* Logo */}
@@ -285,22 +288,22 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
                 {isWorkspaceRoute ? (
                   <Link
                     href="/"
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-2.5 sm:px-3 text-xs font-medium text-[var(--color-2-mood)] hover:border-[var(--border-strong)] transition-colors"
+                    className="inline-flex h-9 items-center gap-1 rounded-full border border-border/70 bg-secondary/70 px-2.5 sm:px-3 text-xs font-semibold text-foreground hover:bg-secondary hover:border-border transition-all"
                     title="View the public website"
                   >
-                    <Globe className="h-3.5 w-3.5 text-[var(--text-muted)]" strokeWidth={1.5} />
-                    <span className="hidden sm:inline">Public Site</span>
+                    <Globe className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span className="hidden sm:inline">Public Website</span>
                     <span className="sm:hidden">Site</span>
-                    <ArrowUpRight className="h-3 w-3 opacity-60 hidden sm:inline" strokeWidth={1.5} />
+                    <ArrowUpRight className="h-3 w-3 opacity-60 hidden sm:inline" />
                   </Link>
                 ) : (
                   <Link
                     href="/workspace"
-                    className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-2.5 sm:px-3 text-xs font-medium text-[var(--color-2-mood)] hover:border-[#C01E30] hover:text-[#C01E30] transition-colors"
+                    className="inline-flex h-9 items-center gap-1 rounded-full border border-[#C01E30]/40 bg-[#C01E30]/10 px-2.5 sm:px-3 text-xs font-semibold text-[#C01E30] hover:bg-[#C01E30]/20 transition-all shadow-xs"
                     title="Switch to Workspace Hub"
                   >
-                    <LayoutDashboard className="h-3.5 w-3.5 text-[#C01E30]" strokeWidth={1.5} />
-                    <span className="hidden sm:inline">Workspace</span>
+                    <Zap className="h-3.5 w-3.5 fill-[#C01E30]" />
+                    <span className="hidden sm:inline">Workspace Hub</span>
                     <span className="sm:hidden">Hub</span>
                   </Link>
                 )}
@@ -311,10 +314,10 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
             {user ? (
               <Link
                 href="/account/dashboard"
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 text-xs font-medium text-[var(--color-2-mood)] hover:border-[var(--border-strong)] transition-colors"
+                className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border/60 bg-secondary/80 px-3 text-xs font-semibold text-foreground hover:border-[#C01E30] hover:bg-secondary transition-colors"
                 title={user.email ? `Signed in as ${user.email}` : 'My Account'}
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" aria-hidden="true" />
+                <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
                 <span className="max-w-[80px] sm:max-w-[110px] truncate">
                   {fullName ? fullName.split(' ')[0] : 'Dashboard'}
                 </span>
@@ -322,9 +325,9 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
             ) : (
               <Link
                 href="/account"
-                className="inline-flex h-8 items-center rounded-lg bg-[#C01E30] px-3.5 text-xs font-medium text-white hover:bg-[#9E1625] transition-colors"
+                className="inline-flex h-9 items-center rounded-full bg-[#C01E30] px-4 text-xs font-bold text-white shadow-xs hover:bg-[#a01828] transition-colors"
               >
-                Sign in
+                Sign In
               </Link>
             )}
 
@@ -362,14 +365,17 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
             />
             <div className="relative z-10 max-w-3xl mx-auto space-y-4">
               {siteContent.footer.customPoster.badge && (
-                <p
-                  style={{ color: siteContent.footer.customPoster.accentColor || '#E67C87' }}
-                  className="font-mono text-xs font-medium tracking-wide"
+                <span
+                  style={{
+                    borderColor: `${siteContent.footer.customPoster.accentColor || '#C01E30'}60`,
+                    color: siteContent.footer.customPoster.accentColor || '#C01E30',
+                  }}
+                  className="inline-block px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-black/60 border backdrop-blur-md"
                 >
                   {siteContent.footer.customPoster.badge}
-                </p>
+                </span>
               )}
-              <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight leading-tight">
+              <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
                 {siteContent.footer.customPoster.headline || 'EDC AITR · Acropolis Indore'}
               </h2>
               <p className="text-sm sm:text-base opacity-85 max-w-xl mx-auto leading-relaxed">
@@ -380,10 +386,10 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
                   <Link
                     href={siteContent.footer.customPoster.ctaLink || '/events'}
                     style={{ backgroundColor: siteContent.footer.customPoster.accentColor || '#C01E30' }}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs sm:text-sm font-medium text-white hover:opacity-90 transition-opacity"
+                    className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-bold text-white shadow-lg hover:opacity-90 transition-all"
                   >
                     <span>{siteContent.footer.customPoster.ctaText}</span>
-                    <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+                    <ArrowRight className="h-4 w-4" />
                   </Link>
                 </div>
               )}
@@ -410,31 +416,56 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         ) : (
-          <div className="relative mx-auto max-w-[1240px] overflow-hidden rounded-t-2xl rounded-b-xl border border-white/[0.08] bg-[#121316] text-[#F4F5F7] dark:border-[#303032] dark:bg-[#171719]">
+          <div className="relative mx-auto max-w-[1240px] overflow-hidden rounded-t-[34px] rounded-b-[20px] border border-white/[0.08] bg-[#121316] text-[#F4F5F7] dark:border-[#303032] dark:bg-[#171719] sm:rounded-t-[48px]">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] opacity-[0.07]"
+            >
+              <svg
+                viewBox="0 0 1240 420"
+                fill="none"
+                preserveAspectRatio="xMidYMid slice"
+                className="h-full w-full"
+                xmlns="http://www.w3.org/2000/svg"
+              >
+                <path
+                  d="M-40 90 C 90 140, 140 280, 260 260 C 380 240, 410 70, 560 95 C 710 120, 740 310, 910 295 C 1060 282, 1140 120, 1290 165"
+                  stroke="white"
+                  strokeWidth="1.25"
+                />
+                <path
+                  d="M-60 210 C 60 170, 170 360, 320 340 C 470 320, 510 160, 680 185 C 850 210, 890 385, 1080 350 C 1180 332, 1230 240, 1300 250"
+                  stroke="white"
+                  strokeWidth="1.25"
+                />
+              </svg>
+            </div>
             <div className="relative z-10 flex justify-center pt-8 pb-2 sm:pt-10 sm:pb-3">
-              <Link href="/" aria-label="EDC AITR Home" className="rounded-xl p-2 overflow-visible">
+              <Link href="/" aria-label="EDC AITR Home" className="rounded-2xl p-2 overflow-visible">
                 <FooterParticleLogo className="h-auto w-20 sm:w-24" />
               </Link>
             </div>
             <div className="relative z-10 px-6 pb-9 sm:px-10 sm:pb-12 lg:px-14">
               <div className="grid grid-cols-1 items-end gap-10 lg:grid-cols-12 lg:gap-6">
                 <div className="flex flex-col items-center text-center lg:order-2 lg:col-span-4">
-                  <h2 className="font-display text-3xl font-semibold leading-[1.04] tracking-tight text-white sm:text-[2.2rem]">
+                  <h2 className="font-display text-3xl font-semibold leading-[1.04] tracking-tight text-white sm:text-[2.35rem]">
                     EDC AITR
-                    <span className="mt-0.5 block text-xl font-medium text-white/85 sm:text-[1.6rem]">
+                    <span className="mt-0.5 block text-2xl font-semibold text-white/90 sm:text-[1.85rem]">
                       Acropolis Indore
                     </span>
                   </h2>
-                  <p className="mt-2.5 text-sm text-white/65 sm:text-[15px]">
+                  <p className="mt-2.5 font-serif text-sm italic tracking-wide text-white/70 sm:text-[15px]">
                     Where student founders take flight
                   </p>
                   <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
                     <Link
                       href="/events"
-                      className="inline-flex items-center gap-2 rounded-lg bg-[#C01E30] px-4 py-2 text-xs font-medium text-white hover:bg-[#9E1625] transition-colors"
+                      className="inline-flex items-center gap-2.5 rounded-full bg-[#C01E30] py-2 pl-4 pr-2 text-xs font-semibold text-white hover:bg-[#9E1625]"
                     >
-                      <span>Explore events</span>
-                      <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+                      Explore Events
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black/25">
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </span>
                     </Link>
                   </div>
                 </div>
@@ -472,10 +503,11 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
                       </Link>
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 text-[11px] text-white/65">
-                    <span className="font-mono text-[10px] font-medium text-[#E67C87]">AIIH</span>
-                    <span aria-hidden="true">·</span>
-                    <span>Backed by AIIH Foundation &amp; IIC (MoE Innovation Cell)</span>
+                  <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-white/65">
+                    <span className="rounded-full bg-[#C01E30] px-2 py-0.5 font-mono text-[10px] font-semibold text-white">
+                      AIIH
+                    </span>
+                    <span>Backed by AIIH Foundation · IIC (MoE Innovation Cell)</span>
                   </div>
                 </div>
                 <div className="flex flex-col justify-between space-y-6 lg:order-3 lg:col-span-4 lg:items-end">
