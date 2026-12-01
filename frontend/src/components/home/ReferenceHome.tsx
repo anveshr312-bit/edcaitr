@@ -23,6 +23,7 @@ import { useHomeViewport } from './HomeHeroDrift';
 import { GuestCoverflow } from '../ui/GuestCoverflow';
 import Smooth3DSlideshow, { type Slide } from '../ui/Smooth3DSlideshow';
 import defaultSiteContent from '../../data/siteContent.json';
+import { fetchSiteContentCached } from '../../lib/clientCache';
 
 import { LiquidButton } from '../ui/LiquidButton';
 import { LogoLoop, type LogoNodeItem } from '../ui/LogoLoop';
@@ -46,12 +47,11 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
   const [content, setContent] = useState(defaultSiteContent);
 
   useEffect(() => {
-    fetch('/api/content')
-      .then((r) => r.json())
-      .then((data) => {
-        if (data && data.summit) setContent(data);
-      })
-      .catch(() => {});
+    let active = true;
+    void fetchSiteContentCached().then((data) => {
+      if (active && data && data.summit) setContent(data);
+    });
+    return () => { active = false; };
   }, []);
 
   const summitConfig = content.summit || defaultSiteContent.summit;

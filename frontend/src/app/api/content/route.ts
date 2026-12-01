@@ -12,12 +12,20 @@ export async function GET() {
   try {
     if (fs.existsSync(CONTENT_FILE)) {
       const data = fs.readFileSync(CONTENT_FILE, 'utf8');
-      return NextResponse.json(JSON.parse(data));
+      return NextResponse.json(JSON.parse(data), {
+        headers: {
+          'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+        },
+      });
     }
   } catch (err) {
     console.error('Error reading siteContent.json:', err);
   }
-  return NextResponse.json(defaultContent);
+  return NextResponse.json(defaultContent, {
+    headers: {
+      'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+    },
+  });
 }
 
 export async function POST(req: Request) {

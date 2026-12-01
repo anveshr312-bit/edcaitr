@@ -33,7 +33,6 @@ export default function robots(): MetadataRoute.Robots {
           '/events/*',
           '/team',
           '/contact',
-          '/summit-assets/*',
           '/*.png',
           '/*.webp',
           '/*.svg',

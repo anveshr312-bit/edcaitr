@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import WebVitals from '../components/WebVitals';
-import LogoParticleLoader from '../components/LogoParticleLoader';
 import { GlobalStructuredData } from '../components/StructuredData';
 import { GlobalMotionShell } from '../components/layout/GlobalMotionShell';
 import { SiteChrome } from '../components/layout/SiteChrome';
@@ -129,22 +128,13 @@ export default function Layout({ children }: { children: ReactNode }) {
     <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <GlobalStructuredData />
-        {/* Critical synchronous preloader initialization to eliminate initial homepage flash (P0) */}
+        {/* Instant theme sync without blocking page paint */}
         <script
           dangerouslySetInnerHTML={{
             __html: `
               (function() {
                 try {
                   if (localStorage.getItem('edc_aitr_theme_mode') === 'dark') document.documentElement.classList.add('dark');
-                  var seen = sessionStorage.getItem('edc_cinematic_intro_seen');
-                  var rm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-                  if (!seen && !rm) {
-                    document.documentElement.classList.add('edc-preloader-active');
-                    // Safety fail-safe in case of any runtime stalling
-                    setTimeout(function() {
-                      document.documentElement.classList.remove('edc-preloader-active');
-                    }, 4200);
-                  }
                 } catch(e) {}
               })();
             `,
@@ -152,7 +142,6 @@ export default function Layout({ children }: { children: ReactNode }) {
         />
       </head>
       <body>
-        <LogoParticleLoader />
         <WebVitals />
         <GlobalMotionShell>
           <SiteChrome>{children}</SiteChrome>

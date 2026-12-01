@@ -14,37 +14,39 @@ import { ThemeToggleButton } from '../ui/ThemeToggle';
 import { GooeySearch, type SearchResultItem } from '../ui/GooeySearch';
 import { NotificationsDrawer } from '../ui/NotificationsDrawer';
 import defaultSiteContent from '../../data/siteContent.json';
+import {
+  fetchAuthMeCached,
+  fetchSiteContentCached,
+  invalidateAuthMeCache,
+} from '../../lib/clientCache';
 
 const PUBLIC_NAV_ITEMS: GooeyNavItem[] = [
   { label: 'Home', href: '/' },
   { label: 'Events', href: '/events' },
-  { label: 'EDC Anchors', href: '/team' },
+  { label: 'Anchors', href: '/team' },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
 ];
 
 const DIRECTOR_NAV_ITEMS: GooeyNavItem[] = [
-  { label: 'Dashboard', href: '/account/dashboard' },
+  { label: 'Hub', href: '/workspace' },
+  { label: 'Events', href: '/workspace/events' },
   { label: 'Calendar', href: '/workspace/calendar' },
-  { label: 'Applications', href: '/account/applications' },
-  { label: 'Workspace', href: '/workspace' },
-  { label: 'EDC Anchors', href: '/team' },
+  { label: 'Approvals', href: '/account/applications' },
 ];
 
 const ADVISOR_NAV_ITEMS: GooeyNavItem[] = [
-  { label: 'Dashboard', href: '/account/dashboard' },
+  { label: 'Hub', href: '/workspace' },
+  { label: 'Events', href: '/workspace/events' },
   { label: 'Calendar', href: '/workspace/calendar' },
-  { label: 'Applications', href: '/account/applications' },
-  { label: 'Workspace', href: '/workspace' },
-  { label: 'EDC Anchors', href: '/team' },
+  { label: 'Approvals', href: '/account/applications' },
 ];
 
 const CORE_TEAM_NAV_ITEMS: GooeyNavItem[] = [
-  { label: 'Workspace', href: '/workspace' },
+  { label: 'Hub', href: '/workspace' },
+  { label: 'Events', href: '/workspace/events' },
   { label: 'Calendar', href: '/workspace/calendar' },
-  { label: 'Events Desk', href: '/workspace/events' },
-  { label: 'EDC Anchors', href: '/team' },
-  { label: 'Dashboard', href: '/account/dashboard' },
+  { label: 'Anchors', href: '/team' },
 ];
 
 const PARTICIPANT_NAV_ITEMS: GooeyNavItem[] = [
@@ -76,49 +78,33 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   }, [pathname, isStaffUser]);
 
   useEffect(() => {
-    const fetchMe = async () => {
-      try {
-        const res = await fetch('/api/auth/me');
-        if (res.ok) {
-          const data = await res.json();
-          setUser(data.user ?? null);
-          setRole(data.role ?? 'participant');
-          setFullName(data.profile?.full_name ?? '');
-        } else {
-          setUser(null);
-          setRole('participant');
-        }
-      } catch {
-        // Fallback
-      }
+    let active = true;
+
+    const syncAuth = async (force = false) => {
+      const data = await fetchAuthMeCached(force);
+      if (!active) return;
+      setUser(data.user);
+      setRole(data.role);
+      setFullName(data.profile?.full_name ?? '');
     };
 
-    fetchMe();
+    void syncAuth();
 
-    // Fetch dynamic site content updates published via Developer Studio
-    fetch('/api/content')
-      .then((res) => (res.ok ? res.json() : null))
-      .then((data) => {
-        if (data) setSiteContent((prev: any) => ({ ...prev, ...data }));
-      })
-      .catch(() => { });
+    void fetchSiteContentCached().then((data) => {
+      if (active && data) setSiteContent((prev: any) => ({ ...prev, ...data }));
+    });
 
     const supabase = createClient();
-    if (!supabase) return;
+    if (!supabase) return () => { active = false; };
 
-    const { data: authListener } = supabase.auth.onAuthStateChange(() => {
-      fetchMe();
-
-      // Fetch dynamic site content updates published via Developer Studio
-      fetch('/api/content')
-        .then((res) => (res.ok ? res.json() : null))
-        .then((data) => {
-          if (data) setSiteContent((prev: any) => ({ ...prev, ...data }));
-        })
-        .catch(() => { });
+    const { data: authListener } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'INITIAL_SESSION') return;
+      invalidateAuthMeCache();
+      void syncAuth(true);
     });
 
     return () => {
+      active = false;
       authListener?.subscription?.unsubscribe();
     };
   }, []);
@@ -154,13 +140,13 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
       items = items.filter((item) => item.label !== 'Events Desk' && item.href !== '/workspace/events');
     }
     if (navConfig.hideWorkspace || visibility.workspace === false) {
-      items = items.filter((item) => item.label !== 'Workspace');
+      items = items.filter((item) => item.label !== 'Workspace' && item.href !== '/workspace');
     }
     if (navConfig.hideCalendar || visibility.calendar === false) {
-      items = items.filter((item) => item.label !== 'Calendar');
+      items = items.filter((item) => item.label !== 'Calendar' && item.href !== '/workspace/calendar');
     }
     if (navConfig.hideTeam || visibility.team === false) {
-      items = items.filter((item) => item.label !== 'EDC Anchors' && item.href !== '/team');
+      items = items.filter((item) => item.label !== 'EDC Anchors' && item.label !== 'Anchors' && item.href !== '/team');
     }
     if (navConfig.hideAbout || visibility.about === false) {
       items = items.filter((item) => item.label !== 'About' && item.href !== '/about');
@@ -169,7 +155,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
       items = items.filter((item) => item.label !== 'Contact' && item.href !== '/contact');
     }
     if (navConfig.hideEvents || visibility.events === false) {
-      items = items.filter((item) => item.label !== 'Events' && item.href !== '/events');
+      items = items.filter((item) => item.href !== '/events');
     }
 
     return items;
@@ -302,21 +288,23 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
                 {isWorkspaceRoute ? (
                   <Link
                     href="/"
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border/70 bg-secondary/70 px-3 text-xs font-semibold text-foreground hover:bg-secondary hover:border-border transition-all"
+                    className="inline-flex h-9 items-center gap-1 rounded-full border border-border/70 bg-secondary/70 px-2.5 sm:px-3 text-xs font-semibold text-foreground hover:bg-secondary hover:border-border transition-all"
                     title="View the public website"
                   >
                     <Globe className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span>Public Website</span>
-                    <ArrowUpRight className="h-3 w-3 opacity-60" />
+                    <span className="hidden sm:inline">Public Website</span>
+                    <span className="sm:hidden">Site</span>
+                    <ArrowUpRight className="h-3 w-3 opacity-60 hidden sm:inline" />
                   </Link>
                 ) : (
                   <Link
                     href="/workspace"
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#C01E30]/40 bg-[#C01E30]/10 px-3 text-xs font-semibold text-[#C01E30] hover:bg-[#C01E30]/20 transition-all shadow-xs"
+                    className="inline-flex h-9 items-center gap-1 rounded-full border border-[#C01E30]/40 bg-[#C01E30]/10 px-2.5 sm:px-3 text-xs font-semibold text-[#C01E30] hover:bg-[#C01E30]/20 transition-all shadow-xs"
                     title="Switch to Workspace Hub"
                   >
                     <Zap className="h-3.5 w-3.5 fill-[#C01E30]" />
-                    <span>Workspace Hub</span>
+                    <span className="hidden sm:inline">Workspace Hub</span>
+                    <span className="sm:hidden">Hub</span>
                   </Link>
                 )}
               </>

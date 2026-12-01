@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import defaultSiteContent from '../../data/siteContent.json';
+import { invalidateSiteContentCache } from '../../lib/clientCache';
 import {
   ArrowLeft,
   ArrowRight,
@@ -431,6 +432,8 @@ export default function DeveloperStudioPage() {
       });
 
       if (res.ok) {
+        const result = await res.json();
+        invalidateSiteContentCache(result.data || content);
         setHasUnsavedChanges(false);
         showToast('🎉 Live changes successfully published to the website!');
       } else {
@@ -1114,7 +1117,7 @@ export default function DeveloperStudioPage() {
                         name: 'New Anchor / Lead',
                         designation: 'Department Coordinator',
                         role: 'core_team',
-                        image: '/Images/IMG_20250917_122718.jpg',
+                        image: '/Images/events/edc-event-22.webp',
                         linkedin: 'https://linkedin.com',
                       };
                       updateContent((prev) => ({
@@ -1201,7 +1204,7 @@ export default function DeveloperStudioPage() {
                         headline: 'Student Founders Conclave 2026',
                         subline: 'Central India’s Largest Entrepreneurship Platform',
                         badge: 'Featured Announcement',
-                        posterImage: '/Images/IMG_20250917_122718.jpg',
+                        posterImage: '/Images/events/edc-event-22.webp',
                         ctaText: 'Explore Conclave',
                         ctaLink: '/events',
                         bgColor: '#0e1015',
@@ -1963,7 +1966,7 @@ export default function DeveloperStudioPage() {
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
-                            src={m.image || m.avatar_ref || '/Images/IMG_20250917_122718.jpg'}
+                            src={m.image || m.avatar_ref || '/Images/events/edc-event-22.webp'}
                             alt={m.name}
                             className="h-24 w-24 rounded-full object-cover mx-auto mb-3 border-2 border-white/10 shadow-md"
                           />
@@ -2185,9 +2188,8 @@ export default function DeveloperStudioPage() {
                           announcement: { ...(prev.announcement || {}), badge: e.target.value },
                         }))
                       }
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -2202,9 +2204,8 @@ export default function DeveloperStudioPage() {
                           announcement: { ...(prev.announcement || {}), text: e.target.value },
                         }))
                       }
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs leading-relaxed ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs leading-relaxed ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -2219,9 +2220,8 @@ export default function DeveloperStudioPage() {
                           announcement: { ...(prev.announcement || {}), link: e.target.value },
                         }))
                       }
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-mono ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
                 </div>
@@ -2343,9 +2343,8 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -2363,9 +2362,8 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -2383,9 +2381,8 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs leading-relaxed ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs leading-relaxed ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -2394,9 +2391,8 @@ export default function DeveloperStudioPage() {
                     <select
                       value={selectedKey.includes('.') ? parseInt(selectedKey.split('.')[1]) : 0}
                       onChange={(e) => setSelectedKey(`team.${e.target.value}`)}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-semibold ${
-                        isDarkStudio ? 'border-white/10 bg-black/40 text-white' : 'border-neutral-300 bg-neutral-100 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs font-semibold ${isDarkStudio ? 'border-white/10 bg-black/40 text-white' : 'border-neutral-300 bg-neutral-100 text-black'
+                        }`}
                     >
                       {(content.team || []).map((m: any, i: number) => (
                         <option key={i} value={i}>
@@ -2540,7 +2536,7 @@ export default function DeveloperStudioPage() {
                                 name: 'New Anchor / Lead',
                                 designation: 'Department Coordinator',
                                 role: 'core_team',
-                                image: '/Images/IMG_20250917_122718.jpg',
+                                image: '/Images/events/edc-event-22.webp',
                                 linkedin: 'https://linkedin.com',
                               };
                               updateContent((prev) => ({
@@ -2571,9 +2567,8 @@ export default function DeveloperStudioPage() {
                       type="text"
                       value={content.summit?.badge || ''}
                       onChange={(e) => updateContent((prev) => ({ ...prev, summit: { ...prev.summit, badge: e.target.value } }))}
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -2651,9 +2646,8 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -2671,9 +2665,8 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -2691,9 +2684,8 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -2813,9 +2805,8 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -2833,9 +2824,8 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -2853,9 +2843,8 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -2939,7 +2928,7 @@ export default function DeveloperStudioPage() {
                               onChange={(e) => {
                                 const file = e.target.files?.[0];
                                 if (file) {
-                                    void handleImageUpload(file, (url) => {
+                                  void handleImageUpload(file, (url) => {
                                     const updated = [...(content.investors || [])];
                                     updated[i] = { ...updated[i], image: url, avatar_ref: url };
                                     updateContent((prev) => ({ ...prev, investors: updated }));
@@ -2973,9 +2962,8 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -2993,9 +2981,8 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -3013,9 +3000,8 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -3083,9 +3069,8 @@ export default function DeveloperStudioPage() {
                               updated[i] = { ...updated[i], title: e.target.value };
                               updateContent((prev) => ({ ...prev, initiatives: updated }));
                             }}
-                            className={`w-full rounded-lg px-2 py-1 border text-xs font-bold ${
-                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                            }`}
+                            className={`w-full rounded-lg px-2 py-1 border text-xs font-bold ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                              }`}
                           />
                         </div>
 
@@ -3099,9 +3084,8 @@ export default function DeveloperStudioPage() {
                               updated[i] = { ...updated[i], summary: e.target.value, desc: e.target.value };
                               updateContent((prev) => ({ ...prev, initiatives: updated }));
                             }}
-                            className={`w-full rounded-lg px-2 py-1 border text-[11px] leading-relaxed ${
-                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                            }`}
+                            className={`w-full rounded-lg px-2 py-1 border text-[11px] leading-relaxed ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                              }`}
                           />
                         </div>
 
@@ -3117,9 +3101,8 @@ export default function DeveloperStudioPage() {
                                 updateContent((prev) => ({ ...prev, initiatives: updated }));
                               }}
                               placeholder="e.g. Annual Edition"
-                              className={`w-full rounded-lg px-2 py-1 border text-[10px] ${
-                                isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                              }`}
+                              className={`w-full rounded-lg px-2 py-1 border text-[10px] ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                                }`}
                             />
                           </div>
 
@@ -3133,9 +3116,8 @@ export default function DeveloperStudioPage() {
                                 updated[i] = { ...updated[i], btnLabel: e.target.value };
                                 updateContent((prev) => ({ ...prev, initiatives: updated }));
                               }}
-                              className={`w-full rounded-lg px-2 py-1 border text-[10px] ${
-                                isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                              }`}
+                              className={`w-full rounded-lg px-2 py-1 border text-[10px] ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                                }`}
                             />
                           </div>
                         </div>
@@ -3150,9 +3132,8 @@ export default function DeveloperStudioPage() {
                               updated[i] = { ...updated[i], link: e.target.value };
                               updateContent((prev) => ({ ...prev, initiatives: updated }));
                             }}
-                            className={`w-full rounded-lg px-2 py-1 border text-[10px] font-mono ${
-                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                            }`}
+                            className={`w-full rounded-lg px-2 py-1 border text-[10px] font-mono ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                              }`}
                           />
                         </div>
 
@@ -3167,9 +3148,8 @@ export default function DeveloperStudioPage() {
                                 updated[i] = { ...updated[i], image: e.target.value };
                                 updateContent((prev) => ({ ...prev, initiatives: updated }));
                               }}
-                              className={`flex-1 rounded-lg px-2 py-1 border text-[10px] font-mono ${
-                                isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                              }`}
+                              className={`flex-1 rounded-lg px-2 py-1 border text-[10px] font-mono ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                                }`}
                             />
                             <label className="p-1 rounded bg-[#C01E30] text-white cursor-pointer hover:bg-[#a01828]">
                               <Upload className="h-3 w-3" />
@@ -3214,9 +3194,8 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -3234,9 +3213,8 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -3254,9 +3232,8 @@ export default function DeveloperStudioPage() {
                           },
                         }))
                       }
-                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs leading-relaxed ${
-                        isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                      }`}
+                      className={`w-full rounded-lg px-2.5 py-1.5 border text-xs leading-relaxed ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                        }`}
                     />
                   </div>
 
@@ -3320,9 +3297,8 @@ export default function DeveloperStudioPage() {
                               updated[i] = { ...updated[i], label: e.target.value };
                               updateContent((prev) => ({ ...prev, metrics: updated }));
                             }}
-                            className={`w-full rounded-lg px-2 py-1 border text-xs font-bold ${
-                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                            }`}
+                            className={`w-full rounded-lg px-2 py-1 border text-xs font-bold ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                              }`}
                           />
                         </div>
 
@@ -3336,9 +3312,8 @@ export default function DeveloperStudioPage() {
                               updated[i] = { ...updated[i], detail: e.target.value };
                               updateContent((prev) => ({ ...prev, metrics: updated }));
                             }}
-                            className={`w-full rounded-lg px-2 py-1 border text-[11px] leading-relaxed ${
-                              isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
-                            }`}
+                            className={`w-full rounded-lg px-2 py-1 border text-[11px] leading-relaxed ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
+                              }`}
                           />
                         </div>
                       </div>

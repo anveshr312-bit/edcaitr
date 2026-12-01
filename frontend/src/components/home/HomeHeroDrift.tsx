@@ -9,6 +9,11 @@ import dynamic from 'next/dynamic';
 import { useMotionSystem } from '../../context/MotionContext';
 import defaultSiteContent from '../../data/siteContent.json';
 import { createClient } from '../../lib/supabase/client';
+import {
+  fetchAuthMeCached,
+  fetchSiteContentCached,
+  invalidateAuthMeCache,
+} from '../../lib/clientCache';
 const DriftWall = dynamic(() => import('../ui/DriftWall').then(module => module.DriftWall), { ssr: false });
 import { KineticHeading } from '../ui/KineticHeading';
 import { LiquidButton } from '../ui/LiquidButton';
@@ -48,43 +53,35 @@ export function HomeHeroDrift() {
   const [fullName, setFullName] = useState<string>('');
 
   useEffect(() => {
-    // 1. Fetch site content
-    fetch('/api/content')
-      .then((r) => r.json())
-      .then((data) => {
-        if (data && data.hero) setContent(data);
-      })
-      .catch(() => {});
+    let active = true;
 
-    // 2. Fetch authenticated user state
-    const fetchAuth = async () => {
-      try {
-        const res = await fetch('/api/auth/me');
-        if (res.ok) {
-          const data = await res.json();
-          setUser(data.user ?? null);
-          setRole(data.role ?? 'participant');
-          setFullName(data.profile?.full_name ?? '');
-        } else {
-          setUser(null);
-          setRole('participant');
-        }
-      } catch {
-        setUser(null);
-      }
+    void fetchSiteContentCached().then((data) => {
+      if (active && data && data.hero) setContent(data);
+    });
+
+    const syncAuth = async (force = false) => {
+      const data = await fetchAuthMeCached(force);
+      if (!active) return;
+      setUser(data.user);
+      setRole(data.role);
+      setFullName(data.profile?.full_name ?? '');
     };
 
-    fetchAuth();
+    void syncAuth();
 
     const supabase = createClient();
-    if (supabase) {
-      const { data: authListener } = supabase.auth.onAuthStateChange(() => {
-        fetchAuth();
-      });
-      return () => {
-        authListener?.subscription?.unsubscribe();
-      };
-    }
+    if (!supabase) return () => { active = false; };
+
+    const { data: authListener } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'INITIAL_SESSION') return;
+      invalidateAuthMeCache();
+      void syncAuth(true);
+    });
+
+    return () => {
+      active = false;
+      authListener?.subscription?.unsubscribe();
+    };
   }, []);
 
   const hero = content.hero || defaultSiteContent.hero;

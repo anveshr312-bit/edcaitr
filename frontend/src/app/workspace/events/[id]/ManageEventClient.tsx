@@ -67,6 +67,7 @@ export default function ManageEventClient({
   initialGuests: Guest[];
   candidates: Candidate[];
 }) {
+  const [activeTab, setActiveTab] = useState<'overview' | 'spocs' | 'guests'>('overview');
   const [status, setStatus] = useState(event.status);
   const [venue, setVenue] = useState(event.venue ?? '');
   const [summary, setSummary] = useState(event.summary ?? '');
@@ -203,14 +204,40 @@ export default function ManageEventClient({
   );
 
   return (
-    <div className="space-y-4 sm:space-y-6">
+    <div className="space-y-4">
+      {/* Compact Section Switcher Tabs (Eliminates long vertical scrolling) */}
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {[
+          { id: 'overview', label: 'Details & Food Passes' },
+          { id: 'spocs', label: `Event Leads (${spocs.length})` },
+          { id: 'guests', label: `Guests & Speakers (${guests.length})` },
+        ].map((t) => {
+          const isActive = activeTab === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setActiveTab(t.id as 'overview' | 'spocs' | 'guests')}
+              className={`rounded-xl px-3.5 py-2 text-xs font-bold whitespace-nowrap shrink-0 border transition-all min-h-[38px] ${
+                isActive
+                  ? 'bg-[var(--color-2-mood)] text-[var(--color-1-mood)] border-[var(--color-2-mood)] shadow-xs'
+                  : 'bg-[var(--surface)] text-[var(--text-secondary)] border-[var(--border-hairline)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {t.label}
+            </button>
+          );
+        })}
+      </div>
+
       {/* ── 1. STATUS & OVERVIEW CARD ── */}
+      {activeTab === 'overview' && (
       <section className="card rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-6 shadow-xs">
         <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] mb-4">
           Event Status &amp; Overview
         </h2>
 
-        <form onSubmit={saveOverview} className="space-y-4">
+        <form onSubmit={saveOverview} className="w-full max-w-none space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div>
               <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1">
@@ -377,8 +404,10 @@ export default function ManageEventClient({
           </button>
         </form>
       </section>
+      )}
 
       {/* ── 2. EVENT LEADS (SPOCS) ── */}
+      {activeTab === 'spocs' && (
       <section className="card rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-6 shadow-xs">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
@@ -448,8 +477,10 @@ export default function ManageEventClient({
           )}
         </div>
       </section>
+      )}
 
       {/* ── 3. GUEST SPEAKERS ── */}
+      {activeTab === 'guests' && (
       <section className="card rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-6 shadow-xs">
         <div className="flex items-center justify-between mb-3">
           <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
@@ -493,7 +524,7 @@ export default function ManageEventClient({
         )}
 
         {/* Add Guest Form */}
-        <form onSubmit={addGuest} className="space-y-3 pt-2 border-t border-[var(--border-hairline)]">
+        <form onSubmit={addGuest} className="w-full max-w-none space-y-3 pt-2 border-t border-[var(--border-hairline)]">
           <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
             + Add New Guest Speaker
           </div>
@@ -560,6 +591,7 @@ export default function ManageEventClient({
           </button>
         </form>
       </section>
+      )}
 
       {/* Status Alert */}
       {message && (

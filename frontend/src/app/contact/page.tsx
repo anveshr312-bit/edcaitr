@@ -3,6 +3,7 @@
 import { useState, useEffect, type FormEvent } from 'react';
 import { Mail, MapPin, Building, Clock, ArrowRight, Camera } from 'lucide-react';
 import defaultSiteContent from '../../data/siteContent.json';
+import { fetchSiteContentCached } from '../../lib/clientCache';
 
 export default function ContactPage() {
   const [content, setContent] = useState<any>(defaultSiteContent);
@@ -15,12 +16,11 @@ export default function ContactPage() {
   const [isError, setIsError] = useState(false);
 
   useEffect(() => {
-    fetch('/api/content')
-      .then((r) => r.json())
-      .then((data) => {
-        if (data && data.contact) setContent(data);
-      })
-      .catch(() => {});
+    let active = true;
+    void fetchSiteContentCached().then((data) => {
+      if (active && data && data.contact) setContent(data);
+    });
+    return () => { active = false; };
   }, []);
 
   const contactData = content.contact || defaultSiteContent.contact;

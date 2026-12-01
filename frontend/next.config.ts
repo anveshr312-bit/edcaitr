@@ -31,11 +31,20 @@ const nextConfig: NextConfig = {
   async headers() {
     const headersList = [
       {
-        source: '/:all*(webp|avif|png|jpg|jpeg|svg|ico)',
+        source: '/:all*(webp|avif|png|jpg|jpeg|svg|ico|woff2)',
         headers: [
           {
             key: 'Cache-Control',
             value: 'public, max-age=31536000, immutable',
+          },
+        ],
+      },
+      {
+        source: '/data/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=60, stale-while-revalidate=300',
           },
         ],
       },

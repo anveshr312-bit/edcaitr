@@ -385,11 +385,17 @@ export const GooeyNav: React.FC<GooeyNavProps> = ({
     if (!stage || !canvas || !list || !overlay || !fallback) return;
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const gl = canvas.getContext('webgl2', {
-      alpha: true,
-      premultipliedAlpha: true,
-      antialias: false,
-    });
+    const isTouchOrMobile =
+      window.innerWidth < 768 ||
+      window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+    const gl =
+      reduced || isTouchOrMobile
+        ? null
+        : canvas.getContext('webgl2', {
+            alpha: true,
+            premultipliedAlpha: true,
+            antialias: false,
+          });
     const pipeline = gl ? buildPipeline(gl) : null;
     fallback.style.display = pipeline ? 'none' : 'block';
     canvas.style.display = pipeline ? 'block' : 'none';

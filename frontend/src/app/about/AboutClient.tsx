@@ -4,17 +4,17 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import defaultSiteContent from '../../data/siteContent.json';
 import { BreadcrumbStructuredData } from '../../components/StructuredData';
+import { fetchSiteContentCached } from '../../lib/clientCache';
 
 export default function AboutClient() {
   const [content, setContent] = useState<any>(defaultSiteContent);
 
   useEffect(() => {
-    fetch('/api/content')
-      .then((r) => r.json())
-      .then((data) => {
-        if (data && data.about) setContent(data);
-      })
-      .catch(() => {});
+    let active = true;
+    void fetchSiteContentCached().then((data) => {
+      if (active && data && data.about) setContent(data);
+    });
+    return () => { active = false; };
   }, []);
 
   const about = content.about || defaultSiteContent.about;

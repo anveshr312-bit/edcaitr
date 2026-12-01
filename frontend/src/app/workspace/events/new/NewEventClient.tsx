@@ -1,11 +1,12 @@
 'use client';
 
-import React, { useState, type FormEvent } from 'react';
+import React, { useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
   Calendar,
   CreditCard,
+  FileEdit,
   Image as ImageIcon,
   Info,
   Loader2,
@@ -39,6 +40,7 @@ export default function NewEventClient({
   currentUserId: string;
 }) {
   const router = useRouter();
+  const formRef = useRef<HTMLFormElement | null>(null);
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
   const [summary, setSummary] = useState('');
@@ -46,7 +48,6 @@ export default function NewEventClient({
   const [venue, setVenue] = useState('');
   const [startsAt, setStartsAt] = useState('');
   const [endsAt, setEndsAt] = useState('');
-  const [status, setStatus] = useState<'draft' | 'published'>('draft');
   const [isPaid, setIsPaid] = useState(false);
   const [feeAmount, setFeeAmount] = useState('');
   const [upiId, setUpiId] = useState('');
@@ -56,8 +57,10 @@ export default function NewEventClient({
   const [selectedSpocs, setSelectedSpocs] = useState<string[]>([currentUserId]);
   const [foodConfig, setFoodConfig] = useState<EventFoodConfig>(DEFAULT_FOOD_CONFIG);
   const [spocQuery, setSpocQuery] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busyMode, setBusyMode] = useState<'publish' | 'draft' | null>(null);
   const [error, setError] = useState('');
+
+  const busy = busyMode !== null;
 
   const filteredCandidates = candidates.filter((c) => {
     const q = spocQuery.trim().toLowerCase();
@@ -75,9 +78,11 @@ export default function NewEventClient({
     );
   }
 
-  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setBusy(true);
+  async function submitEvent(targetStatus: 'published' | 'draft') {
+    if (formRef.current && !formRef.current.reportValidity()) {
+      return;
+    }
+    setBusyMode(targetStatus === 'published' ? 'publish' : 'draft');
     setError('');
     try {
       const res = await fetch('/api/events', {
@@ -91,7 +96,7 @@ export default function NewEventClient({
           venue,
           starts_at: startsAt ? new Date(startsAt).toISOString() : null,
           ends_at: endsAt ? new Date(endsAt).toISOString() : null,
-          status,
+          status: targetStatus,
           is_paid: isPaid,
           fee_amount: isPaid ? Number(feeAmount) : null,
           upi_id: upiId,
@@ -104,15 +109,20 @@ export default function NewEventClient({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? 'Failed to create event.');
-      router.push(`/workspace/events/${data.id}`);
+      router.push(targetStatus === 'draft' ? '/workspace/events?status=draft' : `/workspace/events/${data.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to create event.');
-      setBusy(false);
+      setBusyMode(null);
     }
   }
 
+  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    void submitEvent('published');
+  }
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-8">
+    <form ref={formRef} onSubmit={handleSubmit} className="w-full max-w-none space-y-6 sm:space-y-8">
       {/* Basic Event Information */}
       <div className="space-y-4">
         <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border-hairline)] pb-2">
@@ -237,21 +247,7 @@ export default function NewEventClient({
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
-              Publication Status
-            </label>
-            <select
-              value={status}
-              onChange={(e) => setStatus(e.target.value as 'draft' | 'published')}
-              className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5 text-sm text-[var(--color-2-mood)] transition-all focus:border-[#C01E30] focus:bg-[var(--surface)] focus:ring-1 focus:ring-[#C01E30] focus:outline-none"
-            >
-              <option value="draft">Draft (Hidden from public listings)</option>
-              <option value="published">Published (Live &amp; accepting registrations)</option>
-            </select>
-          </div>
-
-          <div>
+          <div className="sm:col-span-2">
             <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
               Maximum Capacity
             </label>
@@ -516,14 +512,14 @@ export default function NewEventClient({
         </div>
       )}
 
-      {/* Submit Button */}
-      <div className="pt-2">
+      {/* Submit Buttons: Create & Publish immediately, or Save as Draft beside it */}
+      <div className="pt-2 flex flex-wrap items-center gap-3">
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#C01E30] px-8 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#9E1625] disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex min-h-11 flex-1 sm:flex-initial items-center justify-center gap-2 rounded-xl bg-[#C01E30] px-7 text-sm font-semibold text-white shadow-sm transition-all hover:bg-[#9E1625] disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {busy ? (
+          {busyMode === 'publish' ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
               <span>Publishing Event…</span>
@@ -531,7 +527,26 @@ export default function NewEventClient({
           ) : (
             <>
               <Plus className="h-4 w-4" />
-              <span>Create Event</span>
+              <span>Create &amp; Publish Event</span>
+            </>
+          )}
+        </button>
+
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => void submitEvent('draft')}
+          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-5 text-sm font-semibold text-[var(--color-2-mood)] transition-all hover:border-[#C01E30]/50 disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {busyMode === 'draft' ? (
+            <>
+              <Loader2 className="h-4 w-4 animate-spin" />
+              <span>Saving Draft…</span>
+            </>
+          ) : (
+            <>
+              <FileEdit className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+              <span>Save as Draft</span>
             </>
           )}
         </button>

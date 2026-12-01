@@ -87,19 +87,27 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    // Monitor network online/offline state
-    const updateOnlineStatus = () => setIsOffline(!navigator.onLine);
-    window.addEventListener('online', updateOnlineStatus);
-    window.addEventListener('offline', updateOnlineStatus);
+    // Monitor network online/offline state & auto-sync on reconnect
+    const handleOnline = () => {
+      setIsOffline(false);
+      void syncOfflineQueue();
+    };
+    const handleOffline = () => setIsOffline(true);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
     setIsOffline(!navigator.onLine);
 
-    // Load cached attendees
+    // Load cached attendees (deduplicated by attendee ID for accurate count)
     const cachedStr = localStorage.getItem(`edc_attendees_${eventId}`);
     if (cachedStr) {
       try {
         const parsed = JSON.parse(cachedStr);
         setOfflineAttendees(parsed);
-        const list = Object.values(parsed) as CachedAttendee[];
+        const uniqueMap = new Map<string, CachedAttendee>();
+        for (const a of Object.values(parsed) as CachedAttendee[]) {
+          if (a?.id) uniqueMap.set(a.id, a);
+        }
+        const list = Array.from(uniqueMap.values());
         setStats({
           total: list.length,
           checkedIn: list.filter((a) => a.checked_in).length,
@@ -119,8 +127,8 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
     void refreshRoster();
 
     return () => {
-      window.removeEventListener('online', updateOnlineStatus);
-      window.removeEventListener('offline', updateOnlineStatus);
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
     };
   }, [eventId]);
 

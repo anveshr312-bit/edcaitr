@@ -64,7 +64,7 @@ export async function POST(request: Request) {
     p_venue: body.venue ?? '',
     p_starts_at: body.starts_at || null,
     p_ends_at: body.ends_at || null,
-    p_status: body.status === 'published' ? 'published' : 'draft',
+    p_status: body.status === 'draft' ? 'draft' : 'published',
     p_is_paid: Boolean(body.is_paid),
     p_fee_amount: body.is_paid ? Number(body.fee_amount) : null,
     p_upi_id: body.upi_id ?? '',
