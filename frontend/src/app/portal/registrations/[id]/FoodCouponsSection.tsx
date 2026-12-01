@@ -132,23 +132,23 @@ export default function FoodCouponsSection({ initialCoupons, registrationId }: P
       {/* Section Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
         <div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-            <UtensilsCrossed className="h-3.5 w-3.5" />
-            <span>Event Food Coupons ({coupons.length})</span>
-          </div>
-          <h2 className="mt-2 font-display text-lg sm:text-xl font-bold tracking-tight text-[var(--color-2-mood)]">
+          <p className="inline-flex items-center gap-1.5 font-mono text-xs text-emerald-700 dark:text-emerald-400">
+            <UtensilsCrossed className="h-3.5 w-3.5" strokeWidth={1.5} />
+            <span>Meal passes ({coupons.length})</span>
+          </p>
+          <h2 className="mt-1 font-display text-lg sm:text-xl font-semibold tracking-tight text-[var(--color-2-mood)]">
             Meal Entitlements &amp; Food Passes
           </h2>
           <p className="mt-1 text-xs text-[var(--text-secondary)]">
-            Present the meal QR at the catering desk. The stub automatically tears on coordinator scan.
+            Present the meal QR at the catering desk. The stub tears automatically when scanned.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-muted)]">
-          <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span>{hasUnredeemed ? 'Live Sync Active' : 'All Redeemed'}</span>
+        <div className="flex items-center gap-2 font-mono text-xs text-[var(--text-muted)] tabular-nums">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          <span>{hasUnredeemed ? 'Live sync' : 'All redeemed'}</span>
           <span className="rounded-md border border-[var(--border-hairline)] px-2 py-0.5 text-[11px]">
-            {redeemedCount} / {coupons.length} Redeemed
+            {redeemedCount} / {coupons.length}
           </span>
         </div>
       </div>
@@ -163,16 +163,15 @@ export default function FoodCouponsSection({ initialCoupons, registrationId }: P
           return (
             <div
               key={coupon.id}
-              className="flex flex-col items-center justify-center rounded-2xl p-3 sm:p-4 transition-all"
+              className="flex flex-col items-center justify-center rounded-xl p-3 sm:p-4 border transition-colors"
               style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.02)',
-                border: `1px solid ${isRedeemed ? 'var(--border-hairline)' : theme.badgeBorder}`,
+                borderColor: isRedeemed ? 'var(--border-hairline)' : theme.badgeBorder,
               }}
             >
-              {/* Header Badge */}
+              {/* Header Meta Row */}
               <div className="mb-3 flex w-full flex-wrap items-center justify-between gap-2 px-1">
                 <span
-                  className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 font-mono text-[11px] font-medium whitespace-nowrap"
                   style={{
                     backgroundColor: theme.badgeBg,
                     color: theme.brandColor,
@@ -184,7 +183,7 @@ export default function FoodCouponsSection({ initialCoupons, registrationId }: P
                 </span>
 
                 <span
-                  className={`inline-flex items-center gap-1 text-[11px] font-semibold whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1 font-mono text-[11px] font-medium whitespace-nowrap ${
                     isRedeemed
                       ? 'text-rose-500'
                       : 'text-emerald-600 dark:text-emerald-400'
@@ -192,13 +191,13 @@ export default function FoodCouponsSection({ initialCoupons, registrationId }: P
                 >
                   {isRedeemed ? (
                     <>
-                      <ShieldAlert className="h-3 w-3 shrink-0" />
-                      <span>REDEEMED · TORN</span>
+                      <ShieldAlert className="h-3 w-3 shrink-0" strokeWidth={1.5} />
+                      <span>Redeemed · Torn</span>
                     </>
                   ) : (
                     <>
-                      <Clock className="h-3 w-3 shrink-0" />
-                      <span>VALID · READY TO SCAN</span>
+                      <Clock className="h-3 w-3 shrink-0" strokeWidth={1.5} />
+                      <span>Valid · Ready</span>
                     </>
                   )}
                 </span>
@@ -228,16 +227,16 @@ export default function FoodCouponsSection({ initialCoupons, registrationId }: P
                       className="flex h-full w-full flex-col items-center justify-between p-2.5 text-center border-l border-dashed"
                       style={{ borderColor: `${theme.brandColor}55` }}
                     >
-                      <div className="text-[9px] font-bold uppercase tracking-widest text-[#A0A6B2]">
-                        Meal Stub
+                      <div className="font-mono text-[9px] font-medium text-[#A0A6B2]">
+                        Meal stub
                       </div>
                       <div
-                        className="my-auto flex flex-col items-center justify-center rounded-xl px-2 py-2"
+                        className="my-auto flex flex-col items-center justify-center rounded-lg px-2.5 py-2"
                         style={{ backgroundColor: 'rgba(255, 255, 255, 0.06)' }}
                       >
-                        <span className="text-2xl leading-none">{theme.icon}</span>
+                        <UtensilsCrossed className="h-4 w-4" style={{ color: theme.brandColor }} strokeWidth={1.5} />
                         <span
-                          className="mt-1.5 text-[10px] font-bold uppercase tracking-wider"
+                          className="mt-1.5 font-mono text-[10px] font-medium capitalize"
                           style={{ color: theme.brandColor }}
                         >
                           {coupon.meal_type.replace('_', ' ')}

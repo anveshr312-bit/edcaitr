@@ -179,25 +179,25 @@ export default function TicketPrinterClient({
 
         <div className="flex items-center gap-1.5">
           <span
-            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+            className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium ${
               isConfirmed
                 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
                 : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
             }`}
           >
-            {isConfirmed ? <CheckCircle2 className="h-3 w-3" /> : <Clock className="h-3 w-3" />}
+            {isConfirmed ? <CheckCircle2 className="h-3 w-3" strokeWidth={1.5} /> : <Clock className="h-3 w-3" strokeWidth={1.5} />}
             <span>{isConfirmed ? 'Confirmed' : 'Pending'}</span>
           </span>
 
           {isCheckedIn ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-700 dark:text-emerald-300 px-2.5 py-0.5 text-[11px] font-bold">
-              <ShieldCheck className="h-3 w-3" />
-              <span>Checked In · {checkedInTimeLabel}</span>
+            <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 px-2 py-0.5 text-[11px] font-semibold">
+              <ShieldCheck className="h-3 w-3" strokeWidth={1.5} />
+              <span>Checked in · {checkedInTimeLabel}</span>
             </span>
           ) : isConfirmed ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-muted)]">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span>Live Sync</span>
+            <span className="inline-flex items-center gap-1 rounded-md border border-[var(--border-hairline)] bg-[var(--surface)] px-2 py-0.5 text-[10px] font-medium text-[var(--text-muted)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+              <span>Live sync</span>
             </span>
           ) : null}
         </div>

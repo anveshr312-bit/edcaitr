@@ -594,15 +594,15 @@ export default function DeveloperStudioPage() {
 
   if (isAuthenticated === false) {
     return (
-      <div className="flex min-h-screen w-full items-center justify-center bg-[#0a0c10] px-4 py-12 text-white">
-        <div className="w-full max-w-md space-y-6 rounded-3xl border border-white/10 bg-[#12151c]/90 p-8 shadow-2xl backdrop-blur-2xl">
+      <div className="flex min-h-screen w-full items-center justify-center bg-[#0f0f10] px-4 py-12 text-white">
+        <div className="w-full max-w-md space-y-6 rounded-xl border border-white/10 bg-[#171719] p-8">
           <div className="text-center space-y-2">
-            <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-[#C01E30]/20 text-[#C01E30] border border-[#C01E30]/30 shadow-inner">
-              <Lock className="h-6 w-6" />
+            <div className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-[#C01E30]/15 text-[#C01E30] border border-[#C01E30]/25">
+              <Lock className="h-5 w-5" strokeWidth={1.5} />
             </div>
-            <h1 className="text-2xl font-black tracking-tight">EDC Developer Studio</h1>
+            <h1 className="text-xl font-semibold tracking-tight">EDC Developer Studio</h1>
             <p className="text-xs text-neutral-400">
-              Universal Visual CMS &amp; OpenPencil Engine for Acropolis EDC
+              Visual content and layout editor for Acropolis EDC
             </p>
           </div>
 
@@ -678,9 +678,9 @@ export default function DeveloperStudioPage() {
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="font-black text-xs tracking-tight">OpenPencil Studio</span>
-                <span className="text-[10px] font-mono font-bold text-cyan-400 bg-cyan-500/10 px-1.5 py-0.2 rounded border border-cyan-500/20">
-                  v3.5 Universal
+                <span className="font-semibold text-xs tracking-tight">EDC Studio</span>
+                <span className="text-[10px] font-mono text-neutral-400 bg-white/5 px-1.5 py-0.5 rounded border border-white/10">
+                  v3.5
                 </span>
               </div>
             </div>
@@ -849,9 +849,9 @@ export default function DeveloperStudioPage() {
             type="button"
             onClick={handlePublishLive}
             disabled={isSaving}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold text-white transition-all shadow-md ${hasUnsavedChanges
-              ? 'bg-gradient-to-r from-[#C01E30] to-rose-600 animate-pulse'
-              : 'bg-emerald-600 hover:bg-emerald-500'
+            className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-medium text-white transition-colors ${hasUnsavedChanges
+              ? 'bg-[#C01E30] hover:bg-[#9E1625]'
+              : 'bg-emerald-600 hover:bg-emerald-700'
               }`}
           >
             {isSaving ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
@@ -1221,10 +1221,10 @@ export default function DeveloperStudioPage() {
                       selectLayerAndScroll(`posters.${(content.customPosters || []).length}`, 'posters');
                       showToast('Created new graphic poster frame.');
                     }}
-                    className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 text-black text-xs font-bold shadow-md"
+                    className="w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-[#C01E30] hover:bg-[#9E1625] text-white text-xs font-medium transition-colors"
                   >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>Create Custom Poster / Banner</span>
+                    <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <span>Create Custom Poster</span>
                   </button>
                 </div>
 
@@ -1289,19 +1289,17 @@ export default function DeveloperStudioPage() {
               transform: `scale(${zoomLevel / 100})`,
               transformOrigin: 'top center',
             }}
-            className={`transition-all duration-300 rounded-3xl border shadow-2xl overflow-hidden min-h-[820px] flex flex-col ${isDarkCanvas ? 'bg-[#0d0f12] text-white border-white/10' : 'bg-white text-neutral-900 border-neutral-300'
+            className={`transition-colors rounded-xl border overflow-hidden min-h-[820px] flex flex-col ${isDarkCanvas ? 'bg-[#101011] text-white border-white/10' : 'bg-white text-neutral-900 border-neutral-300'
               }`}
           >
-            {/* Window Browser Bar */}
-            <div className={`h-10 border-b flex items-center justify-between px-4 text-xs font-mono select-none ${isDarkCanvas ? 'bg-black/40 border-white/10 text-neutral-400' : 'bg-neutral-100 border-neutral-200 text-neutral-600'}`}>
+            {/* Studio Viewport Address Bar */}
+            <div className={`h-9 border-b flex items-center justify-between px-4 text-xs font-mono select-none ${isDarkCanvas ? 'bg-[#171719] border-white/10 text-neutral-400' : 'bg-neutral-50 border-neutral-200 text-neutral-600'}`}>
               <div className="flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
-                <span className="h-2.5 w-2.5 rounded-full bg-amber-500/80" />
-                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500/80" />
-                <span className="ml-2 font-bold opacity-80">edc.aitr.ac.in/{activeStudioPage === 'home' ? '' : activeStudioPage}</span>
+                <Globe className="h-3.5 w-3.5 text-neutral-500" strokeWidth={1.5} />
+                <span className="font-medium">edc.aitr.ac.in/{activeStudioPage === 'home' ? '' : activeStudioPage}</span>
               </div>
-              <span className="text-[10px] text-cyan-400 uppercase font-black tracking-widest">
-                Interactive Canvas · Click Any Element
+              <span className="text-[11px] text-neutral-500">
+                Click any element to inspect
               </span>
             </div>
 
@@ -2043,17 +2041,17 @@ export default function DeveloperStudioPage() {
                           />
 
                           <div className="relative z-10 max-w-2xl mx-auto space-y-3">
-                            <span className="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-black/60 border border-white/20">
-                              {poster.badge || 'Graphic Poster Banner'}
-                            </span>
-                            <h2 className="text-3xl sm:text-5xl font-black tracking-tight">{poster.headline}</h2>
+                            <p className="font-mono text-xs text-white/75">
+                              {poster.badge || 'Graphic poster banner'}
+                            </p>
+                            <h2 className="text-3xl sm:text-5xl font-semibold tracking-tight">{poster.headline}</h2>
                             <p className="text-sm opacity-80 max-w-xl mx-auto">{poster.subline}</p>
 
                             <div className="pt-2 flex flex-wrap items-center justify-center gap-3">
                               {poster.ctaText && (
                                 <span
                                   style={{ backgroundColor: poster.accentColor || '#C01E30' }}
-                                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs font-bold text-white shadow-md"
+                                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-xs font-medium text-white"
                                 >
                                   {poster.ctaText} →
                                 </span>
@@ -2065,9 +2063,9 @@ export default function DeveloperStudioPage() {
                                   e.stopPropagation();
                                   applyPosterAsFooter(poster);
                                 }}
-                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-cyan-500 hover:bg-cyan-400 text-black text-xs font-black shadow-lg transition-all"
+                                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white text-black hover:bg-neutral-200 text-xs font-medium transition-colors"
                               >
-                                <Zap className="h-3.5 w-3.5" />
+                                <Zap className="h-3.5 w-3.5" strokeWidth={1.5} />
                                 <span>Set This Poster as Site Footer</span>
                               </button>
                             </div>
@@ -3678,13 +3676,13 @@ export default function DeveloperStudioPage() {
               </div>
 
               <div className="flex items-center gap-1.5 flex-wrap">
-                {['#C01E30', '#0e1015', '#15171e', '#ffffff', '#10b981', '#f59e0b', '#06b6d4', '#6366f1'].map((c) => (
+                {['#C01E30', '#101011', '#171719', '#27272a', '#ffffff', '#10b981', '#d97706', '#0284c7'].map((c) => (
                   <button
                     key={c}
                     type="button"
                     onClick={() => updateElementStyle(selectedKey, { backgroundColor: c })}
                     style={{ backgroundColor: c }}
-                    className="h-6 w-6 rounded-md border border-white/20 shadow-xs hover:scale-110 transition-transform"
+                    className="h-6 w-6 rounded-md border border-white/20 hover:border-white transition-colors"
                     title={c}
                   />
                 ))}

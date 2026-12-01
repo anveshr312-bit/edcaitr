@@ -108,9 +108,9 @@ export default function TeamAdminClient({ members: initial, currentUserId, isDir
   }
 
   const roleStyles: Record<string, string> = {
-    director: 'border-purple-500/20 bg-purple-500/10 text-purple-700 dark:text-purple-300',
-    advisor: 'border-blue-500/20 bg-blue-500/10 text-blue-700 dark:text-blue-300',
-    core_team: 'border-[#C01E30]/20 bg-[#C01E30]/10 text-[#C01E30] dark:text-[#E67C87]',
+    director: 'border-[var(--border-strong)] bg-[var(--surface)] text-[var(--color-2-mood)]',
+    advisor: 'border-[var(--border-hairline)] bg-[var(--surface)] text-[var(--text-secondary)]',
+    core_team: 'border-[#C01E30]/25 bg-[#C01E30]/10 text-[#C01E30] dark:text-[#E67C87]',
   };
 
   return (

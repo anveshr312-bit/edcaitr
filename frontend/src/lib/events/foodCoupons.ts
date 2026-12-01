@@ -45,47 +45,47 @@ export const MEAL_THEMES: Record<
 > = {
   breakfast: {
     title: 'Breakfast Pass',
-    icon: '🍳',
-    brandColor: '#F59E0B', // Amber
-    accentColor: '#D97706',
+    icon: 'AM',
+    brandColor: '#D97706', // Warm Amber
+    accentColor: '#B45309',
     darkBg: '#1c1917', // Warm Dark Stone
     lightText: '#FEF3C7',
-    badgeBg: 'rgba(245, 158, 11, 0.15)',
-    badgeBorder: 'rgba(245, 158, 11, 0.35)',
+    badgeBg: 'rgba(217, 119, 6, 0.12)',
+    badgeBorder: 'rgba(217, 119, 6, 0.30)',
     border: '#78350f',
   },
   lunch: {
     title: 'Lunch Pass',
-    icon: '🍱',
+    icon: 'NOON',
     brandColor: '#10B981', // Emerald
     accentColor: '#059669',
     darkBg: '#042f2e', // Deep Forest
     lightText: '#D1FAE5',
-    badgeBg: 'rgba(16, 185, 129, 0.15)',
-    badgeBorder: 'rgba(16, 185, 129, 0.35)',
+    badgeBg: 'rgba(16, 185, 129, 0.12)',
+    badgeBorder: 'rgba(16, 185, 129, 0.30)',
     border: '#064e3b',
   },
   high_tea: {
     title: 'High Tea Pass',
-    icon: '☕',
-    brandColor: '#F43F5E', // Rose / Coral
-    accentColor: '#E11D48',
-    darkBg: '#271015', // Warm Twilight Rose
+    icon: 'TEA',
+    brandColor: '#C01E30', // EDC Crimson
+    accentColor: '#9E1625',
+    darkBg: '#271015', // Warm Espresso Crimson
     lightText: '#FFE4E6',
-    badgeBg: 'rgba(244, 63, 94, 0.15)',
-    badgeBorder: 'rgba(244, 63, 94, 0.35)',
+    badgeBg: 'rgba(192, 30, 48, 0.12)',
+    badgeBorder: 'rgba(192, 30, 48, 0.30)',
     border: '#881337',
   },
   dinner: {
     title: 'Dinner Pass',
-    icon: '🍽️',
-    brandColor: '#6366F1', // Royal Indigo
-    accentColor: '#4F46E5',
-    darkBg: '#171434', // Midnight Indigo
-    lightText: '#E0E7FF',
-    badgeBg: 'rgba(99, 102, 241, 0.15)',
-    badgeBorder: 'rgba(99, 102, 241, 0.35)',
-    border: '#312e81',
+    icon: 'EVE',
+    brandColor: '#E4E4E7', // Warm Zinc Chalk
+    accentColor: '#A1A1AA',
+    darkBg: '#18181B', // Slate Graphite
+    lightText: '#F4F4F5',
+    badgeBg: 'rgba(228, 228, 231, 0.10)',
+    badgeBorder: 'rgba(228, 228, 231, 0.25)',
+    border: '#3F3F46',
   },
 };
 

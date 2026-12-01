@@ -62,13 +62,10 @@ export default function ContactPage() {
       {/* Light Header Band */}
       <section className="card" style={{ background: 'var(--surface)', border: '1px solid var(--border-hairline)', borderRadius: 'var(--radius-panel)', padding: 'clamp(28px, 4vw, 44px)', margin: 0 }}>
         <div style={{ maxWidth: 1100 }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '4px 10px', borderRadius: 4, background: 'var(--accent-tint)', border: '1px solid rgba(192,30,48,0.2)', marginBottom: 12 }}>
-            <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--color-3-accent-personality)' }} />
-            <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.02em', color: 'var(--color-3-accent-personality)' }}>
-              {contactData.badge || 'Institutional Inquiries'}
-            </span>
-          </div>
-          <h1 style={{ margin: '0 0 12px', fontSize: 'clamp(1.8rem, 3.2vw, 2.6rem)', fontWeight: 800, lineHeight: 1.15, color: 'var(--text-primary)' }}>
+          <p style={{ margin: '0 0 8px', fontSize: 12, fontFamily: 'monospace', color: 'var(--color-3-accent-personality)' }}>
+            {contactData.badge || 'Institutional inquiries'}
+          </p>
+          <h1 style={{ margin: '0 0 12px', fontSize: 'clamp(1.8rem, 3.2vw, 2.5rem)', fontWeight: 600, lineHeight: 1.15, color: 'var(--text-primary)' }}>
             {contactData.title || 'Contact & Partnerships'}
           </h1>
           <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 15, maxWidth: 640, lineHeight: 1.65 }}>
@@ -81,7 +78,7 @@ export default function ContactPage() {
       <section style={{ maxWidth: 1100, margin: '0 auto', width: '100%', display: 'grid', gridTemplateColumns: 'minmax(0,1.3fr) minmax(280px,1fr)', gap: 36, alignItems: 'start' }}>
         {/* Form Card */}
         <div className="card" style={{ padding: '32px 28px' }}>
-          <h2 style={{ margin: '0 0 8px', fontSize: '1.25rem', fontWeight: 800 }}>Send Us a Message</h2>
+          <h2 style={{ margin: '0 0 8px', fontSize: '1.25rem', fontWeight: 600 }}>Send Us a Message</h2>
           <p style={{ margin: '0 0 24px', fontSize: 14, color: 'var(--text-secondary)' }}>
             Inquiries are routed directly to the cell coordinators and responded to within 1–2 working days.
           </p>
@@ -167,8 +164,8 @@ export default function ContactPage() {
         <aside style={{ display: 'grid', gap: 18 }}>
           {/* Official Secretariat Desks Card */}
           <div className="card" style={{ padding: '22px 24px', background: 'var(--surface)', border: '1px solid var(--border-hairline)' }}>
-            <h3 style={{ margin: '0 0 14px', fontSize: '0.8125rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>
-              Official Communication Channels
+            <h3 style={{ margin: '0 0 14px', fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-muted)' }}>
+              Official communication channels
             </h3>
             <div style={{ display: 'grid', gap: 14 }}>
               {channels.map((ch: any, idx: number) => (

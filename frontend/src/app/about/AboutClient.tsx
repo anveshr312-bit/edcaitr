@@ -49,42 +49,21 @@ export default function AboutClient() {
         }}
       >
         <div style={{ maxWidth: 1100 }}>
-          <div
+          <p
             style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '4px 10px',
-              borderRadius: 4,
-              background: 'var(--accent-tint)',
-              border: '1px solid rgba(192,30,48,0.2)',
-              marginBottom: 12,
+              margin: '0 0 8px',
+              fontSize: 12,
+              fontFamily: 'monospace',
+              color: 'var(--color-3-accent-personality)',
             }}
           >
-            <span
-              style={{
-                width: 6,
-                height: 6,
-                borderRadius: '50%',
-                background: 'var(--color-3-accent-personality)',
-              }}
-            />
-            <span
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                letterSpacing: '0.02em',
-                color: 'var(--color-3-accent-personality)',
-              }}
-            >
-              {about.heroEyebrow || 'Acropolis Group of Institutions'}
-            </span>
-          </div>
+            {about.heroEyebrow || 'Acropolis Group of Institutions'}
+          </p>
           <h1
             style={{
               margin: '0 0 12px',
-              fontSize: 'clamp(1.8rem, 3.2vw, 2.6rem)',
-              fontWeight: 800,
+              fontSize: 'clamp(1.8rem, 3.2vw, 2.5rem)',
+              fontWeight: 600,
               lineHeight: 1.15,
               color: 'var(--text-primary)',
             }}
@@ -182,14 +161,12 @@ export default function AboutClient() {
             <h3
               style={{
                 margin: '0 0 20px',
-                fontSize: '1rem',
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: '0.08em',
+                fontSize: '0.85rem',
+                fontWeight: 600,
                 color: 'var(--text-muted)',
               }}
             >
-              Ecosystem Numbers
+              Ecosystem numbers
             </h3>
             <div style={{ display: 'grid', gap: 16 }}>
               {IMPACT_STATS.map((s) => (
@@ -234,7 +211,7 @@ export default function AboutClient() {
           >
             Strategic Framework
           </h2>
-          <div style={{ fontSize: 'clamp(1.5rem, 2.8vw, 2.2rem)', fontWeight: 800 }}>
+          <div style={{ fontSize: 'clamp(1.5rem, 2.8vw, 2.1rem)', fontWeight: 600 }}>
             Objectives Driving Our Work
           </div>
         </div>
@@ -244,16 +221,16 @@ export default function AboutClient() {
             <div key={o.num || idx} className="card" style={{ padding: '24px', display: 'flex', flexDirection: 'column' }}>
               <div
                 style={{
-                  fontSize: '1.8rem',
-                  fontWeight: 800,
+                  fontSize: '1.35rem',
+                  fontWeight: 600,
+                  fontFamily: 'monospace',
                   color: 'var(--color-3-accent-personality)',
                   marginBottom: 8,
-                  opacity: 0.9,
                 }}
               >
                 {o.num || `0${idx + 1}`}
               </div>
-              <h3 style={{ margin: '0 0 8px', fontSize: '1.1rem', fontWeight: 700 }}>{o.title}</h3>
+              <h3 style={{ margin: '0 0 8px', fontSize: '1.05rem', fontWeight: 600 }}>{o.title}</h3>
               <p style={{ margin: 0, fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.65 }}>
                 {o.desc}
               </p>
@@ -279,17 +256,17 @@ export default function AboutClient() {
             >
               Growth Journey
             </h2>
-            <div style={{ fontSize: 'clamp(1.5rem, 2.8vw, 2.2rem)', fontWeight: 800 }}>
+            <div style={{ fontSize: 'clamp(1.5rem, 2.8vw, 2.1rem)', fontWeight: 600 }}>
               Key Institutional Milestones
             </div>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
             {milestones.map((m: any, idx: number) => (
               <div key={m.year || idx} className="card" style={{ padding: '20px' }}>
-                <span style={{ fontSize: 18, fontWeight: 900, color: '#C01E30', display: 'block', marginBottom: 4 }}>
+                <span style={{ fontSize: 16, fontWeight: 600, fontFamily: 'monospace', color: '#C01E30', display: 'block', marginBottom: 4 }}>
                   {m.year}
                 </span>
-                <h4 style={{ margin: '0 0 6px', fontSize: 15, fontWeight: 700 }}>{m.title}</h4>
+                <h4 style={{ margin: '0 0 6px', fontSize: 15, fontWeight: 600 }}>{m.title}</h4>
                 <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
                   {m.desc}
                 </p>
