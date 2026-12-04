@@ -93,7 +93,7 @@ export default async function DashboardPage() {
   const displayName = profile?.full_name || user.email?.split('@')[0] || 'User';
 
   return (
-    <div style={{ maxWidth: 1040, margin: '0 auto', paddingBottom: 60, display: 'grid', gap: 28 }}>
+    <div className="mx-auto w-full max-w-[1040px] px-4 py-6 pb-16 sm:px-6 sm:py-10 space-y-6">
       {/* Executive User Header Card */}
       <section
         className="card"
@@ -152,7 +152,7 @@ export default async function DashboardPage() {
             </p>
           </div>
 
-          <div style={{ display: 'flex', gap: 10 }}>
+          <div className="flex flex-wrap gap-2.5">
             <Link
               href="/account/profile"
               className="btn"
@@ -265,7 +265,7 @@ export default async function DashboardPage() {
           Organization Modules &amp; Services
         </h2>
 
-        <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 20 }}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {/* Module 1: Participant Portal & Passes */}
           <article className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
             <div>

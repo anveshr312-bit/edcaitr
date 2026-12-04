@@ -95,30 +95,30 @@ export default async function ApplicationsPage() {
       </div>
 
       {/* Stats row */}
-      <div className="mb-8 grid grid-cols-2 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 text-center shadow-xs">
-          <div className="font-display text-3xl font-extrabold text-[#C01E30] dark:text-[#E67C87]">
+      <div className="mb-8 grid grid-cols-3 gap-2 sm:gap-4">
+        <div className="rounded-xl sm:rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-3 sm:p-5 text-center shadow-xs">
+          <div className="font-display text-2xl sm:text-3xl font-bold text-[#C01E30] dark:text-[#E67C87]">
             {normalized.length}
           </div>
-          <div className="mt-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="mt-1 text-[10px] sm:text-xs font-semibold text-[var(--text-muted)]">
             Total Queue
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 text-center shadow-xs">
-          <div className="font-display text-3xl font-extrabold text-[var(--color-2-mood)]">
+        <div className="rounded-xl sm:rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-3 sm:p-5 text-center shadow-xs">
+          <div className="font-display text-2xl sm:text-3xl font-bold text-[var(--color-2-mood)]">
             {normalized.filter((a) => a.application_type === 'core_team_application').length}
           </div>
-          <div className="mt-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="mt-1 text-[10px] sm:text-xs font-semibold text-[var(--text-muted)]">
             Core Team
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 text-center shadow-xs">
-          <div className="font-display text-3xl font-extrabold text-purple-600 dark:text-purple-400">
+        <div className="rounded-xl sm:rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-3 sm:p-5 text-center shadow-xs">
+          <div className="font-display text-2xl sm:text-3xl font-bold text-[var(--text-secondary)]">
             {normalized.filter((a) => a.application_type === 'advisor_application').length}
           </div>
-          <div className="mt-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="mt-1 text-[10px] sm:text-xs font-semibold text-[var(--text-muted)]">
             Advisors
           </div>
         </div>

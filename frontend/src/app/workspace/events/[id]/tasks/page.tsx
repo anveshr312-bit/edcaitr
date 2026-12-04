@@ -58,7 +58,7 @@ export default async function EventTasksPage({
   const blockedCount = (tasks ?? []).filter(t => t.blocker_note).length;
 
   return (
-    <>
+    <div className="mx-auto w-full max-w-[1160px] px-3.5 py-4 sm:px-6 sm:py-8">
       {/* Light header card */}
       <div className="card" style={{ background: 'var(--surface)', border: '1px solid var(--border-hairline)', borderRadius: 'var(--radius-panel)', padding: 'clamp(24px, 3.5vw, 36px)', margin: 0 }}>
         <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '4px 10px', borderRadius: 'var(--radius-control)', background: 'var(--accent-tint)', border: '1px solid rgba(192,30,48,0.2)', marginBottom: 10 }}>
@@ -127,6 +127,6 @@ export default async function EventTasksPage({
           canManage={Boolean(canManage)}
         />
       </div>
-    </>
+    </div>
   );
 }

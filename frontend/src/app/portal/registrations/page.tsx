@@ -92,17 +92,17 @@ export default async function RegistrationsListPage() {
 
       {/* Stats summary row */}
       {registrations && registrations.length > 0 && (
-        <div className="mb-8 grid grid-cols-3 gap-4">
+        <div className="mb-8 grid grid-cols-3 gap-2 sm:gap-4">
           {(['confirmed', 'pending', 'cancelled'] as const).map((s) => {
             const count = (registrations ?? []).filter((r) => r.status === s).length;
             const config = statusConfig[s];
             return (
               <div
                 key={s}
-                className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 text-center shadow-xs"
+                className="rounded-xl sm:rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-3 sm:p-5 text-center shadow-xs"
               >
                 <div
-                  className={`font-display text-3xl font-extrabold ${
+                  className={`font-display text-2xl sm:text-3xl font-bold ${
                     s === 'confirmed'
                       ? 'text-emerald-600 dark:text-emerald-400'
                       : s === 'pending'
@@ -112,7 +112,7 @@ export default async function RegistrationsListPage() {
                 >
                   {count}
                 </div>
-                <div className="mt-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+                <div className="mt-1 text-[10px] sm:text-xs font-semibold text-[var(--text-muted)]">
                   {config?.label ?? s}
                 </div>
               </div>
@@ -156,7 +156,7 @@ export default async function RegistrationsListPage() {
                   className="flex flex-col justify-between rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-6 transition-all hover:border-[var(--border-strong)]"
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span
                         className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider ${config.badgeClass}`}
                       >

@@ -59,7 +59,7 @@ export default async function ManageEventPage({
   };
 
   return (
-    <>
+    <div className="mx-auto w-full max-w-[1160px] px-3.5 py-4 sm:px-6 sm:py-8">
       {/* Sleek Header Card */}
       <div className="card rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-6 shadow-xs">
         <div className="flex items-center justify-between gap-2 mb-2">
@@ -95,6 +95,6 @@ export default async function ManageEventPage({
           candidates={studentCandidates}
         />
       </div>
-    </>
+    </div>
   );
 }

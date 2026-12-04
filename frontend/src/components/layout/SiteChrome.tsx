@@ -64,6 +64,24 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   const [role, setRole] = useState<string>('participant');
   const [fullName, setFullName] = useState<string>('');
   const [siteContent, setSiteContent] = useState<any>(defaultSiteContent);
+  const [navPendingHref, setNavPendingHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    setNavPendingHref(null);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!navPendingHref) return;
+    const timer = window.setTimeout(() => {
+      // Fallback hard navigation only if App Router stalled on a dynamic route
+      if (window.location.pathname !== navPendingHref) {
+        window.location.assign(navPendingHref);
+      } else {
+        setNavPendingHref(null);
+      }
+    }, 4000);
+    return () => window.clearTimeout(timer);
+  }, [navPendingHref]);
 
   const isStaffUser = ['director', 'advisor', 'core_team'].includes(role);
 
@@ -215,6 +233,14 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
       {/* Editorial Header */}
       <header className={`sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--surface)] transition-colors ${pathname.includes('/checkin') ? 'hidden sm:block' : ''
         }`}>
+        {navPendingHref && (
+          <div
+            aria-hidden="true"
+            className="absolute inset-x-0 bottom-0 h-[2px] bg-[#C01E30]/20 overflow-hidden"
+          >
+            <div className="h-full w-1/2 bg-[#C01E30] animate-pulse" />
+          </div>
+        )}
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2 sm:px-6 md:h-[68px] md:flex-nowrap md:gap-4 md:py-0">
           {/* Logo */}
           <Link
@@ -235,7 +261,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
               activeIndex={activeIndex}
               onChange={(_, item) => {
                 if (item.href && item.href !== pathname) {
-                  router.push(item.href);
+                  setNavPendingHref(item.href);
                 }
               }}
               theme={theme}

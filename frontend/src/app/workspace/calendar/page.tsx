@@ -40,7 +40,7 @@ export default async function WorkspaceCalendarPage() {
     .maybeSingle();
 
   return (
-    <div className="mx-auto w-full max-w-[1240px] px-4 py-8 sm:px-6 sm:py-12 space-y-6">
+    <div className="mx-auto w-full max-w-[1240px] px-3 py-4 sm:px-6 sm:py-8 space-y-4 sm:space-y-6">
       {/* Top Breadcrumb */}
       <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
         <Link

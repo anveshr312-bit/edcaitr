@@ -78,7 +78,7 @@ export default function RegistrationsAdminClient({
           placeholder="Search participant, organization, or payment reference"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          style={{ maxWidth: 420, flex: '1 1 280px' }}
+          className="w-full sm:max-w-[420px]"
         />
 
         {eventId && (
@@ -147,7 +147,7 @@ export default function RegistrationsAdminClient({
               )}
 
               {canVerifyPayments && r.payment_status === 'pending_verification' && (
-                <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
                   <button
                     type="button"
                     className="btn-primary"

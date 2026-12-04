@@ -89,6 +89,7 @@
   border-radius: 999px;
   background: var(--gn-pill);
   pointer-events: none;
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), width 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .gooey-nav__list {
@@ -128,6 +129,7 @@
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
+  touch-action: manipulation;
   transition: color 0.2s ease;
   -webkit-tap-highlight-color: transparent;
 }

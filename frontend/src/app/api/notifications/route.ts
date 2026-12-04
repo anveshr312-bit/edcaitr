@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server';
 import { createClient } from '../../../lib/supabase/server';
 import { getUserRole } from '../../../lib/auth/authorization';
 
+export const dynamic = 'force-dynamic';
+
 export interface NotificationItem {
   id: string;
   title: string;
@@ -27,7 +29,7 @@ export async function GET() {
     .from('announcements')
     .select('id, title, body, created_at, event_id')
     .order('created_at', { ascending: false })
-    .limit(8);
+    .limit(20);
 
   const announcements = (rawAnnouncements ?? []).map((a) => ({
     id: a.id,

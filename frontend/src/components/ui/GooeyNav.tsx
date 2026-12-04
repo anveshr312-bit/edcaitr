@@ -324,10 +324,19 @@ export const GooeyNav: React.FC<GooeyNavProps> = ({
   const [innerIndex, setInnerIndex] = useState(initialActiveIndex);
   const [optimisticIndex, setOptimisticIndex] = useState<number | null>(null);
 
-  // When activeIndex updates from router/parent, clear optimistic override
+  // When activeIndex updates from router/parent, clear optimistic override.
+  // Also auto-revert stale optimistic pill if navigation was cancelled or stalled.
   useEffect(() => {
     setOptimisticIndex(null);
   }, [activeIndex]);
+
+  useEffect(() => {
+    if (optimisticIndex === null) return;
+    const timer = window.setTimeout(() => {
+      setOptimisticIndex(null);
+    }, 1800);
+    return () => window.clearTimeout(timer);
+  }, [optimisticIndex]);
 
   const current = Math.min(
     Math.max(0, optimisticIndex ?? activeIndex ?? innerIndex),
@@ -367,7 +376,7 @@ export const GooeyNav: React.FC<GooeyNavProps> = ({
   settingsRef.current = settings;
 
   const select = (index: number) => {
-    // 0ms instant optimistic movement
+    // 0ms instant optimistic highlight
     setOptimisticIndex(index);
     engineRef.current?.go(index);
     if (activeIndex === undefined) {
@@ -655,6 +664,21 @@ export const GooeyNav: React.FC<GooeyNavProps> = ({
         });
       }
 
+      if (!pipeline || !gl) {
+        const box = getShape(target, 1);
+        if (box) {
+          overlay.style.clipPath = `path('${pillPath(box.x, box.y, box.w, box.h)}')`;
+          overlay.style.visibility = 'visible';
+          fallback.style.transform = `translate(${box.x.toFixed(2)}px, ${box.y.toFixed(2)}px)`;
+          fallback.style.width = `${box.w}px`;
+          fallback.style.height = `${box.h}px`;
+        } else {
+          overlay.style.visibility = 'hidden';
+        }
+        fallback.style.opacity = box ? '1' : '0';
+        return;
+      }
+
       const settledPill = boxes.length === 1 && !blobs.length;
       if (settledPill) {
         const box = boxes[0];
@@ -668,17 +692,6 @@ export const GooeyNav: React.FC<GooeyNavProps> = ({
         overlay.style.clipPath = `path('${trace(boxes, blobs, smooth) || 'M0,0Z'}')`;
       }
       overlay.style.visibility = 'visible';
-
-      if (!pipeline || !gl) {
-        const box = getShape(target, 1);
-        if (box) {
-          fallback.style.transform = `translate(${box.x.toFixed(2)}px, ${box.y.toFixed(2)}px)`;
-          fallback.style.width = `${box.w}px`;
-          fallback.style.height = `${box.h}px`;
-        }
-        fallback.style.opacity = box ? '1' : '0';
-        return;
-      }
 
       let slot = 0;
       for (const box of boxes) {
@@ -1011,7 +1024,6 @@ export const GooeyNav: React.FC<GooeyNavProps> = ({
           {item.href ? (
             <Link
               href={item.href}
-              prefetch={true}
               className="gooey-nav__link"
               aria-current={index === current ? 'page' : undefined}
               onClick={() => select(index)}
