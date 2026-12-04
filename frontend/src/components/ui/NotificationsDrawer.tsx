@@ -14,6 +14,7 @@ import {
   Megaphone,
   MessageSquare,
   Search,
+  Settings,
   X,
 } from 'lucide-react';
 
@@ -41,14 +42,34 @@ const READ_STORAGE_KEY = 'edc_read_notifs_v1';
 const SEEN_OS_STORAGE_KEY = 'edc_os_notified_v1';
 const DISMISS_BANNER_KEY = 'edc_notif_banner_dismissed';
 
+function formatDayTime(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return 'Recent';
+  const day = date.toLocaleDateString('en-IN', { weekday: 'long' });
+  const time = date.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+  return `${day} ${time}`;
+}
+
+function formatRelativeAgo(iso: string): string {
+  const diffMs = Date.now() - new Date(iso).getTime();
+  if (Number.isNaN(diffMs) || diffMs < 60_000) return 'Just now';
+  const mins = Math.floor(diffMs / 60_000);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs} hour${hrs === 1 ? '' : 's'} ago`;
+  const days = Math.floor(hrs / 24);
+  if (days < 7) return `${days} day${days === 1 ? '' : 's'} ago`;
+  return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+}
+
 export function NotificationsDrawer() {
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
+  const [showPrefs, setShowPrefs] = useState(false);
   const [tab, setTab] = useState<'all' | 'alerts' | 'notices'>('all');
   const [search, setSearch] = useState('');
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
-  const [role, setRole] = useState<string>('guest');
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [perm, setPerm] = useState<PermissionState>('default');
   const [bannerDismissed, setBannerDismissed] = useState(false);
@@ -78,7 +99,7 @@ export function NotificationsDrawer() {
     }
 
     if (currentPerm === 'default' && !dismissed) {
-      const timer = window.setTimeout(() => setShowAskToast(true), 2200);
+      const timer = window.setTimeout(() => setShowAskToast(true), 2400);
       return () => window.clearTimeout(timer);
     }
   }, []);
@@ -119,9 +140,7 @@ export function NotificationsDrawer() {
         const nextAnnouncements: AnnouncementItem[] = data.announcements || [];
         setNotifications(nextNotifs);
         setAnnouncements(nextAnnouncements);
-        setRole(data.role || 'guest');
 
-        // Dispatch native OS notification only for genuinely new unseen items after initial seed
         if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
           try {
             const seenRaw = localStorage.getItem(SEEN_OS_STORAGE_KEY);
@@ -170,7 +189,6 @@ export function NotificationsDrawer() {
     };
   }, [showSystemAlert]);
 
-  // Escape key & scroll lock while drawer is open
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -242,82 +260,100 @@ export function NotificationsDrawer() {
 
   const totalUnread = unreadAlerts + unreadNotices;
 
-  const q = search.trim().toLowerCase();
-  const filteredAlerts = useMemo(
-    () =>
-      notifications.filter(
-        (n) =>
-          !q ||
-          n.title.toLowerCase().includes(q) ||
-          n.description.toLowerCase().includes(q)
-      ),
-    [notifications, q]
-  );
+  const combinedFeed = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const alertRows = notifications
+      .filter((n) => !q || n.title.toLowerCase().includes(q) || n.description.toLowerCase().includes(q))
+      .map((n) => ({
+        key: n.id,
+        kind: 'alert' as const,
+        category: n.category,
+        title: n.title,
+        body: n.description,
+        href: n.href,
+        timestamp: n.timestamp,
+        unread: n.unread && !readIds.has(n.id),
+      }));
 
-  const filteredNotices = useMemo(
-    () =>
-      announcements.filter(
-        (a) => !q || a.title.toLowerCase().includes(q) || a.body.toLowerCase().includes(q)
-      ),
-    [announcements, q]
-  );
+    const noticeRows = announcements
+      .filter((a) => !q || a.title.toLowerCase().includes(q) || a.body.toLowerCase().includes(q))
+      .map((a) => ({
+        key: `ann-${a.id}`,
+        kind: 'notice' as const,
+        category: 'notice' as const,
+        title: a.title,
+        body: a.body,
+        href: '/portal/announcements',
+        timestamp: a.createdAt,
+        unread: !readIds.has(`ann-${a.id}`),
+      }));
 
-  const drawerContent =
+    const list =
+      tab === 'alerts' ? alertRows : tab === 'notices' ? noticeRows : [...alertRows, ...noticeRows];
+
+    return list.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+  }, [notifications, announcements, readIds, tab, search]);
+
+  const panelContent =
     mounted && open
       ? createPortal(
           <div
-            className="fixed inset-0 z-[100] flex justify-end items-end sm:items-stretch"
+            className="fixed inset-0 z-[100] flex items-end sm:items-start justify-center sm:justify-end sm:pt-16 sm:pr-5"
             role="dialog"
             aria-modal="true"
-            aria-label="Notifications & Announcements"
+            aria-label="Your notifications"
           >
-            {/* Dark solid scrim behind drawer */}
+            {/* Dark opaque-tinted backdrop */}
             <div
-              className="fixed inset-0 bg-black/55 backdrop-blur-[2px] transition-opacity"
+              className="fixed inset-0 bg-black/50 backdrop-blur-[2px] transition-opacity"
               onClick={() => setOpen(false)}
             />
 
-            {/* Opaque full-height drawer on desktop / tall bottom sheet on mobile */}
-            <div className="relative z-10 flex w-full sm:w-[420px] max-w-full h-[88dvh] sm:h-dvh flex-col rounded-t-2xl sm:rounded-none sm:rounded-l-2xl border-t sm:border-t-0 sm:border-l border-[var(--border-hairline)] bg-[var(--surface)] text-[var(--color-2-mood)] shadow-2xl overflow-hidden">
-              {/* Mobile Drag Handle */}
-              <div className="flex justify-center pt-2.5 pb-1 sm:hidden">
+            {/* Clean Solid Card Sheet (matches clean notification card design) */}
+            <div className="relative z-10 flex w-full sm:w-[440px] max-w-full max-h-[86dvh] sm:max-h-[82dvh] flex-col rounded-t-3xl sm:rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] text-[var(--color-2-mood)] shadow-2xl overflow-hidden">
+              {/* Mobile Drag Pill */}
+              <div className="flex justify-center pt-2.5 pb-0.5 sm:hidden">
                 <span className="h-1 w-10 rounded-full bg-[var(--border-strong)]" />
               </div>
 
-              {/* Sticky Drawer Header */}
-              <div className="shrink-0 border-b border-[var(--border-hairline)] bg-[var(--surface)] px-4 pt-3 pb-3 sm:px-5 sm:pt-5">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#C01E30]/10 text-[#C01E30]">
-                      <Bell className="h-4 w-4" strokeWidth={1.75} />
-                    </div>
-                    <div>
-                      <h2 className="text-sm font-semibold text-[var(--color-2-mood)]">
-                        Notifications &amp; Notices
-                      </h2>
-                      <p className="text-[11px] text-[var(--text-muted)] capitalize">
-                        {role.replace('_', ' ')} feed · {totalUnread} unread
-                      </p>
-                    </div>
-                  </div>
+              {/* Clean Header */}
+              <div className="shrink-0 px-5 pt-4 pb-3 border-b border-[var(--border-hairline)] bg-[var(--surface)]">
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="text-base sm:text-lg font-bold tracking-tight text-[var(--color-2-mood)]">
+                    Your notifications
+                  </h2>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex items-center gap-1">
                     {totalUnread > 0 && (
                       <button
                         type="button"
                         onClick={markAllRead}
-                        className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-2.5 py-1.5 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--color-2-mood)] transition-colors cursor-pointer"
+                        className="flex h-8 w-8 items-center justify-center rounded-lg border-none bg-transparent p-0 text-[var(--text-muted)] hover:bg-[var(--surface-subtle)] hover:text-emerald-600 transition-colors cursor-pointer"
                         title="Mark all as read"
+                        aria-label="Mark all as read"
                       >
-                        <CheckCheck className="h-3.5 w-3.5 text-emerald-600" />
-                        <span>Mark read</span>
+                        <CheckCheck className="h-4 w-4" strokeWidth={1.8} />
                       </button>
                     )}
 
                     <button
                       type="button"
+                      onClick={() => setShowPrefs((v) => !v)}
+                      className={`flex h-8 w-8 items-center justify-center rounded-lg border-none p-0 transition-colors cursor-pointer ${
+                        showPrefs
+                          ? 'bg-[var(--surface-subtle)] text-[#C01E30]'
+                          : 'bg-transparent text-[var(--text-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--color-2-mood)]'
+                      }`}
+                      title="Notification settings & filter"
+                      aria-label="Notification settings and filter"
+                    >
+                      <Settings className="h-4 w-4" strokeWidth={1.8} />
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={() => setOpen(false)}
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--color-2-mood)] transition-colors cursor-pointer"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border-none bg-transparent p-0 text-[var(--text-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--color-2-mood)] transition-colors cursor-pointer"
                       aria-label="Close notifications"
                     >
                       <X className="h-4 w-4" />
@@ -325,213 +361,228 @@ export function NotificationsDrawer() {
                   </div>
                 </div>
 
-                {/* Browser / Phone OS Permission Prompt */}
-                {perm === 'default' && (
-                  <div className="mt-3 flex items-center justify-between gap-2.5 rounded-xl border border-[#C01E30]/25 bg-[#C01E30]/[0.06] px-3 py-2.5">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <BellRing className="h-4 w-4 text-[#C01E30] shrink-0" strokeWidth={1.75} />
-                      <p className="text-[11px] leading-snug text-[var(--color-2-mood)]">
-                        Enable phone &amp; browser alerts for instant event announcements.
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => void requestPhonePermission()}
-                      className="shrink-0 rounded-lg bg-[#C01E30] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#9E1625] transition-colors cursor-pointer"
-                    >
-                      Allow
-                    </button>
-                  </div>
-                )}
-
-                {perm === 'denied' && !bannerDismissed && (
-                  <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-700 dark:text-amber-300">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <BellOff className="h-3.5 w-3.5 shrink-0" />
-                      <span>Notifications blocked in browser site settings.</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setBannerDismissed(true);
-                        try {
-                          localStorage.setItem(DISMISS_BANNER_KEY, '1');
-                        } catch {}
-                      }}
-                      className="shrink-0 p-0.5 hover:opacity-75"
-                      aria-label="Dismiss notice"
-                    >
-                      <X className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-                )}
-
-                {/* Filter Tabs + Quick Search */}
-                <div className="mt-3 flex flex-col gap-2">
-                  <div className="grid grid-cols-3 gap-1 rounded-lg bg-[var(--surface-subtle)] p-1 border border-[var(--border-hairline)]">
-                    {(
-                      [
-                        { id: 'all', label: `All (${notifications.length + announcements.length})` },
-                        { id: 'alerts', label: `Alerts (${notifications.length})` },
-                        { id: 'notices', label: `Notices (${announcements.length})` },
-                      ] as const
-                    ).map((t) => (
+                {/* Segmented Pill Tabs with Count Badges */}
+                <div className="mt-3 inline-flex max-w-full items-center gap-1 rounded-xl bg-[var(--surface-subtle)] p-1 border border-[var(--border-hairline)] overflow-x-auto [scrollbar-width:none]">
+                  {(
+                    [
+                      { id: 'all', label: 'View all', count: notifications.length + announcements.length },
+                      { id: 'alerts', label: 'Alerts', count: notifications.length },
+                      { id: 'notices', label: 'Notices', count: announcements.length },
+                    ] as const
+                  ).map((t) => {
+                    const active = tab === t.id;
+                    return (
                       <button
                         key={t.id}
                         type="button"
                         onClick={() => setTab(t.id)}
-                        className={`rounded-md py-1.5 text-[11px] font-semibold transition-colors cursor-pointer ${
-                          tab === t.id
-                            ? 'bg-[var(--surface)] text-[var(--color-2-mood)] shadow-xs border border-[var(--border-hairline)]'
-                            : 'text-[var(--text-muted)] hover:text-[var(--color-2-mood)]'
+                        className={`inline-flex items-center gap-1.5 rounded-lg border-none px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                          active
+                            ? 'bg-[var(--surface)] text-[var(--color-2-mood)] shadow-xs'
+                            : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--color-2-mood)]'
                         }`}
                       >
-                        {t.label}
+                        <span>{t.label}</span>
+                        <span
+                          className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] leading-none tabular-nums ${
+                            active
+                              ? 'bg-[var(--surface-subtle)] text-[var(--color-2-mood)]'
+                              : 'bg-[var(--surface)]/70 text-[var(--text-muted)]'
+                          }`}
+                        >
+                          {t.count}
+                        </span>
                       </button>
-                    ))}
-                  </div>
-
-                  {notifications.length + announcements.length > 3 && (
-                    <div className="relative">
-                      <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)] pointer-events-none" />
-                      <input
-                        type="search"
-                        value={search}
-                        onChange={(e) => setSearch(e.target.value)}
-                        placeholder="Filter announcements or alerts…"
-                        className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] py-1.5 pl-8 pr-3 text-xs text-[var(--color-2-mood)] placeholder:text-[var(--text-muted)] focus:border-[#C01E30] focus:outline-none"
-                      />
-                    </div>
-                  )}
+                    );
+                  })}
                 </div>
-              </div>
 
-              {/* Scrollable Feed */}
-              <div className="flex-1 overflow-y-auto px-4 py-3 sm:px-5 space-y-2.5 bg-[var(--surface)]">
-                {(tab === 'all' || tab === 'alerts') && filteredAlerts.length > 0 && (
-                  <div className="space-y-2">
-                    {tab === 'all' && (
-                      <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)] pt-1">
-                        Role Alerts
-                      </p>
-                    )}
-                    {filteredAlerts.map((n) => {
-                      const isRead = !n.unread || readIds.has(n.id);
-                      return (
-                        <Link
-                          key={n.id}
-                          href={n.href}
-                          onClick={() => {
-                            markRead(n.id);
-                            setOpen(false);
-                          }}
-                          className={`flex items-start gap-3 rounded-xl border p-3 transition-colors ${
-                            isRead
-                              ? 'border-[var(--border-hairline)] bg-[var(--surface)] opacity-80 hover:opacity-100'
-                              : 'border-[#C01E30]/30 bg-[var(--surface-subtle)] hover:border-[#C01E30]'
-                          }`}
-                        >
-                          <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#C01E30]/10 text-[#C01E30]">
-                            {n.category === 'recruitment' && <AlertCircle className="h-3.5 w-3.5" />}
-                            {n.category === 'task' && <CheckCircle2 className="h-3.5 w-3.5" />}
-                            {n.category === 'message' && <MessageSquare className="h-3.5 w-3.5" />}
-                            {n.category === 'event' && <Calendar className="h-3.5 w-3.5" />}
-                            {n.category === 'system' && <Bell className="h-3.5 w-3.5" />}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center justify-between gap-2">
-                              <p className="text-xs font-semibold text-[var(--color-2-mood)] truncate">
-                                {n.title}
-                              </p>
-                              {!isRead && (
-                                <span className="h-2 w-2 rounded-full bg-[#C01E30] shrink-0" />
-                              )}
-                            </div>
-                            <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--text-secondary)]">
-                              {n.description}
-                            </p>
-                            <span className="mt-1 block font-mono text-[10px] text-[var(--text-muted)]">
-                              {new Date(n.timestamp).toLocaleDateString('en-IN', {
-                                day: 'numeric',
-                                month: 'short',
-                              })}
-                            </span>
-                          </div>
-                        </Link>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {(tab === 'all' || tab === 'notices') && filteredNotices.length > 0 && (
-                  <div className="space-y-2">
-                    {tab === 'all' && (
-                      <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)] pt-2">
-                        Cell Announcements
-                      </p>
-                    )}
-                    {filteredNotices.map((a) => {
-                      const annKey = `ann-${a.id}`;
-                      const isRead = readIds.has(annKey);
-                      return (
-                        <div
-                          key={a.id}
-                          onClick={() => markRead(annKey)}
-                          className={`rounded-xl border p-3 transition-colors cursor-pointer ${
-                            isRead
-                              ? 'border-[var(--border-hairline)] bg-[var(--surface)] opacity-85'
-                              : 'border-[var(--border-strong)] bg-[var(--surface-subtle)]'
-                          }`}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="flex items-center gap-2 min-w-0">
-                              <Megaphone className="h-3.5 w-3.5 text-[#C01E30] shrink-0" />
-                              <h3 className="text-xs font-semibold text-[var(--color-2-mood)] truncate">
-                                {a.title}
-                              </h3>
-                            </div>
-                            <span className="font-mono text-[10px] text-[var(--text-muted)] shrink-0">
-                              {new Date(a.createdAt).toLocaleDateString('en-IN', {
-                                day: 'numeric',
-                                month: 'short',
-                              })}
-                            </span>
-                          </div>
-                          <p className="mt-1.5 text-[11px] leading-relaxed text-[var(--text-secondary)] whitespace-pre-line">
-                            {a.body}
+                {/* One-Tap Phone Notification Opt-In (Visible right away if undecided, or inside Settings) */}
+                {(perm === 'default' || showPrefs) && (
+                  <div className="mt-3 space-y-2.5">
+                    {perm === 'default' && (
+                      <div className="flex items-center justify-between gap-2.5 rounded-xl border border-[#C01E30]/20 bg-[#C01E30]/[0.05] px-3 py-2.5">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <BellRing className="h-4 w-4 text-[#C01E30] shrink-0" />
+                          <p className="text-[11px] font-medium text-[var(--color-2-mood)] leading-snug m-0">
+                            Allow phone &amp; browser notifications when announcements drop.
                           </p>
                         </div>
-                      );
-                    })}
-                  </div>
-                )}
+                        <button
+                          type="button"
+                          onClick={() => void requestPhonePermission()}
+                          className="shrink-0 rounded-lg bg-[#C01E30] border-none px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#9E1625] transition-colors cursor-pointer"
+                        >
+                          Allow
+                        </button>
+                      </div>
+                    )}
 
-                {((tab === 'alerts' && filteredAlerts.length === 0) ||
-                  (tab === 'notices' && filteredNotices.length === 0) ||
-                  (tab === 'all' && filteredAlerts.length === 0 && filteredNotices.length === 0)) && (
-                  <div className="py-12 text-center">
-                    <Bell className="mx-auto h-8 w-8 text-[var(--text-muted)] opacity-50" />
-                    <p className="mt-2.5 text-xs font-medium text-[var(--color-2-mood)]">
-                      No matching notifications
-                    </p>
-                    <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-                      {q ? 'Try a different filter keyword.' : 'You are completely caught up.'}
-                    </p>
+                    {perm === 'granted' && showPrefs && (
+                      <div className="flex items-center gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-2 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                        <span>Device &amp; browser alerts are active.</span>
+                      </div>
+                    )}
+
+                    {perm === 'denied' && (showPrefs || !bannerDismissed) && (
+                      <div className="flex items-center justify-between gap-2 rounded-xl border border-amber-500/25 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-700 dark:text-amber-300">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <BellOff className="h-3.5 w-3.5 shrink-0" />
+                          <span>Notifications are blocked in browser site settings.</span>
+                        </div>
+                        {!showPrefs && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setBannerDismissed(true);
+                              try {
+                                localStorage.setItem(DISMISS_BANNER_KEY, '1');
+                              } catch {}
+                            }}
+                            className="border-none bg-transparent p-0.5 cursor-pointer"
+                            aria-label="Dismiss"
+                          >
+                            <X className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    )}
+
+                    {showPrefs && (
+                      <div className="relative">
+                        <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)] pointer-events-none" />
+                        <input
+                          type="search"
+                          value={search}
+                          onChange={(e) => setSearch(e.target.value)}
+                          placeholder="Search notifications or announcements…"
+                          className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] py-1.5 pl-8 pr-3 text-xs text-[var(--color-2-mood)] placeholder:text-[var(--text-muted)] focus:border-[#C01E30] focus:outline-none"
+                        />
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
 
-              {/* Sticky Footer Action */}
-              <div className="shrink-0 border-t border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-3 sm:px-5 flex items-center justify-between gap-3">
+              {/* Clean Divided List Matching Clean Feed Reference */}
+              <div className="flex-1 overflow-y-auto divide-y divide-[var(--border-hairline)] bg-[var(--surface)]">
+                {combinedFeed.length === 0 ? (
+                  <div className="py-14 px-5 text-center">
+                    <Bell className="mx-auto h-8 w-8 text-[var(--text-muted)] opacity-45" />
+                    <p className="mt-2.5 text-sm font-semibold text-[var(--color-2-mood)]">
+                      You&apos;re all caught up
+                    </p>
+                    <p className="mt-1 text-xs text-[var(--text-muted)]">
+                      {search.trim()
+                        ? 'No items matched your keyword search.'
+                        : 'New alerts, tasks, and cell broadcasts will appear here.'}
+                    </p>
+                  </div>
+                ) : (
+                  combinedFeed.map((item) => {
+                    const iconColor =
+                      item.category === 'notice'
+                        ? 'bg-[#C01E30]/10 text-[#C01E30]'
+                        : item.category === 'recruitment'
+                          ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300'
+                          : item.category === 'task'
+                            ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                            : 'bg-[var(--surface-subtle)] text-[var(--color-2-mood)]';
+
+                    return (
+                      <div
+                        key={item.key}
+                        className="px-5 py-4 hover:bg-[var(--surface-subtle)]/40 transition-colors"
+                      >
+                        <div className="flex items-start gap-3">
+                          {/* Circular Category Avatar */}
+                          <div
+                            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] ${iconColor}`}
+                          >
+                            {item.category === 'notice' && <Megaphone className="h-4 w-4" />}
+                            {item.category === 'recruitment' && <AlertCircle className="h-4 w-4" />}
+                            {item.category === 'task' && <CheckCircle2 className="h-4 w-4" />}
+                            {item.category === 'message' && <MessageSquare className="h-4 w-4" />}
+                            {item.category === 'event' && <Calendar className="h-4 w-4" />}
+                            {item.category === 'system' && <Bell className="h-4 w-4" />}
+                          </div>
+
+                          <div className="min-w-0 flex-1">
+                            {/* Title + Green Unread Dot */}
+                            <div className="flex items-start justify-between gap-2">
+                              <Link
+                                href={item.href}
+                                onClick={() => {
+                                  markRead(item.key);
+                                  setOpen(false);
+                                }}
+                                className="text-[13px] font-semibold text-[var(--color-2-mood)] hover:text-[#C01E30] transition-colors leading-snug"
+                              >
+                                {item.title}
+                              </Link>
+                              {item.unread && (
+                                <span
+                                  aria-label="Unread"
+                                  className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-emerald-500"
+                                />
+                              )}
+                            </div>
+
+                            {/* Split Metadata Row: Day & Time Left | Relative Ago Right */}
+                            <div className="mt-0.5 flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)]">
+                              <span>{formatDayTime(item.timestamp)}</span>
+                              <span className="shrink-0">{formatRelativeAgo(item.timestamp)}</span>
+                            </div>
+
+                            {/* Crisp Soft Quote Container */}
+                            {item.body && (
+                              <div className="mt-2.5 rounded-xl bg-[var(--surface-subtle)] px-3 py-2.5 text-xs leading-relaxed text-[var(--text-secondary)] whitespace-pre-line border border-[var(--border-hairline)]">
+                                {item.body}
+                              </div>
+                            )}
+
+                            {/* Inline Quick Actions */}
+                            <div className="mt-2.5 flex items-center gap-2">
+                              <Link
+                                href={item.href}
+                                onClick={() => {
+                                  markRead(item.key);
+                                  setOpen(false);
+                                }}
+                                className="inline-flex items-center rounded-lg bg-[var(--color-2-mood)] px-2.5 py-1 text-[11px] font-semibold text-[var(--color-1-mood)] hover:opacity-90 transition-opacity"
+                              >
+                                {item.kind === 'notice' ? 'View Archive' : 'Open'}
+                              </Link>
+                              {item.unread && (
+                                <button
+                                  type="button"
+                                  onClick={() => markRead(item.key)}
+                                  className="inline-flex items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--color-2-mood)] cursor-pointer"
+                                >
+                                  Mark read
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Clean Footer */}
+              <div className="shrink-0 border-t border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-5 py-3 flex items-center justify-between gap-3">
                 <span className="text-[11px] text-[var(--text-muted)]">
-                  {perm === 'granted' ? '✓ Device alerts active' : 'In-app & email alerts'}
+                  {perm === 'granted' ? '✓ Phone alerts active' : 'Tap gear icon for filters & alerts'}
                 </span>
                 <Link
                   href="/portal/announcements"
                   onClick={() => setOpen(false)}
                   className="text-xs font-semibold text-[#C01E30] hover:underline"
                 >
-                  Full archive →
+                  All announcements →
                 </Link>
               </div>
             </div>
@@ -545,7 +596,7 @@ export function NotificationsDrawer() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--color-2-mood)] hover:border-[var(--border-strong)] hover:text-[#C01E30] transition-colors cursor-pointer shrink-0"
+        className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-0 text-[var(--color-2-mood)] hover:border-[var(--border-strong)] hover:text-[#C01E30] transition-colors cursor-pointer shrink-0"
         aria-label="View notifications and announcements"
       >
         <Bell className="h-4 w-4 shrink-0" strokeWidth={1.6} />
@@ -556,22 +607,22 @@ export function NotificationsDrawer() {
         )}
       </button>
 
-      {drawerContent}
+      {panelContent}
 
       {mounted && !open && showAskToast && perm === 'default' && !bannerDismissed
         ? createPortal(
             <div
               role="region"
               aria-label="Enable device notifications"
-              className="fixed bottom-4 inset-x-3 sm:left-auto sm:right-5 sm:w-[360px] z-[90] flex items-center justify-between gap-3 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-3 text-[var(--color-2-mood)] shadow-xl"
+              className="fixed bottom-20 md:bottom-5 inset-x-3 sm:left-auto sm:right-5 sm:w-[360px] z-[90] flex items-center justify-between gap-3 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-3.5 py-3 text-[var(--color-2-mood)] shadow-xl"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#C01E30]/10 text-[#C01E30]">
                   <BellRing className="h-4 w-4" strokeWidth={1.6} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold leading-tight">Enable phone alerts?</p>
-                  <p className="text-[11px] text-[var(--text-muted)] truncate">
+                  <p className="text-xs font-semibold leading-tight m-0">Enable phone alerts?</p>
+                  <p className="text-[11px] text-[var(--text-muted)] truncate m-0">
                     Get EDC announcements &amp; pass updates
                   </p>
                 </div>
@@ -580,7 +631,7 @@ export function NotificationsDrawer() {
                 <button
                   type="button"
                   onClick={() => void requestPhonePermission()}
-                  className="rounded-lg bg-[#C01E30] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#9E1625] transition-colors cursor-pointer"
+                  className="rounded-lg bg-[#C01E30] border-none px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#9E1625] transition-colors cursor-pointer"
                 >
                   Allow
                 </button>
@@ -593,7 +644,7 @@ export function NotificationsDrawer() {
                       localStorage.setItem(DISMISS_BANNER_KEY, '1');
                     } catch {}
                   }}
-                  className="rounded-lg p-1.5 text-[var(--text-muted)] hover:text-[var(--color-2-mood)] cursor-pointer"
+                  className="rounded-lg border-none bg-transparent p-1.5 text-[var(--text-muted)] hover:text-[var(--color-2-mood)] cursor-pointer"
                   aria-label="Dismiss notification prompt"
                 >
                   <X className="h-3.5 w-3.5" />

@@ -10,6 +10,7 @@ import {
   Clock,
   Edit3,
   ExternalLink,
+  Filter,
   LayoutGrid,
   List,
   Loader2,
@@ -41,48 +42,55 @@ interface Props {
 
 const STAGE_CONFIG: Record<
   string,
-  { label: string; shortLabel: string; badgeClass: string; color: string }
+  { label: string; shortLabel: string; badgeClass: string; tintClass: string; color: string }
 > = {
   concept: {
     label: 'Concept & Scoping',
     shortLabel: 'Concept',
-    badgeClass: 'border-zinc-500/20 bg-zinc-500/10 text-zinc-600 dark:text-zinc-400',
+    badgeClass: 'border-zinc-500/20 bg-zinc-500/10 text-zinc-600 dark:text-zinc-300',
+    tintClass: 'border-zinc-500/20 bg-[var(--surface-subtle)]/70',
     color: '#71717A',
   },
   speaker_curation: {
     label: 'Speaker & Jury Curation',
     shortLabel: 'Speakers',
-    badgeClass: 'border-blue-500/20 bg-blue-500/10 text-blue-600 dark:text-blue-400',
-    color: '#3B82F6',
+    badgeClass: 'border-sky-500/25 bg-sky-500/10 text-sky-700 dark:text-sky-300',
+    tintClass: 'border-sky-500/25 bg-sky-500/[0.06]',
+    color: '#0284C7',
   },
   permissions_venue: {
     label: 'Venue & Institutional Approvals',
     shortLabel: 'Approvals',
-    badgeClass: 'border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+    badgeClass: 'border-amber-500/25 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+    tintClass: 'border-amber-500/25 bg-amber-500/[0.06]',
     color: '#D97706',
   },
   marketing_ready: {
     label: 'Marketing & Registrations Ready',
     shortLabel: 'Marketing',
-    badgeClass: 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+    badgeClass: 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+    tintClass: 'border-emerald-500/25 bg-emerald-500/[0.06]',
     color: '#059669',
   },
   live_ready: {
     label: 'Execution & Live Production',
     shortLabel: 'Live',
     badgeClass: 'border-[#C01E30]/25 bg-[#C01E30]/10 text-[#C01E30] dark:text-[#E67C87]',
+    tintClass: 'border-[#C01E30]/25 bg-[#C01E30]/[0.05]',
     color: '#C01E30',
   },
   concluded: {
     label: 'Concluded & Archived',
     shortLabel: 'Concluded',
     badgeClass: 'border-zinc-500/20 bg-zinc-500/10 text-zinc-500',
+    tintClass: 'border-[var(--border-hairline)] bg-[var(--surface)]',
     color: '#6B7280',
   },
   cancelled: {
     label: 'Cancelled / Rescheduled',
     shortLabel: 'Cancelled',
-    badgeClass: 'border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400',
+    badgeClass: 'border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400',
+    tintClass: 'border-rose-500/25 bg-rose-500/[0.05]',
     color: '#E11D48',
   },
 };
@@ -91,13 +99,24 @@ function toDateKey(d: Date) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+function parseDateKey(key: string): Date {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, (m || 1) - 1, d || 1);
+}
+
+const SEVEN_COL_GRID: React.CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
+};
+
 export function EventCalendar({ userRole, userDomain }: Props) {
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [loading, setLoading] = useState(true);
-  const [viewMode, setViewMode] = useState<'calendar' | 'pipeline'>('calendar');
+  const [viewMode, setViewMode] = useState<'month' | 'week' | 'agenda'>('month');
   const [currentMonth, setCurrentMonth] = useState(() => new Date());
   const [selectedDayKey, setSelectedDayKey] = useState<string>(() => toDateKey(new Date()));
-  const [mobileShowAllMonth, setMobileShowAllMonth] = useState(true);
+  const [mobileScope, setMobileScope] = useState<'day' | 'month'>('month');
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [stageFilter, setStageFilter] = useState<string>('all');
 
@@ -116,7 +135,6 @@ export function EventCalendar({ userRole, userDomain }: Props) {
   const [formProgress, setFormProgress] = useState(15);
   const [formCancelReason, setFormCancelReason] = useState('');
 
-  // Strictly permitted for Programs & Experiences coordinators, Advisors, and Director
   const canManage =
     userRole === 'director' ||
     userRole === 'advisor' ||
@@ -131,7 +149,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
         setEvents(data.events ?? []);
       }
     } catch {
-      // Fallback
+      // Graceful fallback
     } finally {
       setLoading(false);
     }
@@ -161,7 +179,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? 'Failed to schedule event.');
 
-      setActionMsg({ text: 'Upcoming event added to calendar successfully.' });
+      setActionMsg({ text: 'Upcoming event added to calendar.' });
       setIsCreating(false);
       setFormTitle('');
       setFormDate('');
@@ -195,7 +213,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? 'Failed to update progress.');
 
-      setActionMsg({ text: 'Planning status updated successfully.' });
+      setActionMsg({ text: 'Planning status updated.' });
       setEditingEvent(null);
       void fetchEvents();
     } catch (err: unknown) {
@@ -208,6 +226,12 @@ export function EventCalendar({ userRole, userDomain }: Props) {
     }
   };
 
+  const openCreateModalForDay = (dateKey?: string) => {
+    setFormDate(dateKey || selectedDayKey || '');
+    setIsCreating(true);
+    setActionMsg(null);
+  };
+
   const openEditModal = (ev: CalendarEvent) => {
     setPreviewEvent(null);
     setEditingEvent(ev);
@@ -218,11 +242,8 @@ export function EventCalendar({ userRole, userDomain }: Props) {
   };
 
   const handleEventClick = (ev: CalendarEvent) => {
-    if (canManage) {
-      openEditModal(ev);
-    } else {
-      setPreviewEvent(ev);
-    }
+    if (canManage) openEditModal(ev);
+    else setPreviewEvent(ev);
   };
 
   const filteredEvents = useMemo(() => {
@@ -258,25 +279,40 @@ export function EventCalendar({ userRole, userDomain }: Props) {
     return { total: events.length, liveCount, prepCount, cancelledCount };
   }, [events]);
 
-  // Month navigation helpers
-  const nextMonth = () => {
-    const next = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1);
-    setCurrentMonth(next);
-    setMobileShowAllMonth(true);
+  const nextPeriod = () => {
+    if (viewMode === 'week') {
+      const next = parseDateKey(selectedDayKey);
+      next.setDate(next.getDate() + 7);
+      setSelectedDayKey(toDateKey(next));
+      setCurrentMonth(new Date(next.getFullYear(), next.getMonth(), 1));
+    } else {
+      const next = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + 1, 1);
+      setCurrentMonth(next);
+      setMobileScope('month');
+    }
   };
-  const prevMonth = () => {
-    const prev = new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1);
-    setCurrentMonth(prev);
-    setMobileShowAllMonth(true);
+
+  const prevPeriod = () => {
+    if (viewMode === 'week') {
+      const prev = parseDateKey(selectedDayKey);
+      prev.setDate(prev.getDate() - 7);
+      setSelectedDayKey(toDateKey(prev));
+      setCurrentMonth(new Date(prev.getFullYear(), prev.getMonth(), 1));
+    } else {
+      const prev = new Date(currentMonth.getFullYear(), currentMonth.getMonth() - 1, 1);
+      setCurrentMonth(prev);
+      setMobileScope('month');
+    }
   };
+
   const jumpToday = () => {
     const now = new Date();
     setCurrentMonth(now);
     setSelectedDayKey(toDateKey(now));
-    setMobileShowAllMonth(false);
+    setMobileScope('day');
   };
 
-  // Calendar Grid generation
+  // Month grid cells
   const monthData = useMemo(() => {
     const year = currentMonth.getFullYear();
     const month = currentMonth.getMonth();
@@ -284,9 +320,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
     const totalDays = new Date(year, month + 1, 0).getDate();
 
     const days = [];
-    for (let i = 0; i < firstDayIndex; i++) {
-      days.push(null);
-    }
+    for (let i = 0; i < firstDayIndex; i++) days.push(null);
     for (let d = 1; d <= totalDays; d++) {
       const dayDate = new Date(year, month, d);
       const dayKey = toDateKey(dayDate);
@@ -304,6 +338,28 @@ export function EventCalendar({ userRole, userDomain }: Props) {
     return days;
   }, [currentMonth, filteredEvents]);
 
+  // Current 7-day week strip centered around selectedDayKey
+  const weekDays = useMemo(() => {
+    const anchor = parseDateKey(selectedDayKey);
+    const startOfWeek = new Date(anchor);
+    startOfWeek.setDate(anchor.getDate() - anchor.getDay());
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(startOfWeek);
+      d.setDate(startOfWeek.getDate() + i);
+      const key = toDateKey(d);
+      const dayEvents = filteredEvents.filter(
+        (e) => e.starts_at && toDateKey(new Date(e.starts_at)) === key
+      );
+      return {
+        date: d,
+        day: d.getDate(),
+        weekday: d.toLocaleDateString('en-US', { weekday: 'short' }),
+        key,
+        events: dayEvents,
+      };
+    });
+  }, [selectedDayKey, filteredEvents]);
+
   const monthEvents = useMemo(() => {
     const year = currentMonth.getFullYear();
     const month = currentMonth.getMonth();
@@ -314,231 +370,279 @@ export function EventCalendar({ userRole, userDomain }: Props) {
     });
   }, [currentMonth, filteredEvents]);
 
+  const selectedDayEvents = useMemo(
+    () =>
+      filteredEvents.filter(
+        (e) => e.starts_at && toDateKey(new Date(e.starts_at)) === selectedDayKey
+      ),
+    [filteredEvents, selectedDayKey]
+  );
+
   const unscheduledEvents = useMemo(
     () => filteredEvents.filter((e) => !e.starts_at),
     [filteredEvents]
   );
 
-  const mobileDisplayedEvents = useMemo(() => {
-    if (mobileShowAllMonth) return monthEvents;
-    return monthEvents.filter((e) => e.starts_at && toDateKey(new Date(e.starts_at)) === selectedDayKey);
-  }, [mobileShowAllMonth, monthEvents, selectedDayKey]);
+  const displayedMobileEvents =
+    viewMode === 'week'
+      ? selectedDayEvents
+      : mobileScope === 'day'
+        ? selectedDayEvents
+        : monthEvents;
+
+  const selectedDayLabel = useMemo(() => {
+    const d = parseDateKey(selectedDayKey);
+    return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', weekday: 'long' });
+  }, [selectedDayKey]);
 
   const monthLabel = currentMonth.toLocaleDateString('en-IN', {
-    month: 'long',
+    month: 'short',
     year: 'numeric',
   });
 
-  const renderEventCard = (ev: CalendarEvent) => {
+  const renderCompactTaskCard = (ev: CalendarEvent, showTimeSlotColumn = false) => {
     const stage = ev.planning_stage || 'concept';
     const stageMeta = STAGE_CONFIG[stage] || STAGE_CONFIG.concept;
     const isCancelled = ev.status === 'cancelled' || stage === 'cancelled';
-    const formattedDate = ev.starts_at
+    const timeLabel = ev.starts_at
+      ? new Date(ev.starts_at).toLocaleTimeString('en-IN', {
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      : 'TBA';
+    const dateShort = ev.starts_at
       ? new Date(ev.starts_at).toLocaleDateString('en-IN', {
-          weekday: 'short',
           day: 'numeric',
           month: 'short',
-          year: 'numeric',
         })
-      : 'Date to be finalized';
+      : 'Date TBA';
 
-    return (
+    const cardBody = (
       <article
-        key={ev.id}
-        className={`rounded-xl border p-4 sm:p-5 transition-colors bg-[var(--surface)] ${
-          isCancelled
-            ? 'border-rose-500/30 bg-rose-500/[0.04]'
-            : 'border-[var(--border-hairline)] hover:border-[var(--border-strong)]'
+        className={`rounded-2xl border p-3.5 sm:p-4 transition-colors ${stageMeta.tintClass} ${
+          isCancelled ? 'opacity-85' : 'hover:border-[var(--border-strong)]'
         }`}
       >
-        <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-          <div className="space-y-2 min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-start justify-between gap-2.5">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
               <span
-                className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium ${stageMeta.badgeClass}`}
+                className={`inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${stageMeta.badgeClass}`}
               >
                 <span
                   className="h-1.5 w-1.5 rounded-full shrink-0"
                   style={{ backgroundColor: stageMeta.color }}
                 />
-                <span>{stageMeta.label}</span>
+                {stageMeta.shortLabel}
               </span>
-
-              <span className="inline-flex items-center gap-1 text-xs text-[var(--text-muted)]">
-                <Clock className="h-3.5 w-3.5 text-[#C01E30] shrink-0" />
-                <span>{formattedDate}</span>
+              <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                {dateShort}
               </span>
             </div>
 
-            <h3
-              className={`text-base sm:text-lg font-semibold leading-snug ${
+            <h4
+              className={`text-sm sm:text-base font-semibold leading-snug ${
                 isCancelled ? 'line-through text-[var(--text-muted)]' : 'text-[var(--color-2-mood)]'
               }`}
             >
               {ev.title}
-            </h3>
+            </h4>
 
-            {ev.venue && (
-              <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-                <MapPin className="h-3.5 w-3.5 shrink-0" />
-                <span className="truncate">{ev.venue}</span>
-              </div>
-            )}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--text-muted)]">
+              <span className="inline-flex items-center gap-1">
+                <Clock className="h-3 w-3 text-[#C01E30]" />
+                {timeLabel}
+              </span>
+              {ev.venue && (
+                <span className="inline-flex items-center gap-1 truncate max-w-[200px]">
+                  <MapPin className="h-3 w-3 shrink-0" />
+                  <span className="truncate">{ev.venue}</span>
+                </span>
+              )}
+            </div>
 
             {isCancelled && ev.cancellation_reason && (
-              <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2.5 text-xs text-rose-700 dark:text-rose-300">
-                <strong className="block font-semibold">Official Notice:</strong>
-                <span>{ev.cancellation_reason}</span>
-              </div>
+              <p className="text-[11px] text-rose-600 dark:text-rose-300 mt-1">
+                Notice: {ev.cancellation_reason}
+              </p>
             )}
           </div>
 
-          <div className="flex flex-col gap-3 w-full md:w-[240px] shrink-0">
+          <div className="flex flex-col items-end gap-2 shrink-0">
             {!isCancelled && (
-              <div className="w-full space-y-1.5">
-                <div className="flex items-center justify-between text-xs font-medium">
-                  <span className="text-[var(--text-muted)]">Readiness</span>
-                  <span className="font-mono font-semibold text-[#C01E30] tabular-nums">
-                    {ev.planning_progress || 0}%
-                  </span>
-                </div>
-                <div className="h-2 w-full rounded-full bg-[var(--surface-subtle)] overflow-hidden border border-[var(--border-hairline)]">
-                  <div
-                    className="h-full bg-[#C01E30] rounded-full transition-all"
-                    style={{ width: `${ev.planning_progress || 0}%` }}
-                  />
-                </div>
-              </div>
+              <span className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#C01E30] tabular-nums">
+                {ev.planning_progress || 0}%
+              </span>
             )}
-
-            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
+            <div className="flex items-center gap-1">
               {canManage && (
                 <button
                   type="button"
                   onClick={() => openEditModal(ev)}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-semibold text-[var(--color-2-mood)] hover:border-[var(--border-strong)] transition-colors cursor-pointer"
+                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] p-0 text-[var(--text-secondary)] hover:text-[#C01E30] cursor-pointer"
+                  aria-label="Edit readiness"
+                  title="Update progress"
                 >
-                  <Sliders className="h-3.5 w-3.5 shrink-0" />
-                  <span>Progress</span>
+                  <Sliders className="h-3.5 w-3.5" />
                 </button>
               )}
-
               <Link
                 href={`/workspace/events/${ev.id}`}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] px-3 py-2 text-xs font-semibold text-[var(--color-2-mood)] hover:border-[#C01E30] transition-colors ${
-                  !canManage ? 'col-span-2 w-full' : ''
-                }`}
+                className="flex h-7 items-center gap-1 rounded-lg bg-[var(--surface)] border border-[var(--border-hairline)] px-2 text-[11px] font-semibold text-[var(--color-2-mood)] hover:border-[#C01E30]"
               >
-                <span>Open Event</span>
-                <ExternalLink className="h-3 w-3 shrink-0" />
+                <span>Open</span>
+                <ExternalLink className="h-3 w-3" />
               </Link>
             </div>
           </div>
         </div>
+
+        {!isCancelled && (
+          <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface)]/80">
+            <div
+              className="h-full rounded-full transition-all"
+              style={{
+                width: `${ev.planning_progress || 0}%`,
+                backgroundColor: stageMeta.color,
+              }}
+            />
+          </div>
+        )}
       </article>
+    );
+
+    if (!showTimeSlotColumn) return <div key={ev.id}>{cardBody}</div>;
+
+    return (
+      <div key={ev.id} className="flex items-stretch gap-3">
+        <div className="w-12 shrink-0 pt-2 text-right">
+          <div className="font-mono text-[11px] font-medium text-[var(--text-muted)] leading-tight">
+            {timeLabel === 'TBA' ? 'All day' : timeLabel}
+          </div>
+        </div>
+        <div className="flex-1 min-w-0 border-t border-dashed border-[var(--border-hairline)] pt-2">
+          {cardBody}
+        </div>
+      </div>
     );
   };
 
   return (
-    <div className="space-y-4 sm:space-y-6">
-      {/* Calendar Header Band + KPIs + Filters */}
-      <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-6 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <p className="font-mono text-xs text-[#C01E30] mb-1">
-              Programs &amp; Experiences Calendar
+    <div className="space-y-3 sm:space-y-5">
+      {/* Compact Header Strip — Above the fold! */}
+      <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-3.5 sm:p-5 shadow-xs space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="font-mono text-[10px] sm:text-xs text-[#C01E30] truncate">
+              Programs Calendar
             </p>
-            <h1 className="font-display text-xl sm:text-2xl font-semibold tracking-tight text-[var(--color-2-mood)]">
-              Event Pipeline &amp; Schedule
+            <h1 className="font-display text-lg sm:text-2xl font-semibold tracking-tight text-[var(--color-2-mood)] leading-tight">
+              Schedule &amp; Pipeline
             </h1>
-            <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-0.5 max-w-2xl">
-              Track campus dates, planning stages, and readiness across all domains.
-            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {/* View Mode Toggle */}
-            <div className="inline-flex rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-1 text-xs">
-              <button
-                type="button"
-                onClick={() => setViewMode('calendar')}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-semibold transition-colors cursor-pointer ${
-                  viewMode === 'calendar'
-                    ? 'bg-[var(--surface)] text-[var(--color-2-mood)] shadow-xs'
-                    : 'text-[var(--text-muted)] hover:text-[var(--color-2-mood)]'
-                }`}
-              >
-                <LayoutGrid className="h-3.5 w-3.5" />
-                <span>Calendar</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('pipeline')}
-                className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-semibold transition-colors cursor-pointer ${
-                  viewMode === 'pipeline'
-                    ? 'bg-[var(--surface)] text-[var(--color-2-mood)] shadow-xs'
-                    : 'text-[var(--text-muted)] hover:text-[var(--color-2-mood)]'
-                }`}
-              >
-                <List className="h-3.5 w-3.5" />
-                <span>Agenda ({filteredEvents.length})</span>
-              </button>
-            </div>
+          <div className="flex items-center gap-1.5 shrink-0">
+            {/* Compact Filter Toggle on Mobile */}
+            <button
+              type="button"
+              onClick={() => setShowMobileFilters((v) => !v)}
+              className={`sm:hidden relative flex h-8 w-8 items-center justify-center rounded-xl border p-0 cursor-pointer ${
+                showMobileFilters || stageFilter !== 'all' || searchQuery
+                  ? 'border-[#C01E30] bg-[#C01E30]/10 text-[#C01E30]'
+                  : 'border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--text-secondary)]'
+              }`}
+              aria-label="Filter schedule"
+            >
+              <Filter className="h-3.5 w-3.5" />
+            </button>
 
             {canManage && (
               <button
                 type="button"
-                onClick={() => {
-                  setIsCreating(true);
-                  setActionMsg(null);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#C01E30] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#9E1625] transition-colors cursor-pointer"
+                onClick={() => openCreateModalForDay()}
+                className="flex h-8 sm:h-9 items-center gap-1.5 rounded-full sm:rounded-xl bg-[#C01E30] border-none px-2.5 sm:px-3.5 text-xs font-semibold text-white hover:bg-[#9E1625] transition-colors cursor-pointer"
+                aria-label="Schedule event"
               >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Schedule</span>
+                <Plus className="h-4 w-4" />
+                <span className="hidden sm:inline">Schedule Event</span>
               </button>
             )}
           </div>
         </div>
 
-        {/* Compact 4-KPI Strip */}
-        <div className="grid grid-cols-4 gap-2 border-y border-[var(--border-hairline)] py-3 text-center">
-          <div className="rounded-lg bg-[var(--surface-subtle)] px-2 py-1.5">
-            <div className="font-mono text-base sm:text-lg font-semibold text-[var(--color-2-mood)] tabular-nums">
-              {stats.total}
-            </div>
-            <div className="text-[10px] sm:text-[11px] text-[var(--text-muted)]">Total</div>
+        {/* View Mode Pills (Month | Week | Agenda) + 4 Mini KPIs */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="inline-flex rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-1 text-[11px] sm:text-xs">
+            {(
+              [
+                { id: 'month', label: 'Month', icon: LayoutGrid },
+                { id: 'week', label: 'Week', icon: CalendarIcon },
+                { id: 'agenda', label: `Agenda (${filteredEvents.length})`, icon: List },
+              ] as const
+            ).map((m) => {
+              const Icon = m.icon;
+              const active = viewMode === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  onClick={() => setViewMode(m.id)}
+                  className={`inline-flex items-center gap-1 rounded-lg border-none px-2.5 sm:px-3 py-1 font-semibold transition-all cursor-pointer ${
+                    active
+                      ? 'bg-[var(--surface)] text-[var(--color-2-mood)] shadow-xs'
+                      : 'bg-transparent text-[var(--text-muted)] hover:text-[var(--color-2-mood)]'
+                  }`}
+                >
+                  <Icon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                  <span>{m.label}</span>
+                </button>
+              );
+            })}
           </div>
-          <div className="rounded-lg bg-[var(--surface-subtle)] px-2 py-1.5">
-            <div className="font-mono text-base sm:text-lg font-semibold text-amber-600 dark:text-amber-400 tabular-nums">
-              {stats.prepCount}
+
+          <div
+            className="grid gap-1.5 text-center w-full sm:w-auto sm:min-w-[290px]"
+            style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}
+          >
+            <div className="rounded-lg bg-[var(--surface-subtle)] px-1.5 py-1">
+              <div className="font-mono text-xs sm:text-sm font-bold text-[var(--color-2-mood)] tabular-nums">
+                {stats.total}
+              </div>
+              <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Total</div>
             </div>
-            <div className="text-[10px] sm:text-[11px] text-[var(--text-muted)]">In Prep</div>
-          </div>
-          <div className="rounded-lg bg-[var(--surface-subtle)] px-2 py-1.5">
-            <div className="font-mono text-base sm:text-lg font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
-              {stats.liveCount}
+            <div className="rounded-lg bg-[var(--surface-subtle)] px-1.5 py-1">
+              <div className="font-mono text-xs sm:text-sm font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+                {stats.prepCount}
+              </div>
+              <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Prep</div>
             </div>
-            <div className="text-[10px] sm:text-[11px] text-[var(--text-muted)]">Live</div>
-          </div>
-          <div className="rounded-lg bg-[var(--surface-subtle)] px-2 py-1.5">
-            <div className="font-mono text-base sm:text-lg font-semibold text-rose-600 dark:text-rose-400 tabular-nums">
-              {stats.cancelledCount}
+            <div className="rounded-lg bg-[var(--surface-subtle)] px-1.5 py-1">
+              <div className="font-mono text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+                {stats.liveCount}
+              </div>
+              <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Live</div>
             </div>
-            <div className="text-[10px] sm:text-[11px] text-[var(--text-muted)]">Cancelled</div>
+            <div className="rounded-lg bg-[var(--surface-subtle)] px-1.5 py-1">
+              <div className="font-mono text-xs sm:text-sm font-bold text-rose-600 dark:text-rose-400 tabular-nums">
+                {stats.cancelledCount}
+              </div>
+              <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Cancel</div>
+            </div>
           </div>
         </div>
 
-        {/* Quick Search & Stage Filter Strip */}
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
-          <div className="relative sm:w-64 shrink-0">
+        {/* Search & Stage Filter Row (collapsible on mobile so calendar renders right at top!) */}
+        <div
+          className={`${showMobileFilters ? 'flex' : 'hidden sm:flex'} flex-col sm:flex-row sm:items-center gap-2 pt-1`}
+        >
+          <div className="relative sm:w-56 shrink-0">
             <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)] pointer-events-none" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search event or venue…"
-              className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] py-1.5 pl-8 pr-3 text-xs text-[var(--color-2-mood)] placeholder:text-[var(--text-muted)] focus:border-[#C01E30] focus:outline-none"
+              className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] py-1.5 pl-8 pr-3 text-xs text-[var(--color-2-mood)] placeholder:text-[var(--text-muted)] focus:border-[#C01E30] focus:outline-none"
             />
           </div>
 
@@ -556,7 +660,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
                 key={pill.id}
                 type="button"
                 onClick={() => setStageFilter(pill.id)}
-                className={`rounded-md px-2.5 py-1 text-[11px] font-medium whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-medium whitespace-nowrap shrink-0 border transition-colors cursor-pointer ${
                   stageFilter === pill.id
                     ? 'bg-[#C01E30] border-[#C01E30] text-white'
                     : 'bg-[var(--surface-subtle)] border-[var(--border-hairline)] text-[var(--text-secondary)] hover:text-[var(--color-2-mood)]'
@@ -572,7 +676,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
       {actionMsg && (
         <div
           role="status"
-          className={`flex items-center gap-2 rounded-xl border p-3.5 text-xs font-semibold ${
+          className={`flex items-center gap-2 rounded-xl border p-3 text-xs font-semibold ${
             actionMsg.isError
               ? 'border-rose-500/25 bg-rose-500/10 text-rose-600 dark:text-rose-400'
               : 'border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
@@ -588,83 +692,84 @@ export function EventCalendar({ userRole, userDomain }: Props) {
       )}
 
       {loading ? (
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <Loader2 className="h-7 w-7 animate-spin text-[#C01E30]" />
-          <p className="mt-3 text-xs text-[var(--text-muted)]">Loading calendar…</p>
+        <div className="flex flex-col items-center justify-center py-16 text-center">
+          <Loader2 className="h-6 w-6 animate-spin text-[#C01E30]" />
+          <p className="mt-2.5 text-xs text-[var(--text-muted)]">Loading schedule…</p>
         </div>
-      ) : viewMode === 'calendar' ? (
+      ) : viewMode === 'month' ? (
         <div className="space-y-4">
+          {/* CLEAN CALENDAR CARD */}
           <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] overflow-hidden shadow-xs">
-            {/* Month Toolbar */}
-            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-4 sm:px-6 py-3.5 bg-[var(--surface-subtle)]">
-              <h2 className="text-base sm:text-lg font-semibold text-[var(--color-2-mood)]">
-                {monthLabel}
-              </h2>
+            {/* Month Toolbar (matches UI kit clean bar) */}
+            <div className="flex items-center justify-between border-b border-[var(--border-hairline)] px-4 sm:px-6 py-3">
+              <div>
+                <h2 className="text-sm sm:text-base font-bold text-[var(--color-2-mood)] leading-tight">
+                  {viewMode === 'month' ? selectedDayLabel : monthLabel}
+                </h2>
+                <p className="text-[11px] text-[var(--text-muted)]">{monthLabel}</p>
+              </div>
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={prevMonth}
+                  onClick={prevPeriod}
                   aria-label="Previous month"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--color-2-mood)] transition-colors cursor-pointer"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-0 text-[var(--text-secondary)] hover:text-[var(--color-2-mood)] cursor-pointer"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
                   onClick={jumpToday}
-                  className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--color-2-mood)] transition-colors cursor-pointer"
+                  className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--color-2-mood)] cursor-pointer"
                 >
                   Today
                 </button>
                 <button
                   type="button"
-                  onClick={nextMonth}
+                  onClick={nextPeriod}
                   aria-label="Next month"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] text-[var(--text-secondary)] hover:text-[var(--color-2-mood)] transition-colors cursor-pointer"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-0 text-[var(--text-secondary)] hover:text-[var(--color-2-mood)] cursor-pointer"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
             </div>
 
-            {/* Weekday Header */}
-            <div className="grid grid-cols-7 border-b border-[var(--border-hairline)] bg-[var(--surface-subtle)]/60 text-center text-[11px] font-medium text-[var(--text-muted)] py-2">
+            {/* Weekday Header — Explicit 7 columns immune to external CSS overrides */}
+            <div
+              style={SEVEN_COL_GRID}
+              className="border-b border-[var(--border-hairline)] bg-[var(--surface-subtle)]/40 text-center text-[11px] font-medium text-[var(--text-muted)] py-2"
+            >
               {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => (
                 <div key={d}>{d}</div>
               ))}
             </div>
 
-            {/* MOBILE COMPACT DATE PICKER GRID (md:hidden) */}
-            <div className="md:hidden grid grid-cols-7 divide-x divide-y divide-[var(--border-hairline)]">
+            {/* MOBILE COMPACT PICKER GRID (md:hidden) — Borderless circle aesthetic like UI kit */}
+            <div style={SEVEN_COL_GRID} className="md:hidden px-1 py-2 gap-y-1">
               {monthData.map((cell, idx) => {
                 if (!cell) {
-                  return <div key={`m-empty-${idx}`} className="h-12 bg-[var(--surface-subtle)]/30" />;
+                  return <div key={`m-empty-${idx}`} className="h-10" />;
                 }
                 const isToday = cell.key === toDateKey(new Date());
-                const isSelected = !mobileShowAllMonth && cell.key === selectedDayKey;
+                const isSelected = cell.key === selectedDayKey;
                 return (
                   <button
                     key={`m-day-${cell.day}`}
                     type="button"
                     onClick={() => {
                       setSelectedDayKey(cell.key);
-                      setMobileShowAllMonth(false);
+                      setMobileScope('day');
                     }}
-                    className={`h-12 flex flex-col items-center justify-center gap-1 transition-colors cursor-pointer ${
-                      isSelected
-                        ? 'bg-[#C01E30]/12 text-[#C01E30]'
-                        : isToday
-                        ? 'bg-[var(--surface-subtle)] font-semibold'
-                        : 'hover:bg-[var(--surface-subtle)]'
-                    }`}
+                    className="h-10 flex flex-col items-center justify-center gap-0.5 rounded-xl border-none bg-transparent p-0 transition-colors cursor-pointer touch-manipulation"
                   >
                     <span
-                      className={`flex h-6 w-6 items-center justify-center rounded-full text-xs tabular-nums ${
-                        isToday
-                          ? 'bg-[#C01E30] text-white font-semibold'
-                          : isSelected
-                          ? 'font-bold text-[#C01E30]'
-                          : 'text-[var(--color-2-mood)]'
+                      className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-medium tabular-nums transition-colors ${
+                        isSelected
+                          ? 'bg-[var(--color-2-mood)] text-[var(--color-1-mood)] font-bold shadow-xs'
+                          : isToday
+                            ? 'bg-[#C01E30]/12 text-[#C01E30] font-bold ring-1 ring-[#C01E30]/40'
+                            : 'text-[var(--color-2-mood)]'
                       }`}
                     >
                       {cell.day}
@@ -675,7 +780,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
                         return (
                           <span
                             key={ev.id}
-                            className="h-1.5 w-1.5 rounded-full"
+                            className="h-1 w-1 rounded-full"
                             style={{ backgroundColor: meta.color }}
                           />
                         );
@@ -687,32 +792,32 @@ export function EventCalendar({ userRole, userDomain }: Props) {
             </div>
 
             {/* DESKTOP FULL MONTH GRID (hidden md:grid) */}
-            <div className="hidden md:grid grid-cols-7 auto-rows-fr divide-x divide-y divide-[var(--border-hairline)]">
+            <div
+              style={SEVEN_COL_GRID}
+              className="hidden md:grid auto-rows-fr divide-x divide-y divide-[var(--border-hairline)]"
+            >
               {monthData.map((cell, idx) => {
                 if (!cell) {
                   return (
                     <div
                       key={`empty-${idx}`}
-                      className="min-h-[112px] bg-[var(--surface-subtle)]/30 p-2 opacity-60"
+                      className="min-h-[108px] bg-[var(--surface-subtle)]/30 p-2 opacity-60"
                     />
                   );
                 }
 
                 const isToday = cell.key === toDateKey(new Date());
-
                 return (
                   <div
                     key={`day-${cell.day}`}
-                    className={`min-h-[112px] p-2 transition-colors hover:bg-[var(--surface-subtle)]/50 flex flex-col justify-between ${
+                    className={`min-h-[108px] p-2 transition-colors hover:bg-[var(--surface-subtle)]/40 flex flex-col justify-between ${
                       isToday ? 'bg-[#C01E30]/[0.04]' : ''
                     }`}
                   >
                     <div className="flex items-center justify-between">
                       <span
                         className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold tabular-nums ${
-                          isToday
-                            ? 'bg-[#C01E30] text-white'
-                            : 'text-[var(--text-muted)]'
+                          isToday ? 'bg-[#C01E30] text-white' : 'text-[var(--text-muted)]'
                         }`}
                       >
                         {cell.day}
@@ -724,7 +829,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
                       )}
                     </div>
 
-                    <div className="mt-1.5 space-y-1.5 flex-1 overflow-y-auto max-h-[96px]">
+                    <div className="mt-1.5 space-y-1 flex-1 overflow-y-auto max-h-[88px]">
                       {cell.events.map((ev) => {
                         const stage = ev.planning_stage || 'concept';
                         const stageMeta = STAGE_CONFIG[stage] || STAGE_CONFIG.concept;
@@ -754,12 +859,13 @@ export function EventCalendar({ userRole, userDomain }: Props) {
                                 <Edit3 className="h-2.5 w-2.5 opacity-0 group-hover:opacity-100 text-[var(--text-muted)] shrink-0" />
                               )}
                             </div>
-
-                            <div className="mt-0.5 flex items-center justify-between text-[10px]">
-                              <span className={isCancelled ? 'text-rose-500 font-medium' : 'text-[var(--text-muted)]'}>
-                                {isCancelled ? 'Cancelled' : `${ev.planning_progress || 0}% ready`}
-                              </span>
-                            </div>
+                            <span
+                              className={`block text-[10px] ${
+                                isCancelled ? 'text-rose-500 font-medium' : 'text-[var(--text-muted)]'
+                              }`}
+                            >
+                              {isCancelled ? 'Cancelled' : `${ev.planning_progress || 0}% ready`}
+                            </span>
                           </button>
                         );
                       })}
@@ -770,67 +876,209 @@ export function EventCalendar({ userRole, userDomain }: Props) {
             </div>
           </div>
 
-          {/* MOBILE AGENDA LIST FOR SELECTED DAY / CURRENT MONTH */}
-          <div className="md:hidden space-y-3">
-            <div className="flex items-center justify-between gap-2 px-1">
-              <h3 className="text-xs font-semibold text-[var(--text-secondary)]">
-                {mobileShowAllMonth
-                  ? `${monthLabel} Events (${monthEvents.length})`
-                  : `Selected Day (${selectedDayKey})`}
-              </h3>
-              {!mobileShowAllMonth && (
+          {/* MOBILE AGENDA SECTION RIGHT BELOW PICKER (Matches UI Kit "Today's Tasks" drawer feel) */}
+          <div className="md:hidden space-y-2.5">
+            <div className="flex items-center justify-between gap-2 px-0.5">
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-bold text-[var(--color-2-mood)]">
+                  {mobileScope === 'day' ? `${selectedDayLabel}` : `${monthLabel} Schedule`}
+                </h3>
+                <span className="rounded-full bg-[var(--surface-subtle)] border border-[var(--border-hairline)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--text-muted)]">
+                  {displayedMobileEvents.length}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setMobileShowAllMonth(true)}
-                  className="text-xs font-semibold text-[#C01E30] hover:underline cursor-pointer"
+                  onClick={() => setMobileScope((s) => (s === 'day' ? 'month' : 'day'))}
+                  className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] px-2.5 py-1 text-[11px] font-semibold text-[#C01E30] cursor-pointer"
                 >
-                  Show all month ({monthEvents.length})
+                  {mobileScope === 'day' ? `All Month (${monthEvents.length})` : 'Selected Day'}
                 </button>
-              )}
+                {canManage && (
+                  <button
+                    type="button"
+                    onClick={() => openCreateModalForDay(selectedDayKey)}
+                    className="flex h-7 w-7 items-center justify-center rounded-full bg-[#C01E30] border-none p-0 text-white cursor-pointer"
+                    aria-label="Add event on selected date"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
             </div>
 
-            {mobileDisplayedEvents.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--surface)] p-6 text-center text-xs text-[var(--text-muted)]">
-                {mobileShowAllMonth
-                  ? `No scheduled events in ${monthLabel}.`
-                  : 'No events on this date. Tap a date with colored dots or show all month.'}
+            {displayedMobileEvents.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-[var(--border-hairline)] bg-[var(--surface)] p-5 text-center space-y-2">
+                <p className="text-xs text-[var(--text-muted)]">
+                  {mobileScope === 'day'
+                    ? 'Nothing scheduled on this day. Tap another dotted date or view all month.'
+                    : `No events dated in ${monthLabel}.`}
+                </p>
+                {mobileScope === 'day' && monthEvents.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setMobileScope('month')}
+                    className="text-xs font-semibold text-[#C01E30] border-none bg-transparent cursor-pointer"
+                  >
+                    Show {monthEvents.length} event(s) this month →
+                  </button>
+                )}
               </div>
             ) : (
-              <div className="space-y-3">{mobileDisplayedEvents.map(renderEventCard)}</div>
+              <div className="space-y-2.5">
+                {displayedMobileEvents.map((ev) => renderCompactTaskCard(ev, false))}
+              </div>
             )}
           </div>
 
-          {/* Unscheduled / TBA Events Notice (so events without a date are still actionable) */}
           {unscheduledEvents.length > 0 && (
-            <div className="space-y-3 pt-2">
+            <div className="space-y-2.5 pt-1">
               <h3 className="text-xs font-semibold text-[var(--text-muted)] px-1">
                 Unscheduled / Date TBA ({unscheduledEvents.length})
               </h3>
-              <div className="space-y-3">{unscheduledEvents.map(renderEventCard)}</div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                {unscheduledEvents.map((ev) => renderCompactTaskCard(ev, false))}
+              </div>
+            </div>
+          )}
+        </div>
+      ) : viewMode === 'week' ? (
+        /* ════ WEEK STRIP + CHRONOLOGICAL TIMELINE VIEW (Matches Right Screen of UI Kit) ════ */
+        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-6 shadow-xs space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-medium text-[var(--text-muted)]">This week</p>
+              <h2 className="text-base sm:text-lg font-bold text-[var(--color-2-mood)]">
+                {selectedDayLabel}
+              </h2>
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={prevPeriod}
+                aria-label="Previous week"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-0 cursor-pointer"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                onClick={jumpToday}
+                className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-2.5 py-1 text-[11px] font-semibold cursor-pointer"
+              >
+                Today
+              </button>
+              <button
+                type="button"
+                onClick={nextPeriod}
+                aria-label="Next week"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-0 cursor-pointer"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          {/* 7-Day Horizontal Strip */}
+          <div
+            style={SEVEN_COL_GRID}
+            className="gap-1 border-b border-[var(--border-hairline)] pb-3 text-center"
+          >
+            {weekDays.map((wd) => {
+              const isSelected = wd.key === selectedDayKey;
+              return (
+                <button
+                  key={wd.key}
+                  type="button"
+                  onClick={() => setSelectedDayKey(wd.key)}
+                  className={`flex flex-col items-center justify-center gap-1.5 rounded-xl border-none py-2 px-1 transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-[var(--surface-subtle)]'
+                      : 'bg-transparent hover:bg-[var(--surface-subtle)]/50'
+                  }`}
+                >
+                  <span className="text-[11px] font-medium text-[var(--text-muted)]">
+                    {wd.weekday}
+                  </span>
+                  <span
+                    className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold tabular-nums ${
+                      isSelected
+                        ? 'bg-[var(--color-2-mood)] text-[var(--color-1-mood)]'
+                        : 'text-[var(--color-2-mood)]'
+                    }`}
+                  >
+                    {wd.day}
+                  </span>
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      wd.events.length > 0 ? 'bg-[#C01E30]' : 'bg-transparent'
+                    }`}
+                  />
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Selected Day Chronological Cards */}
+          {selectedDayEvents.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-[var(--border-hairline)] p-6 text-center space-y-2">
+              <p className="text-xs text-[var(--text-muted)]">
+                No events scheduled for {selectedDayLabel}.
+              </p>
+              {canManage && (
+                <button
+                  type="button"
+                  onClick={() => openCreateModalForDay(selectedDayKey)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#C01E30] border-none px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Schedule for this day</span>
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {selectedDayEvents.map((ev) => renderCompactTaskCard(ev, true))}
             </div>
           )}
         </div>
       ) : (
-        /* ════ PIPELINE AGENDA VIEW ════ */
-        <div className="space-y-3">
+        /* ════ AGENDA LIST VIEW ════ */
+        <div className="space-y-2.5">
           {filteredEvents.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[var(--border-hairline)] bg-[var(--surface)] p-12 text-center">
-              <CalendarIcon className="mx-auto h-8 w-8 text-[var(--text-muted)]" />
-              <h3 className="mt-3 text-sm font-semibold text-[var(--color-2-mood)]">No Events Found</h3>
+            <div className="rounded-2xl border border-dashed border-[var(--border-hairline)] bg-[var(--surface)] p-10 text-center">
+              <CalendarIcon className="mx-auto h-7 w-7 text-[var(--text-muted)]" />
+              <h3 className="mt-2.5 text-sm font-semibold text-[var(--color-2-mood)]">
+                No Events Found
+              </h3>
               <p className="mt-1 text-xs text-[var(--text-muted)] max-w-sm mx-auto">
-                Adjust filters or schedule upcoming summits, hackathons, and founder conclaves.
+                Adjust filters or schedule upcoming summits, hackathons, and conclaves.
               </p>
             </div>
           ) : (
-            filteredEvents.map(renderEventCard)
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {filteredEvents.map((ev) => renderCompactTaskCard(ev, false))}
+            </div>
           )}
         </div>
       )}
 
-      {/* ════ READ-ONLY EVENT PREVIEW MODAL (Non-managers clicking month chips) ════ */}
+      {/* ════ READ-ONLY PREVIEW MODAL (Mobile bottom sheet / Desktop modal) ════ */}
       {previewEvent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 sm:p-6 shadow-xl space-y-4">
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4"
+          onClick={() => setPreviewEvent(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-md max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 sm:p-6 shadow-xl space-y-4"
+          >
+            <div className="flex justify-center pb-1 sm:hidden">
+              <span className="h-1 w-10 rounded-full bg-[var(--border-strong)]" />
+            </div>
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="font-mono text-[11px] text-[#C01E30]">
@@ -843,7 +1091,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
               <button
                 type="button"
                 onClick={() => setPreviewEvent(null)}
-                className="text-[var(--text-muted)] hover:text-[var(--color-2-mood)] cursor-pointer p-1"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border-none bg-transparent p-0 text-[var(--text-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--color-2-mood)] cursor-pointer shrink-0"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -883,7 +1131,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
                 href={`/workspace/events/${previewEvent.id}`}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-[#C01E30] px-4 py-2 text-xs font-semibold text-white hover:bg-[#9E1625]"
               >
-                <span>Open Event Workspace</span>
+                <span>Open Event</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -891,24 +1139,33 @@ export function EventCalendar({ userRole, userDomain }: Props) {
         </div>
       )}
 
-      {/* ════ SCHEDULE NEW EVENT MODAL ════ */}
+      {/* ════ SCHEDULE NEW EVENT MODAL (Mobile bottom sheet / Desktop modal) ════ */}
       {isCreating && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 sm:p-7 shadow-xl">
-            <div className="flex items-center justify-between pb-4 border-b border-[var(--border-hairline)]">
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4"
+          onClick={() => setIsCreating(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-lg max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 sm:p-7 shadow-xl"
+          >
+            <div className="flex justify-center pb-2 sm:hidden">
+              <span className="h-1 w-10 rounded-full bg-[var(--border-strong)]" />
+            </div>
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--border-hairline)]">
               <h3 className="text-base sm:text-lg font-semibold text-[var(--color-2-mood)]">
                 Schedule Upcoming Event
               </h3>
               <button
                 type="button"
                 onClick={() => setIsCreating(false)}
-                className="text-[var(--text-muted)] hover:text-[var(--color-2-mood)] cursor-pointer"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border-none bg-transparent p-0 text-[var(--text-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--color-2-mood)] cursor-pointer shrink-0"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateSubmit} className="mt-5 space-y-4 !max-w-none">
+            <form onSubmit={handleCreateSubmit} className="mt-4 space-y-4 !max-w-none">
               <div>
                 <label className="block text-xs font-semibold text-[var(--color-2-mood)] mb-1">
                   Event Title <span className="text-[#C01E30]">*</span>
@@ -1003,11 +1260,20 @@ export function EventCalendar({ userRole, userDomain }: Props) {
         </div>
       )}
 
-      {/* ════ UPDATE PROGRESS & CANCELLATION MODAL ════ */}
+      {/* ════ UPDATE PROGRESS & CANCELLATION MODAL (Mobile bottom sheet) ════ */}
       {editingEvent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4">
-          <div className="w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 sm:p-7 shadow-xl">
-            <div className="flex items-center justify-between pb-4 border-b border-[var(--border-hairline)]">
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/60 backdrop-blur-xs p-0 sm:p-4"
+          onClick={() => setEditingEvent(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-lg max-h-[88dvh] overflow-y-auto rounded-t-3xl sm:rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 sm:p-7 shadow-xl"
+          >
+            <div className="flex justify-center pb-2 sm:hidden">
+              <span className="h-1 w-10 rounded-full bg-[var(--border-strong)]" />
+            </div>
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--border-hairline)]">
               <div className="min-w-0 pr-2">
                 <h3 className="text-base sm:text-lg font-semibold text-[var(--color-2-mood)]">
                   Update Planning Progress
@@ -1019,13 +1285,13 @@ export function EventCalendar({ userRole, userDomain }: Props) {
               <button
                 type="button"
                 onClick={() => setEditingEvent(null)}
-                className="text-[var(--text-muted)] hover:text-[var(--color-2-mood)] cursor-pointer shrink-0"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border-none bg-transparent p-0 text-[var(--text-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--color-2-mood)] cursor-pointer shrink-0"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <form onSubmit={handleUpdateSubmit} className="mt-5 space-y-4 !max-w-none">
+            <form onSubmit={handleUpdateSubmit} className="mt-4 space-y-4 !max-w-none">
               <div>
                 <label className="block text-xs font-semibold text-[var(--color-2-mood)] mb-1">
                   Planning Stage
@@ -1073,7 +1339,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
                     required
                     value={formCancelReason}
                     onChange={(e) => setFormCancelReason(e.target.value)}
-                    placeholder="State transparent rationale (e.g. Rescheduled due to exam dates)…"
+                    placeholder="State transparent rationale…"
                     className="w-full rounded-lg border border-rose-500/30 bg-[var(--surface)] px-3 py-2 text-xs text-[var(--color-2-mood)] focus:border-rose-500 focus:outline-none resize-none"
                   />
                 </div>

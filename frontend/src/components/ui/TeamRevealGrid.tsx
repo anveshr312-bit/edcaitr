@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
 
 export interface TeamRevealMember {
@@ -210,8 +211,8 @@ export function TeamRevealGrid({
                       </div>
                     )}
 
-                    {/* Badge Pill */}
-                    <div className="absolute top-2.5 left-2.5 z-10">
+                    {/* Badge Pill & Quick LinkedIn Link */}
+                    <div className="absolute top-2.5 inset-x-2.5 z-10 flex items-center justify-between gap-2">
                       <span
                         className={cn(
                           'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold tracking-wide shadow-xs',
@@ -223,6 +224,22 @@ export function TeamRevealGrid({
                         <span className="h-1.5 w-1.5 rounded-full bg-current opacity-80" />
                         {statusText}
                       </span>
+
+                      {member.linkedinUrl && (
+                        <a
+                          href={member.linkedinUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          aria-label={`${member.name} on LinkedIn`}
+                          title="Open LinkedIn Profile"
+                          className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0A66C2] text-white shadow-sm hover:bg-[#004182] transition-colors"
+                        >
+                          <svg className="h-3.5 w-3.5 fill-current" viewBox="0 0 24 24">
+                            <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
+                          </svg>
+                        </a>
+                      )}
                     </div>
 
                     {/* Gradient Scrim */}
@@ -244,15 +261,19 @@ export function TeamRevealGrid({
                   )}
                 </div>
 
-                {/* Card Action Hint */}
-                <div className="mt-4 pt-3 border-t border-border/40 flex items-center justify-between text-xs">
+                {/* Card Action Hint — Direct Link to Full Stats Dossier + 3D Card */}
+                <div className="mt-4 pt-3 border-t border-border/40 flex items-center justify-between gap-2 text-xs">
                   <span className="text-[11px] font-medium text-muted-foreground group-hover:text-foreground transition-colors">
-                    View 3D Hologram
+                    3D Card
                   </span>
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#C01E30]">
-                    <span>Card</span>
+                  <Link
+                    href={`/members/${encodeURIComponent(member.id)}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#C01E30] hover:underline"
+                  >
+                    <span>Profile &amp; Stats</span>
                     <span className="transition-transform duration-200 group-hover:translate-x-0.5">→</span>
-                  </span>
+                  </Link>
                 </div>
               </div>
             </li>

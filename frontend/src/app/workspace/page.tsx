@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '../../lib/supabase/server';
 import { getUserRole } from '../../lib/auth/authorization';
+import { WorkspaceHubTabs } from '../../components/workspace/WorkspaceHubTabs';
 
 export const dynamic = 'force-dynamic';
 
@@ -175,8 +176,13 @@ export default async function WorkspaceHomePage() {
         </div>
       )}
 
-      {/* 2. ACTIVE EVENTS & GATE CHECK-IN DECK (ZERO SCROLL TO ACCESS!) */}
-      <section className="space-y-2.5">
+      {/* 2 & 3. TABBED MOBILE HUB / DESKTOP FULL DECK */}
+      <WorkspaceHubTabs
+        activeEventsCount={activeEvents.length}
+        openTasksCount={openTasks.length}
+        squadsCount={(myTeams ?? []).length}
+        eventsNode={
+          <section className="space-y-2.5">
         <div className="flex items-center justify-between">
           <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] border-l-2 border-[#C01E30] pl-2.5">
             Active Events &amp; Gate Access ({activeEvents.length})
@@ -250,11 +256,9 @@ export default async function WorkspaceHomePage() {
           </div>
         )}
       </section>
-
-      {/* 3. OPEN TASKS & MY TEAMS — CLEAN 2-COLUMN DESKTOP / STACKED MOBILE */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-1">
-        {/* Open Tasks */}
-        <section className="space-y-2.5">
+        }
+        tasksNode={
+          <section className="space-y-2.5">
           <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] border-l-2 border-[#C01E30] pl-2.5">
             Open Tasks ({openTasks.length})
           </h2>
@@ -294,9 +298,9 @@ export default async function WorkspaceHomePage() {
             </div>
           )}
         </section>
-
-        {/* My Operational Teams & Calendar Quick Link */}
-        <section className="space-y-2.5">
+        }
+        squadsNode={
+          <section className="space-y-2.5">
           <div className="flex items-center justify-between">
             <h2 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] border-l-2 border-[#C01E30] pl-2.5">
               My Squads ({(myTeams ?? []).length})
@@ -348,7 +352,8 @@ export default async function WorkspaceHomePage() {
             </div>
           )}
         </section>
-      </div>
+        }
+      />
     </div>
   );
 }

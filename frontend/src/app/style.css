@@ -438,7 +438,7 @@ button:disabled {
 }
 
 /* Grids & Cards */
-.grid {
+.grid:not([class*="grid-cols-"]):not([style*="grid-template-columns"]) {
   display: grid;
   gap: 20px;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
@@ -1002,14 +1002,9 @@ button:disabled {
 
 /* ─── Mobile Performance & Responsive Workspace Styles ─── */
 @media (max-width: 640px) {
-  .grid {
-    grid-template-columns: 1fr !important;
-    gap: 14px !important;
-  }
-
   .card {
-    padding: 16px !important;
-    border-radius: 12px !important;
+    padding: 14px !important;
+    border-radius: 14px !important;
     gap: 10px !important;
   }
 

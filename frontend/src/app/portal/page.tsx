@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { createClient } from '../../lib/supabase/server';
 import { getPublicEvents } from '../../lib/events/events';
+import { PortalMobileTabs } from '../../components/portal/PortalMobileTabs';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,9 +48,9 @@ export default async function ParticipantPortalPage() {
   const confirmedRegs = (registrations ?? []).filter((r) => r.status === 'confirmed').length;
 
   return (
-    <div className="mx-auto w-full max-w-[1040px] px-4 py-8 sm:px-6 sm:py-12">
+    <div className="mx-auto w-full max-w-[1040px] px-3.5 py-4 sm:px-6 sm:py-10">
       {/* Top Breadcrumb */}
-      <div className="mb-6 flex items-center gap-2 text-xs text-[var(--text-muted)]">
+      <div className="mb-4 flex items-center gap-2 text-xs text-[var(--text-muted)]">
         <Link
           href="/account/dashboard"
           className="inline-flex items-center gap-1.5 font-medium transition-colors hover:text-[#C01E30]"
@@ -62,76 +63,83 @@ export default async function ParticipantPortalPage() {
       </div>
 
       {/* Header Card */}
-      <div className="mb-8 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-6 sm:p-8">
-        <div className="w-fit inline-flex items-center gap-2 rounded-full border border-[#C01E30]/20 bg-[#C01E30]/10 px-3 py-1 text-xs font-semibold text-[#C01E30] dark:text-[#E67C87]">
+      <div className="mb-5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-8">
+        <div className="w-fit inline-flex items-center gap-2 rounded-full border border-[#C01E30]/20 bg-[#C01E30]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#C01E30] dark:text-[#E67C87]">
           <Layers className="h-3.5 w-3.5" />
           <span>Participant Portal</span>
         </div>
 
-        <h1 className="mt-3 font-display text-2xl font-bold tracking-tight text-[var(--color-2-mood)] sm:text-3xl">
+        <h1 className="mt-2 font-display text-xl font-bold tracking-tight text-[var(--color-2-mood)] sm:text-3xl">
           Event Pass &amp; Credentials Hub
         </h1>
-        <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
-          Manage your verified event admissions, download QR tickets, access blockchain-audited certificates, and view live summit broadcasts.
+        <p className="mt-1.5 max-w-xl text-xs sm:text-sm leading-relaxed text-[var(--text-secondary)]">
+          Manage your event passes, download QR tickets, access verified certificates, and follow live broadcasts.
         </p>
 
-        <div className="mt-6 flex flex-wrap gap-3">
+        <div className="mt-4 grid grid-cols-3 sm:flex sm:flex-wrap gap-2">
           <Link
             href="/portal/registrations"
-            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-[#C01E30] px-5 text-xs font-semibold text-white shadow-sm transition-all hover:bg-[#9E1625]"
+            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl bg-[#C01E30] px-3 sm:px-5 text-[11px] sm:text-xs font-semibold text-white shadow-sm transition-all hover:bg-[#9E1625]"
           >
-            <Ticket className="h-3.5 w-3.5" />
-            <span>Your Registrations</span>
+            <Ticket className="h-3.5 w-3.5 shrink-0" />
+            <span>Passes</span>
           </Link>
           <Link
             href="/portal/certificates"
-            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-5 text-xs font-semibold text-[var(--color-2-mood)] shadow-xs transition-all hover:bg-[var(--surface)] hover:border-[#C01E30]/40"
+            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 sm:px-5 text-[11px] sm:text-xs font-semibold text-[var(--color-2-mood)] shadow-xs transition-all hover:bg-[var(--surface)] hover:border-[#C01E30]/40"
           >
-            <Award className="h-3.5 w-3.5" />
-            <span>Certificates</span>
+            <Award className="h-3.5 w-3.5 shrink-0" />
+            <span>Certs</span>
           </Link>
           <Link
             href="/portal/announcements"
-            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-5 text-xs font-semibold text-[var(--color-2-mood)] shadow-xs transition-all hover:bg-[var(--surface)] hover:border-[#C01E30]/40"
+            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 sm:px-5 text-[11px] sm:text-xs font-semibold text-[var(--color-2-mood)] shadow-xs transition-all hover:bg-[var(--surface)] hover:border-[#C01E30]/40"
           >
-            <Bell className="h-3.5 w-3.5" />
-            <span>Announcements</span>
+            <Bell className="h-3.5 w-3.5 shrink-0" />
+            <span>Notices</span>
           </Link>
         </div>
       </div>
 
-      {/* Quick stats */}
-      <div className="mb-10 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 text-center shadow-xs">
-          <div className="font-display text-3xl font-extrabold text-[#C01E30] dark:text-[#E67C87]">
+      {/* Quick stats (Always 3-col compact row on phones & desktop) */}
+      <div
+        className="mb-6 grid gap-2 sm:gap-4"
+        style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}
+      >
+        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-3 sm:p-5 text-center shadow-xs">
+          <div className="font-display text-2xl sm:text-3xl font-extrabold text-[#C01E30] dark:text-[#E67C87] tabular-nums">
             {(registrations ?? []).length}
           </div>
-          <div className="mt-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            Total Registrations
+          <div className="mt-0.5 text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            Registrations
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 text-center shadow-xs">
-          <div className="font-display text-3xl font-extrabold text-emerald-600 dark:text-emerald-400">
+        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-3 sm:p-5 text-center shadow-xs">
+          <div className="font-display text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
             {confirmedRegs}
           </div>
-          <div className="mt-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            Confirmed Passes
+          <div className="mt-0.5 text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            Confirmed
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 text-center shadow-xs">
-          <div className="font-display text-3xl font-extrabold text-[var(--color-2-mood)]">
+        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-3 sm:p-5 text-center shadow-xs">
+          <div className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--color-2-mood)] tabular-nums">
             {(announcements ?? []).length}
           </div>
-          <div className="mt-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
-            Broadcasts Posted
+          <div className="mt-0.5 text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+            Notices
           </div>
         </div>
       </div>
 
-      {/* Recent registrations */}
-      <section className="mb-10 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-6 sm:p-8">
+      <PortalMobileTabs
+        regsCount={(registrations ?? []).length}
+        announcementsCount={(announcements ?? []).length}
+        upcomingCount={Math.min(3, events.length)}
+        registrationsNode={
+          <section className="mb-8 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-8">
         <div className="mb-6 flex items-center justify-between border-b border-[var(--border-hairline)] pb-4">
           <div className="flex items-center gap-2.5">
             <Ticket className="h-4 w-4 text-[#C01E30]" />
@@ -223,10 +231,10 @@ export default async function ParticipantPortalPage() {
           </div>
         )}
       </section>
-
-      {/* Announcements Section */}
-      {announcements && announcements.length > 0 && (
-        <section className="mb-10 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-6 sm:p-8">
+        }
+        announcementsNode={
+          announcements && announcements.length > 0 ? (
+            <section className="mb-8 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-8">
           <div className="mb-6 flex items-center justify-between border-b border-[var(--border-hairline)] pb-4">
             <div className="flex items-center gap-2.5">
               <Bell className="h-4 w-4 text-[#C01E30]" />
@@ -262,11 +270,11 @@ export default async function ParticipantPortalPage() {
             ))}
           </div>
         </section>
-      )}
-
-      {/* Explore upcoming events */}
-      {events.length > 0 && (
-        <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-6 sm:p-8">
+          ) : null
+        }
+        upcomingNode={
+          events.length > 0 ? (
+            <section className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-8">
           <div className="mb-6 flex items-center justify-between border-b border-[var(--border-hairline)] pb-4">
             <h2 className="text-base font-bold text-[var(--color-2-mood)]">
               Upcoming Flagship Initiatives
@@ -310,7 +318,9 @@ export default async function ParticipantPortalPage() {
             ))}
           </div>
         </section>
-      )}
+          ) : null
+        }
+      />
     </div>
   );
 }

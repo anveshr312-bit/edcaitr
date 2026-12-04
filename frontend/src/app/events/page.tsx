@@ -8,6 +8,7 @@ import { eventAvailability } from '../../lib/events/lifecycle';
 import { createClient } from '../../lib/supabase/server';
 import { Calendar, MapPin, Ticket, ArrowRight, Sparkles, Radio, Award, CheckCircle2, ExternalLink } from 'lucide-react';
 import SummitMediaGallery from '../../components/events/SummitMediaGallery';
+import { EventsMobileTabs } from '../../components/events/EventsMobileTabs';
 
 export const dynamic = 'force-dynamic';
 
@@ -126,7 +127,7 @@ export default async function EventsPage() {
   const remainingUpcoming = upcomingEvents.slice(1);
 
   return (
-    <div className="w-full max-w-[1240px] mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-12">
+    <div className="w-full max-w-[1240px] mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-10 space-y-5 sm:space-y-12">
       <BreadcrumbStructuredData
         items={[
           { name: 'Home', path: '/' },
@@ -134,26 +135,28 @@ export default async function EventsPage() {
         ]}
       />
 
-      {/* Header Band */}
-      <section className="rounded-2xl border border-border/60 bg-card p-6 sm:p-10 lg:p-12 shadow-xs relative">
-        <div className="relative z-10 max-w-3xl space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium border border-border/80 bg-secondary/60 text-muted-foreground">
+      {/* Header Band (Compact on mobile so upcoming cards show right away) */}
+      <section className="rounded-2xl border border-border/60 bg-card p-4 sm:p-10 shadow-xs relative">
+        <div className="relative z-10 max-w-3xl space-y-2.5 sm:space-y-4">
+          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-[11px] sm:text-xs font-medium border border-border/80 bg-secondary/60 text-muted-foreground">
             <span className="w-1.5 h-1.5 rounded-full bg-[#C01E30]" />
             Official conclave &amp; summit calendar
           </div>
 
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground leading-[1.12]">
+          <h1 className="text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground leading-[1.12] m-0">
             Events &amp; Summits
           </h1>
 
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+          <p className="text-xs sm:text-base text-muted-foreground leading-relaxed m-0 line-clamp-2 sm:line-clamp-none">
             Discover upcoming student founder summits, Kriyeta hackathons, PitchBiz investor discovery sessions, and hands-on workshops hosted by the Entrepreneurship Development Cell (EDC AITR) and AIIH Foundation.
           </p>
         </div>
       </section>
 
-      {/* ── USER'S REGISTERED EVENTS & VERIFIED CERTIFICATES ── */}
-      {(userRegistrations.length > 0 || userCertificates.length > 0) && (
+      <EventsMobileTabs
+        passesCount={userRegistrations.length + userCertificates.length}
+        passesNode={
+          userRegistrations.length > 0 || userCertificates.length > 0 ? (
         <section className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
@@ -309,8 +312,10 @@ export default async function EventsPage() {
               ))}
           </div>
         </section>
-      )}
-
+      ) : null
+        }
+        upcomingNode={
+          <div className="space-y-8 sm:space-y-12">
       {/* ── PRIORITY 1: LIVE NOW EVENTS (If active) ── */}
       {liveEvents.length > 0 && (
         <section className="space-y-4">
@@ -576,7 +581,10 @@ export default async function EventsPage() {
           </div>
         </section>
       )}
-
+          </div>
+        }
+        legacyNode={
+          <div className="space-y-8 sm:space-y-12">
       {/* ── PRIORITY 3: DYNAMIC SUMMIT MEDIA GALLERY & RECAP ARCHIVE ── */}
       <SummitMediaGallery />
 
@@ -606,6 +614,9 @@ export default async function EventsPage() {
           ))}
         </div>
       </section>
+          </div>
+        }
+      />
     </div>
   );
 }

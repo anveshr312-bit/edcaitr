@@ -334,10 +334,10 @@ export default async function EventDetailPage({
           </div>
         </div>
 
-        {/* ── TWO COLUMN MAIN LAYOUT ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+        {/* ── TWO COLUMN MAIN LAYOUT (Registration card prioritized first on mobile!) ── */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-8 items-start">
           {/* ════ LEFT COLUMN: CONTENT (7 cols) ════ */}
-          <div className="lg:col-span-7 space-y-8 sm:space-y-10 min-w-0">
+          <div className="order-2 lg:order-1 lg:col-span-7 space-y-5 sm:space-y-10 min-w-0">
             {/* Poster presentation */}
             {posterUrl && (
               <div className="rounded-2xl border border-border/60 bg-muted/30 overflow-hidden shadow-md">
@@ -521,7 +521,7 @@ export default async function EventDetailPage({
           </div>
 
           {/* ════ RIGHT COLUMN: STICKY ACTIONS & DETAILS (5 cols) ════ */}
-          <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-20 min-w-0">
+          <div className="order-1 lg:order-2 lg:col-span-5 space-y-4 sm:space-y-6 lg:sticky lg:top-20 min-w-0">
             {/* Quick Logistics Summary */}
             <div className="rounded-2xl border border-border/60 bg-card p-6 shadow-sm space-y-5">
               <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">

@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, useMemo } from 'react';
-import { ArrowRight, ArrowUpRight, Globe, LayoutDashboard } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Globe, LayoutDashboard, Search, X } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { createClient } from '../../lib/supabase/client';
 import { EdcLogo } from '../ui/Primitives';
@@ -12,6 +12,7 @@ import { GooeyNav, type GooeyNavItem } from '../ui/GooeyNav';
 import { ThemeToggleButton } from '../ui/ThemeToggle';
 import { GooeySearch, type SearchResultItem } from '../ui/GooeySearch';
 import { NotificationsDrawer } from '../ui/NotificationsDrawer';
+import { MobileBottomNav } from './MobileBottomNav';
 import defaultSiteContent from '../../data/siteContent.json';
 import {
   fetchAuthMeCached,
@@ -45,7 +46,7 @@ const CORE_TEAM_NAV_ITEMS: GooeyNavItem[] = [
   { label: 'Hub', href: '/workspace' },
   { label: 'Events', href: '/workspace/events' },
   { label: 'Calendar', href: '/workspace/calendar' },
-  { label: 'Anchors', href: '/team' },
+  { label: 'Profile', href: '/account/profile' },
 ];
 
 const PARTICIPANT_NAV_ITEMS: GooeyNavItem[] = [
@@ -65,6 +66,8 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   const [fullName, setFullName] = useState<string>('');
   const [siteContent, setSiteContent] = useState<any>(defaultSiteContent);
   const [navPendingHref, setNavPendingHref] = useState<string | null>(null);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [mobileSearchQuery, setMobileSearchQuery] = useState('');
 
   useEffect(() => {
     setNavPendingHref(null);
@@ -89,10 +92,9 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
     return (
       pathname.startsWith('/workspace') ||
       pathname.startsWith('/account') ||
-      pathname.startsWith('/portal') ||
-      (isStaffUser && pathname === '/team')
+      pathname.startsWith('/portal')
     );
-  }, [pathname, isStaffUser]);
+  }, [pathname]);
 
   useEffect(() => {
     let active = true;
@@ -241,20 +243,20 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
             <div className="h-full w-1/2 bg-[#C01E30] animate-pulse" />
           </div>
         )}
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2 sm:px-6 md:h-[68px] md:flex-nowrap md:gap-4 md:py-0">
+        <div className="mx-auto flex h-14 max-w-[1240px] items-center justify-between gap-2 px-3 sm:px-6 md:h-[68px] md:gap-4">
           {/* Logo */}
           <Link
             href="/"
-            className="order-1 flex shrink-0 items-center rounded-lg focus-visible:outline-2"
+            className="flex shrink-0 items-center rounded-lg focus-visible:outline-2"
             aria-label="EDC AITR Home"
           >
-            <EdcLogo variant="auto" className="h-8 w-auto sm:h-9 md:h-10" />
+            <EdcLogo variant="auto" className="h-7 w-auto sm:h-9 md:h-10" />
           </Link>
 
-          {/* Dynamic Contextual Navigation - No scrollbars */}
+          {/* Dynamic Contextual Navigation - Desktop Only (Mobile uses persistent bottom bar) */}
           <nav
             aria-label="Main navigation"
-            className="order-3 flex w-full items-center justify-center md:order-2 md:w-auto overflow-visible [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+            className="hidden md:flex items-center justify-center overflow-visible [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
           >
             <GooeyNav
               items={activeNavItems}
@@ -285,9 +287,9 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
           </nav>
 
           {/* Actions: Search, Notifications, Switcher & Profile */}
-          <div className="order-2 flex shrink-0 items-center gap-2 sm:gap-3 md:order-3">
-            {/* Gooey search input */}
-            <div className="relative shrink-0 z-10">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+            {/* Gooey search input (Desktop/Tablet) + Compact Toggle (Mobile) */}
+            <div className="relative shrink-0 z-10 hidden sm:block">
               <GooeySearch
                 items={searchItems}
                 placeholder="Search..."
@@ -299,6 +301,14 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
                 }}
               />
             </div>
+            <button
+              type="button"
+              onClick={() => setMobileSearchOpen((v) => !v)}
+              className="sm:hidden flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-0 text-[var(--color-2-mood)] cursor-pointer shrink-0"
+              aria-label="Toggle quick search"
+            >
+              {mobileSearchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
+            </button>
 
             {/* Notification & Announcement Drawer */}
             <div className="relative shrink-0 z-20">
@@ -358,13 +368,49 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
             <ThemeToggleButton variant="circle" start="top-right" blur={false} />
           </div>
         </div>
+        {/* Mobile Quick Search Dropdown */}
+        {mobileSearchOpen && (
+          <div className="sm:hidden border-t border-[var(--border-hairline)] bg-[var(--surface)] px-3 py-2.5 space-y-2">
+            <div className="relative">
+              <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-[var(--text-muted)] pointer-events-none" />
+              <input
+                type="search"
+                autoFocus
+                value={mobileSearchQuery}
+                onChange={(e) => setMobileSearchQuery(e.target.value)}
+                placeholder="Search events, anchors, desks…"
+                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] py-1.5 pl-8 pr-3 text-xs text-[var(--color-2-mood)] focus:border-[#C01E30] focus:outline-none"
+              />
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {searchItems
+                .filter(
+                  (it) =>
+                    !mobileSearchQuery.trim() ||
+                    it.title.toLowerCase().includes(mobileSearchQuery.trim().toLowerCase()) ||
+                    it.category.toLowerCase().includes(mobileSearchQuery.trim().toLowerCase())
+                )
+                .slice(0, 4)
+                .map((it) => (
+                  <Link
+                    key={it.id}
+                    href={it.url}
+                    onClick={() => setMobileSearchOpen(false)}
+                    className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-2.5 py-1 text-[11px] font-medium text-[var(--color-2-mood)]"
+                  >
+                    {it.title}
+                  </Link>
+                ))}
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Main Content */}
       <main className="relative z-10 min-h-[68vh] flex-1">{children}</main>
 
       {/* Footer */}
-      <footer className="relative z-10 mt-24 px-3 pb-5 sm:mt-28 sm:px-6 sm:pb-7">
+      <footer className="relative z-10 mt-16 px-3 pb-24 sm:mt-24 sm:px-6 md:pb-7">
         {siteContent?.footer?.customPoster?.enabled ? (
           /* USER-DESIGNED GRAPHIC POSTER FOOTER (Configured in OpenPencil Developer Studio) */
           <div
@@ -556,6 +602,20 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
           </div>
         )}
       </footer>
+      {/* Persistent Mobile Bottom Navigation */}
+      {!pathname.includes('/checkin') && (
+        <MobileBottomNav
+          pathname={pathname}
+          isWorkspaceRoute={isWorkspaceRoute}
+          role={role}
+          isAuthenticated={Boolean(user)}
+          onNavigate={(href) => {
+            if (href && href !== pathname) {
+              setNavPendingHref(href);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }

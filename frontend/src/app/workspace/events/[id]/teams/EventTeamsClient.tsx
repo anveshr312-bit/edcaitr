@@ -368,8 +368,157 @@ export default function EventTeamsClient({
           </div>
         )}
 
-        {/* Matrix Table */}
-        <div style={{ overflowX: 'auto' }}>
+        {/* MOBILE COMPACT OPERATION CARDS (md:hidden) */}
+        <div className="md:hidden divide-y divide-[var(--border-hairline)]">
+          {allOperations.map((op) => {
+            let assignedChips: { id: string; name: string; isCoord?: boolean; isSpoc?: boolean; userId: string }[] = [];
+            if (op.code === 'SPOC') {
+              const spocChips = spocs.map((s) => ({
+                id: s.id,
+                name: s.full_name,
+                isCoord: true,
+                isSpoc: true,
+                userId: s.user_id,
+              }));
+              const coordChips = members
+                .filter((m) => m.is_coordinator && !spocs.some((s) => s.user_id === m.user_id))
+                .map((m) => ({
+                  id: m.id,
+                  name: m.full_name,
+                  isCoord: true,
+                  isSpoc: false,
+                  userId: m.user_id,
+                }));
+              assignedChips = [...spocChips, ...coordChips];
+            } else {
+              assignedChips = members
+                .filter((m) => m.team_code === op.code)
+                .map((m) => ({
+                  id: m.id,
+                  name: m.full_name,
+                  isCoord: m.is_coordinator,
+                  isSpoc: false,
+                  userId: m.user_id,
+                }));
+            }
+            const isAddingHere = inlineOpCode === op.code;
+
+            return (
+              <div key={`m-op-${op.code}`} className="p-3.5 space-y-2.5 bg-[var(--surface)]">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-sm text-[var(--color-2-mood)]">{op.label}</span>
+                      <span className="rounded px-1.5 py-0.5 text-[10px] font-semibold border border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--text-muted)]">
+                        {op.code}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-[var(--text-muted)] m-0 mt-0.5">{op.desc}</p>
+                  </div>
+                  {canManage && !isAddingHere && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setInlineOpCode(op.code);
+                        setInlineUserId('');
+                        setInlineIsCoord(false);
+                      }}
+                      className="shrink-0 rounded-lg border border-dashed border-[var(--border-strong)] bg-[var(--surface-subtle)] px-2.5 py-1 text-xs font-semibold text-[var(--color-2-mood)] cursor-pointer"
+                    >
+                      + Add
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {assignedChips.length === 0 ? (
+                    <span className="text-xs italic text-[var(--text-muted)]">No members assigned yet</span>
+                  ) : (
+                    assignedChips.map((chip) => (
+                      <span
+                        key={chip.id}
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium ${
+                          chip.isCoord
+                            ? 'border-[#C01E30]/25 bg-[#C01E30]/10 text-[#C01E30]'
+                            : 'border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--color-2-mood)]'
+                        }`}
+                      >
+                        <span>{chip.name}</span>
+                        {chip.isCoord && (
+                          <span className="text-[9px] font-bold uppercase">{chip.isSpoc ? 'SPOC' : 'Lead'}</span>
+                        )}
+                        {canManage && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => {
+                              if (chip.isSpoc) void removeSpoc(chip.userId);
+                              else void removeMember(chip.id);
+                            }}
+                            aria-label={`Unassign ${chip.name}`}
+                            className="border-none bg-transparent p-0 pl-1 text-sm leading-none text-[var(--text-muted)] cursor-pointer"
+                          >
+                            ×
+                          </button>
+                        )}
+                      </span>
+                    ))
+                  )}
+                </div>
+
+                {canManage && isAddingHere && (
+                  <div className="rounded-xl border border-[#C01E30]/30 bg-[var(--surface-subtle)] p-3 space-y-2.5">
+                    <select
+                      value={inlineUserId}
+                      onChange={(e) => setInlineUserId(e.target.value)}
+                      className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] px-3 py-2 text-xs text-[var(--color-2-mood)]"
+                    >
+                      <option value="">Select core member…</option>
+                      {filteredCandidates.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.full_name} ({c.designation || c.role.replace('_', ' ')})
+                        </option>
+                      ))}
+                    </select>
+                    {op.code !== 'SPOC' && (
+                      <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)]">
+                        <input
+                          type="checkbox"
+                          checked={inlineIsCoord}
+                          onChange={(e) => setInlineIsCoord(e.target.checked)}
+                        />
+                        <span>Team Coordinator</span>
+                      </label>
+                    )}
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={busy || !inlineUserId}
+                        onClick={() => void quickAssignToOp(op.code, inlineUserId, inlineIsCoord)}
+                        className="rounded-lg bg-[#C01E30] border-none px-3 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                      >
+                        {busy ? 'Saving…' : 'Confirm'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setInlineOpCode(null);
+                          setInlineUserId('');
+                        }}
+                        className="border-none bg-transparent px-2.5 py-1.5 text-xs text-[var(--text-muted)] cursor-pointer"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+
+        {/* DESKTOP Matrix Table (hidden on mobile) */}
+        <div className="hidden md:block" style={{ overflowX: 'auto' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
             <thead>
               <tr style={{ background: '#BD1931', color: '#ffffff' }}>

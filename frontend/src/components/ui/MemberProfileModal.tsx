@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { X, Award, Mail, Check, ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { X, Award, Mail, Check, ExternalLink, ArrowUpRight } from "lucide-react";
 import { getImageKitUrl } from "../../lib/media/imagekit";
 import ProfileCard from "./ProfileCard";
 import { EDC_MONOGRAM_FOIL_DATA_URL } from "./EdcMark";
@@ -148,10 +149,15 @@ export function MemberProfileModal({ member, onClose }: Props) {
 
         {/* Footer Actions */}
         <div className="mt-4 pt-3 border-t border-border/40 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Award className="h-4 w-4 text-[#C01E30]" />
-            <span>EDC AITR Verified Profile</span>
-          </div>
+          <Link
+            href={`/members/${encodeURIComponent(member.id)}`}
+            onClick={onClose}
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C01E30] hover:underline"
+          >
+            <Award className="h-3.5 w-3.5" />
+            <span>Full Profile &amp; Stats</span>
+            <ArrowUpRight className="h-3.5 w-3.5" />
+          </Link>
 
           <div className="flex items-center gap-2">
             {member.linkedinUrl ? (

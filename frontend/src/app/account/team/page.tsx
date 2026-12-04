@@ -75,20 +75,23 @@ export default async function TeamAdminPage() {
         </p>
       </div>
 
-      {/* Stats Grid */}
-      <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {/* Stats Grid (Compact 3-col on mobile) */}
+      <div
+        className="mb-6 grid gap-2 sm:gap-4"
+        style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}
+      >
         {(['director', 'advisor', 'core_team'] as const).map((r) => {
           const count = normalized.filter((m) => m.role === r).length;
           const roleLabel = r === 'core_team' ? 'Core Team' : r.charAt(0).toUpperCase() + r.slice(1);
           return (
             <div
               key={r}
-              className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 text-center shadow-xs"
+              className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-3 sm:p-5 text-center shadow-xs"
             >
-              <div className="font-display text-3xl font-extrabold text-[#C01E30] dark:text-[#E67C87]">
+              <div className="font-display text-2xl sm:text-3xl font-extrabold text-[#C01E30] dark:text-[#E67C87] tabular-nums">
                 {count}
               </div>
-              <div className="mt-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              <div className="mt-0.5 text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
                 {roleLabel}
               </div>
             </div>

@@ -61,6 +61,8 @@ export default function ProfilePage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [isError, setIsError] = useState(false);
+  const [mobileSection, setMobileSection] = useState<'identity' | 'contact' | 'public'>('identity');
+  const [selfStats, setSelfStats] = useState<{ events: number; tasksDone: number; certs: number } | null>(null);
 
   useEffect(() => {
     if (!supabase) {
@@ -103,6 +105,22 @@ export default function ProfilePage() {
       const assurance =
         roleData === 'director' ? await supabase.auth.mfa.getAuthenticatorAssuranceLevel() : null;
       setCanManageDisplay(roleData === 'advisor' || assurance?.data?.currentLevel === 'aal2');
+
+      // Lightweight self telemetry summary
+      try {
+        const [{ count: spocC }, { count: squadC }, { count: tasksDoneC }, { count: certsC }] = await Promise.all([
+          supabase.from('event_spocs').select('id', { count: 'exact', head: true }).eq('user_id', data.user.id),
+          supabase.from('event_team_members').select('id', { count: 'exact', head: true }).eq('user_id', data.user.id),
+          supabase.from('tasks').select('id', { count: 'exact', head: true }).eq('assignee_id', data.user.id).in('status', ['approved', 'submitted']),
+          supabase.from('certificates').select('id', { count: 'exact', head: true }).eq('user_id', data.user.id),
+        ]);
+        setSelfStats({
+          events: (spocC ?? 0) + (squadC ?? 0),
+          tasksDone: tasksDoneC ?? 0,
+          certs: certsC ?? 0,
+        });
+      } catch {}
+
       setLoading(false);
     });
   }, [supabase]);
@@ -211,25 +229,25 @@ export default function ProfilePage() {
         <span className="font-semibold text-[var(--color-2-mood)]">Edit Profile</span>
       </div>
 
-      {/* Header Card */}
-      <div className="mb-8 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-6 sm:p-8">
+      {/* Header Card with Quick Public Dossier & Anchors Links */}
+      <div className="mb-5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-7 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="w-fit inline-flex items-center gap-2 rounded-full border border-[#C01E30]/20 bg-[#C01E30]/10 px-3 py-1 text-xs font-semibold text-[#C01E30] dark:text-[#E67C87]">
+          <div className="min-w-0">
+            <div className="w-fit inline-flex items-center gap-2 rounded-full border border-[#C01E30]/20 bg-[#C01E30]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#C01E30] dark:text-[#E67C87]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#C01E30]" />
               <span>Account Profile</span>
             </div>
 
-            <h1 className="mt-3 font-display text-2xl font-bold tracking-tight text-[var(--color-2-mood)] sm:text-3xl">
-              Edit Profile
+            <h1 className="mt-2 font-display text-xl font-bold tracking-tight text-[var(--color-2-mood)] sm:text-3xl">
+              Edit Profile &amp; LinkedIn
             </h1>
-            <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
-              Manage your personal directory identity, academic affiliations, contact details, and public team roster visibility.
+            <p className="mt-1 max-w-xl text-xs sm:text-sm leading-relaxed text-[var(--text-secondary)]">
+              Connect your LinkedIn profile and bio to sync with EDC Anchors and your verified Member Stats Dossier.
             </p>
           </div>
 
-          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-3 text-right">
-            <div className="text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3.5 py-2.5 text-left sm:text-right">
+            <div className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
               Current Role
             </div>
             <div className="mt-0.5 inline-flex items-center gap-1.5 text-xs font-bold capitalize text-[#C01E30] dark:text-[#E67C87]">
@@ -237,18 +255,79 @@ export default function ProfilePage() {
               <span>{userRole.replace('_', ' ')}</span>
             </div>
             {userEmail && (
-              <div className="mt-1 text-[11px] text-[var(--text-muted)] truncate max-w-[180px]">
+              <div className="mt-0.5 text-[11px] text-[var(--text-muted)] truncate max-w-[180px]">
                 {userEmail}
               </div>
             )}
           </div>
         </div>
+
+        {/* Interconnected Dossier + Live Telemetry Strip */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border-hairline)]">
+          {selfStats && (
+            <div className="flex items-center gap-3 text-xs">
+              <span className="rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-hairline)] px-2.5 py-1 font-mono">
+                <strong className="text-[var(--color-2-mood)]">{selfStats.events}</strong> Events
+              </span>
+              <span className="rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-hairline)] px-2.5 py-1 font-mono">
+                <strong className="text-[#C01E30]">{selfStats.tasksDone}</strong> Tasks
+              </span>
+              <span className="rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-hairline)] px-2.5 py-1 font-mono">
+                <strong className="text-emerald-600">{selfStats.certs}</strong> Certs
+              </span>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/members/${encodeURIComponent(userId)}`}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#C01E30]/10 border border-[#C01E30]/25 px-3 py-1.5 text-xs font-semibold text-[#C01E30] hover:bg-[#C01E30]/15 transition-colors"
+            >
+              <span>View My Stats Dossier</span>
+              <ExternalLink className="h-3 w-3" />
+            </Link>
+            <Link
+              href="/team"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--color-2-mood)] hover:border-[var(--border-strong)]"
+            >
+              <span>EDC Anchors</span>
+              <ExternalLink className="h-3 w-3 opacity-70" />
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Compact Section Tabs (keeps form short on phones while keeping inputs mounted) */}
+      <div
+        className="md:hidden mb-4 grid gap-1 rounded-2xl bg-[var(--surface-subtle)] p-1 border border-[var(--border-hairline)]"
+        style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}
+      >
+        {(
+          [
+            { id: 'identity', label: 'Identity' },
+            { id: 'contact', label: 'LinkedIn' },
+            { id: 'public', label: 'Bio & Photo' },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            onClick={() => setMobileSection(tab.id)}
+            className={`rounded-xl border-none py-2 text-xs font-semibold transition-all cursor-pointer ${
+              mobileSection === tab.id
+                ? 'bg-[var(--color-2-mood)] text-[var(--color-1-mood)] shadow-xs'
+                : 'bg-transparent text-[var(--text-muted)]'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
       {/* Profile Form */}
-      <form onSubmit={save} className="space-y-8">
+      <form onSubmit={save} className="space-y-6 !max-w-none">
         {/* Section 1: Identity & Academic Information */}
-        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-6 sm:p-8">
+        <div className={`${mobileSection === 'identity' ? 'block' : 'hidden md:block'} rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 sm:p-7`}>
           <div className="mb-6 flex items-center gap-3 border-b border-[var(--border-hairline)] pb-4">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#C01E30]/10 text-[#C01E30]">
               <User className="h-5 w-5" />
@@ -334,7 +413,7 @@ export default function ProfilePage() {
         </div>
 
         {/* Section 2: Contact & Social Presence */}
-        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-6 sm:p-8">
+        <div className={`${mobileSection === 'contact' ? 'block' : 'hidden md:block'} rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 sm:p-7`}>
           <div className="mb-6 flex items-center gap-3 border-b border-[var(--border-hairline)] pb-4">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#C01E30]/10 text-[#C01E30]">
               <Phone className="h-5 w-5" />
@@ -388,7 +467,7 @@ export default function ProfilePage() {
         </div>
 
         {/* Section 3: Public Display & Team Roster */}
-        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-6 sm:p-8">
+        <div className={`${mobileSection === 'public' ? 'block' : 'hidden md:block'} rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 sm:p-7`}>
           <div className="mb-6 flex items-center gap-3 border-b border-[var(--border-hairline)] pb-4">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#C01E30]/10 text-[#C01E30]">
               <Globe className="h-5 w-5" />

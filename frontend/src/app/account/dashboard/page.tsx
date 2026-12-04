@@ -152,11 +152,18 @@ export default async function DashboardPage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap gap-2.5">
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/members/${encodeURIComponent(user.id)}`}
+              className="btn btn-primary"
+              style={{ fontSize: '0.82rem', padding: '8px 14px' }}
+            >
+              My Stats Dossier →
+            </Link>
             <Link
               href="/account/profile"
               className="btn"
-              style={{ fontSize: '0.85rem' }}
+              style={{ fontSize: '0.82rem', padding: '8px 14px' }}
             >
               Edit Profile
             </Link>
@@ -265,7 +272,7 @@ export default async function DashboardPage() {
           Organization Modules &amp; Services
         </h2>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
           {/* Module 1: Participant Portal & Passes */}
           <article className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
             <div>

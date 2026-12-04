@@ -14,6 +14,7 @@ export default function ContactPage() {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [isError, setIsError] = useState(false);
+  const [mobilePanel, setMobilePanel] = useState<'form' | 'desks'>('form');
 
   useEffect(() => {
     let active = true;
@@ -58,26 +59,55 @@ export default function ContactPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[1160px] px-4 py-6 sm:px-6 sm:py-10 space-y-8 sm:space-y-10">
+    <div className="mx-auto w-full max-w-[1160px] px-3.5 py-4 sm:px-6 sm:py-10 space-y-5 sm:space-y-10">
       {/* Light Header Band */}
-      <section className="card p-6 sm:p-10">
+      <section className="card p-4 sm:p-10">
         <div className="max-w-3xl">
-          <p className="mb-2 font-mono text-xs text-[#C01E30]">
+          <p className="mb-1.5 font-mono text-xs text-[#C01E30]">
             {contactData.badge || 'Institutional inquiries'}
           </p>
-          <h1 className="mb-3 font-display text-2xl sm:text-4xl font-semibold leading-tight text-[var(--text-primary)]">
+          <h1 className="mb-2 font-display text-2xl sm:text-4xl font-semibold leading-tight text-[var(--text-primary)]">
             {contactData.title || 'Contact & Partnerships'}
           </h1>
-          <p className="m-0 text-sm sm:text-[15px] leading-relaxed text-[var(--text-secondary)] max-w-[64ch]">
+          <p className="m-0 text-xs sm:text-[15px] leading-relaxed text-[var(--text-secondary)] max-w-[64ch]">
             {contactData.description || 'Partner with E-Summit 2026, sponsor an event track, inquire about startup pitching, or connect with the EDC AITR Secretariat and AIIH Foundation.'}
           </p>
         </div>
       </section>
 
+      {/* Mobile Compact Switcher */}
+      <div
+        className="md:hidden grid gap-1 rounded-2xl bg-[var(--surface-subtle)] p-1 border border-[var(--border-hairline)]"
+        style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}
+      >
+        <button
+          type="button"
+          onClick={() => setMobilePanel('form')}
+          className={`rounded-xl border-none py-2 text-xs font-semibold transition-all cursor-pointer ${
+            mobilePanel === 'form'
+              ? 'bg-[var(--color-2-mood)] text-[var(--color-1-mood)] shadow-xs'
+              : 'bg-transparent text-[var(--text-muted)]'
+          }`}
+        >
+          Send Message
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePanel('desks')}
+          className={`rounded-xl border-none py-2 text-xs font-semibold transition-all cursor-pointer ${
+            mobilePanel === 'desks'
+              ? 'bg-[var(--color-2-mood)] text-[var(--color-1-mood)] shadow-xs'
+              : 'bg-transparent text-[var(--text-muted)]'
+          }`}
+        >
+          Desks &amp; Campus
+        </button>
+      </div>
+
       {/* Main Grid: Form Left, Institutional Info Right (stacks 1 col on mobile) */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
         {/* Form Card */}
-        <div className="card lg:col-span-7 p-5 sm:p-7 min-w-0">
+        <div className={`${mobilePanel === 'form' ? 'block' : 'hidden md:block'} card lg:col-span-7 p-4 sm:p-7 min-w-0`}>
           <h2 className="mb-2 font-display text-xl font-semibold text-[var(--text-primary)]">
             Send Us a Message
           </h2>
@@ -166,7 +196,7 @@ export default function ContactPage() {
         </div>
 
         {/* Sidebar: Official Desk Channels & Campus Location */}
-        <aside className="lg:col-span-5 grid gap-4 min-w-0">
+        <aside className={`${mobilePanel === 'desks' ? 'grid' : 'hidden md:grid'} lg:col-span-5 gap-4 min-w-0`}>
           {/* Official Secretariat Desks Card */}
           <div className="card p-5 sm:p-6">
             <h3 className="mb-3.5 text-[13px] font-semibold text-[var(--text-muted)]">
