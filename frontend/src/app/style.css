@@ -289,6 +289,8 @@ input,
 textarea,
 select {
   font: inherit;
+  min-width: 0;
+  max-width: 100%;
   padding: 10px 12px;
   border-radius: var(--radius-control);
   border: 1px solid var(--border-strong);
@@ -439,7 +441,7 @@ button:disabled {
 .grid {
   display: grid;
   gap: 20px;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
 }
 
 .card {

@@ -29,7 +29,7 @@ export default function AboutClient() {
   ];
 
   return (
-    <div style={{ display: 'grid', gap: 56 }}>
+    <div className="mx-auto w-full max-w-[1160px] px-4 py-6 sm:px-6 sm:py-10 space-y-10 sm:space-y-14">
       <BreadcrumbStructuredData
         items={[
           { name: 'Home', path: '/' },
@@ -38,47 +38,15 @@ export default function AboutClient() {
       />
 
       {/* Light Header Band */}
-      <section
-        className="card"
-        style={{
-          background: 'var(--surface)',
-          border: '1px solid var(--border-hairline)',
-          borderRadius: 'var(--radius-panel)',
-          padding: 'clamp(32px, 4vw, 48px)',
-          margin: 0,
-        }}
-      >
-        <div style={{ maxWidth: 1100 }}>
-          <p
-            style={{
-              margin: '0 0 8px',
-              fontSize: 12,
-              fontFamily: 'monospace',
-              color: 'var(--color-3-accent-personality)',
-            }}
-          >
+      <section className="card p-6 sm:p-10">
+        <div className="max-w-3xl">
+          <p className="mb-2 font-mono text-xs text-[#C01E30]">
             {about.heroEyebrow || 'Acropolis Group of Institutions'}
           </p>
-          <h1
-            style={{
-              margin: '0 0 12px',
-              fontSize: 'clamp(1.8rem, 3.2vw, 2.5rem)',
-              fontWeight: 600,
-              lineHeight: 1.15,
-              color: 'var(--text-primary)',
-            }}
-          >
+          <h1 className="mb-3 font-display text-2xl sm:text-4xl font-semibold leading-tight text-[var(--text-primary)]">
             {about.heroTitle || 'About EDC AITR'}
           </h1>
-          <p
-            style={{
-              margin: 0,
-              color: 'var(--text-secondary)',
-              fontSize: 15,
-              maxWidth: 640,
-              lineHeight: 1.65,
-            }}
-          >
+          <p className="m-0 text-sm sm:text-[15px] leading-relaxed text-[var(--text-secondary)] max-w-[64ch]">
             {about.heroSubtitle ||
               'The Entrepreneurship Development Cell (EDC) & AIIH Foundation at Acropolis Institute of Technology and Research, Indore.'}
           </p>
@@ -86,152 +54,76 @@ export default function AboutClient() {
       </section>
 
       {/* Purpose & Mission Narrative */}
-      <section style={{ maxWidth: 1100, margin: '0 auto', width: '100%' }}>
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'minmax(0, 1.4fr) minmax(240px, 1fr)',
-            gap: 40,
-            alignItems: 'start',
-          }}
-        >
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+        <div className="lg:col-span-7 space-y-5 min-w-0">
           <div>
-            <h2
-              style={{
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                letterSpacing: '0.02em',
-                color: 'var(--text-muted)',
-                margin: '0 0 12px',
-                borderLeft: '3px solid var(--color-3-accent-personality)',
-                paddingLeft: 12,
-              }}
-            >
+            <h2 className="mb-3 border-l-[3px] border-[#C01E30] pl-3 text-xs font-semibold tracking-wide text-[var(--text-muted)]">
               Our Mission
             </h2>
-            <div
-              style={{
-                fontSize: 'clamp(1.5rem, 2.8vw, 2.2rem)',
-                fontWeight: 800,
-                marginBottom: 20,
-              }}
-            >
+            <p className="font-display text-2xl sm:text-3xl font-semibold leading-snug text-[var(--text-primary)] mb-4">
               Bridging the Gap Between Industry &amp; Academia
-            </div>
-            <p
-              style={{
-                fontSize: 16,
-                lineHeight: 1.75,
-                color: 'var(--text-primary)',
-                marginBottom: 16,
-              }}
-            >
+            </p>
+            <p className="text-sm sm:text-base leading-relaxed text-[var(--text-primary)]">
               {about.mission ||
                 'To create a high-velocity startup ecosystem within collegiate academia that provides direct seed access, mentorship from industry veterans, and legal-to-market execution.'}
             </p>
-            <div
-              style={{
-                marginTop: 24,
-                borderTop: '1px solid var(--border-hairline)',
-                paddingTop: 16,
-              }}
-            >
-              <h3
-                style={{
-                  fontSize: '0.78rem',
-                  fontWeight: 700,
-                  letterSpacing: '0.02em',
-                  color: 'var(--text-muted)',
-                  margin: '0 0 8px',
-                  borderLeft: '3px solid var(--color-3-accent-personality)',
-                  paddingLeft: 12,
-                }}
-              >
-                Our Vision
-              </h3>
-              <p style={{ fontSize: 15, lineHeight: 1.7, color: 'var(--text-secondary)', margin: 0 }}>
-                {about.vision ||
-                  'To establish Central India’s premier collegiate incubator producing DPIIT-recognized ventures and employment generation annually.'}
-              </p>
-            </div>
           </div>
 
-          {/* Quick Metrics Aside */}
-          <aside className="card" style={{ padding: '28px 24px', background: 'var(--surface-subtle)' }}>
-            <h3
-              style={{
-                margin: '0 0 20px',
-                fontSize: '0.85rem',
-                fontWeight: 600,
-                color: 'var(--text-muted)',
-              }}
-            >
-              Ecosystem numbers
+          <div className="border-t border-[var(--border-hairline)] pt-5">
+            <h3 className="mb-2 border-l-[3px] border-[#C01E30] pl-3 text-xs font-semibold tracking-wide text-[var(--text-muted)]">
+              Our Vision
             </h3>
-            <div style={{ display: 'grid', gap: 16 }}>
-              {IMPACT_STATS.map((s) => (
-                <div
-                  key={s.label}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'baseline',
-                    borderBottom: '1px solid var(--border-hairline)',
-                    paddingBottom: 10,
-                  }}
-                >
-                  <span style={{ fontSize: 14, color: 'var(--text-secondary)' }}>{s.label}</span>
-                  <strong style={{ fontSize: '1.4rem', color: 'var(--color-3-accent-personality)' }}>
-                    {s.value}
-                  </strong>
-                </div>
-              ))}
-            </div>
-
-            <div style={{ marginTop: 24, fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5 }}>
-              Active transit network connecting students across Indore, Dewas, Ujjain, and Maksi via Acropolis institutional transit.
-            </div>
-          </aside>
+            <p className="text-sm sm:text-[15px] leading-relaxed text-[var(--text-secondary)]">
+              {about.vision ||
+                'To establish Central India’s premier collegiate incubator producing DPIIT-recognized ventures and employment generation annually.'}
+            </p>
+          </div>
         </div>
+
+        {/* Quick Metrics Aside */}
+        <aside className="card lg:col-span-5 p-5 sm:p-6 bg-[var(--surface-subtle)]">
+          <h3 className="mb-4 text-sm font-semibold text-[var(--text-muted)]">
+            Ecosystem numbers
+          </h3>
+          <div className="grid gap-3.5">
+            {IMPACT_STATS.map((s) => (
+              <div
+                key={s.label}
+                className="flex items-baseline justify-between gap-3 border-b border-[var(--border-hairline)] pb-2.5"
+              >
+                <span className="text-sm text-[var(--text-secondary)]">{s.label}</span>
+                <strong className="font-display text-xl font-semibold text-[#C01E30] tabular-nums shrink-0">
+                  {s.value}
+                </strong>
+              </div>
+            ))}
+          </div>
+
+          <p className="mt-4 text-xs leading-relaxed text-[var(--text-muted)]">
+            Active transit network connecting students across Indore, Dewas, Ujjain, and Maksi via Acropolis institutional transit.
+          </p>
+        </aside>
       </section>
 
       {/* Core Objectives */}
-      <section style={{ maxWidth: 1100, margin: '0 auto', width: '100%' }}>
-        <div style={{ marginBottom: 28 }}>
-          <h2
-            style={{
-              fontSize: '0.78rem',
-              fontWeight: 700,
-              letterSpacing: '0.02em',
-              color: 'var(--text-muted)',
-              margin: '0 0 8px',
-              borderLeft: '3px solid var(--color-3-accent-personality)',
-              paddingLeft: 12,
-            }}
-          >
+      <section className="space-y-6">
+        <div>
+          <h2 className="mb-2 border-l-[3px] border-[#C01E30] pl-3 text-xs font-semibold tracking-wide text-[var(--text-muted)]">
             Strategic Framework
           </h2>
-          <div style={{ fontSize: 'clamp(1.5rem, 2.8vw, 2.1rem)', fontWeight: 600 }}>
+          <p className="font-display text-2xl sm:text-3xl font-semibold text-[var(--text-primary)]">
             Objectives Driving Our Work
-          </div>
+          </p>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 20 }}>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {objectives.map((o: any, idx: number) => (
-            <div key={o.num || idx} className="card" style={{ padding: '24px', display: 'flex', flexDirection: 'column' }}>
-              <div
-                style={{
-                  fontSize: '1.35rem',
-                  fontWeight: 600,
-                  fontFamily: 'monospace',
-                  color: 'var(--color-3-accent-personality)',
-                  marginBottom: 8,
-                }}
-              >
+            <div key={o.num || idx} className="card p-5 sm:p-6 flex flex-col">
+              <div className="font-mono text-xl font-semibold text-[#C01E30] mb-2 tabular-nums">
                 {o.num || `0${idx + 1}`}
               </div>
-              <h3 style={{ margin: '0 0 8px', fontSize: '1.05rem', fontWeight: 600 }}>{o.title}</h3>
-              <p style={{ margin: 0, fontSize: 14, color: 'var(--text-secondary)', lineHeight: 1.65 }}>
+              <h3 className="mb-2 text-base font-semibold text-[var(--text-primary)]">{o.title}</h3>
+              <p className="m-0 text-sm text-[var(--text-secondary)] leading-relaxed">
                 {o.desc}
               </p>
             </div>
@@ -241,33 +133,25 @@ export default function AboutClient() {
 
       {/* Institutional Milestones Timeline */}
       {milestones && milestones.length > 0 && (
-        <section style={{ maxWidth: 1100, margin: '0 auto', width: '100%' }}>
-          <div style={{ marginBottom: 24 }}>
-            <h2
-              style={{
-                fontSize: '0.78rem',
-                fontWeight: 700,
-                letterSpacing: '0.02em',
-                color: 'var(--text-muted)',
-                margin: '0 0 8px',
-                borderLeft: '3px solid var(--color-3-accent-personality)',
-                paddingLeft: 12,
-              }}
-            >
+        <section className="space-y-6">
+          <div>
+            <h2 className="mb-2 border-l-[3px] border-[#C01E30] pl-3 text-xs font-semibold tracking-wide text-[var(--text-muted)]">
               Growth Journey
             </h2>
-            <div style={{ fontSize: 'clamp(1.5rem, 2.8vw, 2.1rem)', fontWeight: 600 }}>
+            <p className="font-display text-2xl sm:text-3xl font-semibold text-[var(--text-primary)]">
               Key Institutional Milestones
-            </div>
+            </p>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {milestones.map((m: any, idx: number) => (
-              <div key={m.year || idx} className="card" style={{ padding: '20px' }}>
-                <span style={{ fontSize: 16, fontWeight: 600, fontFamily: 'monospace', color: '#C01E30', display: 'block', marginBottom: 4 }}>
+              <div key={m.year || idx} className="card p-5">
+                <span className="font-mono text-base font-semibold text-[#C01E30] block mb-1 tabular-nums">
                   {m.year}
                 </span>
-                <h4 style={{ margin: '0 0 6px', fontSize: 15, fontWeight: 600 }}>{m.title}</h4>
-                <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                <h4 className="mb-1.5 text-sm sm:text-[15px] font-semibold text-[var(--text-primary)]">
+                  {m.title}
+                </h4>
+                <p className="m-0 text-xs sm:text-[13px] text-[var(--text-secondary)] leading-relaxed">
                   {m.desc}
                 </p>
               </div>
@@ -277,7 +161,7 @@ export default function AboutClient() {
       )}
 
       {/* Action Footer */}
-      <section style={{ maxWidth: 1100, margin: '0 auto', width: '100%', display: 'flex', gap: 14, flexWrap: 'wrap' }}>
+      <section className="flex flex-wrap gap-3 pt-1">
         <Link href="/events" className="btn btn-primary">
           Browse Events &amp; E-Summit
         </Link>

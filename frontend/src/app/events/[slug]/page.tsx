@@ -335,9 +335,9 @@ export default async function EventDetailPage({
         </div>
 
         {/* ── TWO COLUMN MAIN LAYOUT ── */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
           {/* ════ LEFT COLUMN: CONTENT (7 cols) ════ */}
-          <div className="lg:col-span-7 space-y-10">
+          <div className="lg:col-span-7 space-y-8 sm:space-y-10 min-w-0">
             {/* Poster presentation */}
             {posterUrl && (
               <div className="rounded-2xl border border-border/60 bg-muted/30 overflow-hidden shadow-md">
@@ -483,9 +483,9 @@ export default async function EventDetailPage({
                     return (
                       <div
                         key={m.id}
-                        className="rounded-xl border border-border/40 bg-background/50 p-4 flex items-center justify-between gap-4 hover:border-border transition-colors"
+                        className="rounded-xl border border-border/40 bg-background/50 p-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 sm:gap-4 hover:border-border transition-colors"
                       >
-                        <div className="flex items-center gap-3 min-w-0">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
                           <div className="w-9 h-9 rounded-lg bg-[#C01E30]/10 text-[#C01E30] flex items-center justify-center flex-shrink-0">
                             <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -521,7 +521,7 @@ export default async function EventDetailPage({
           </div>
 
           {/* ════ RIGHT COLUMN: STICKY ACTIONS & DETAILS (5 cols) ════ */}
-          <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-20">
+          <div className="lg:col-span-5 space-y-6 lg:sticky lg:top-20 min-w-0">
             {/* Quick Logistics Summary */}
             <div className="rounded-2xl border border-border/60 bg-card p-6 shadow-sm space-y-5">
               <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
