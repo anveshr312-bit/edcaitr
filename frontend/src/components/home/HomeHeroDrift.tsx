@@ -18,15 +18,8 @@ const DriftWall = dynamic(() => import('../ui/DriftWall').then(module => module.
 import { KineticHeading } from '../ui/KineticHeading';
 import { LiquidButton } from '../ui/LiquidButton';
 
-function getCurrentViewport(): 'mobile' | 'tablet' | 'desktop' {
-  if (typeof window === 'undefined') return 'desktop';
-  if (window.innerWidth >= 1024) return 'desktop';
-  if (window.innerWidth >= 640) return 'tablet';
-  return 'mobile';
-}
-
 export function useHomeViewport() {
-  const [viewport, setViewport] = useState<'mobile' | 'tablet' | 'desktop'>(getCurrentViewport);
+  const [viewport, setViewport] = useState<'mobile' | 'tablet' | 'desktop'>('desktop');
   useEffect(() => {
     const desktop = window.matchMedia('(min-width: 1024px)');
     const tablet = window.matchMedia('(min-width: 640px)');
@@ -131,13 +124,13 @@ export function HomeHeroDrift() {
           aria-hidden="true"
           className="hero-scrim pointer-events-none absolute inset-0"
         />
-        <div className="relative z-10 mx-auto flex max-w-[1200px] flex-col items-center px-4 py-16 text-center sm:px-6 sm:py-20 lg:py-24">
-          <div className="inline-flex items-center gap-2.5 text-xs font-medium tracking-[0.02em] text-[var(--ink-secondary)] sm:text-[13px]">
+        <div className="relative z-10 mx-auto flex max-w-[1200px] flex-col items-center px-4 py-10 text-center sm:px-6 sm:py-20 lg:py-24">
+          <div className="inline-flex items-center gap-2 text-[11px] font-medium tracking-[0.02em] text-[var(--ink-secondary)] sm:gap-2.5 sm:text-[13px]">
             <span aria-hidden="true" className="hidden h-px w-5 bg-[#C01E30]/65 sm:inline-block" />
             <span>{hero.eyebrow || 'Entrepreneurship Development Cell · Acropolis Indore'}</span>
             <span aria-hidden="true" className="hidden h-px w-5 bg-[#C01E30]/65 sm:inline-block" />
           </div>
-          <div className="mt-5 w-full max-w-[1060px] text-[clamp(2.35rem,4.9vw,4.35rem)] sm:mt-6">
+          <div className="mt-3.5 w-full max-w-[1060px] text-[clamp(2rem,4.9vw,4.35rem)] sm:mt-6">
             <KineticHeading
               as="h1"
               text={hero.headline || 'Empowering the Next Wave of'}
@@ -149,10 +142,10 @@ export function HomeHeroDrift() {
               accentClassName="text-[#C01E30] dark:text-[#D93848]"
             />
           </div>
-          <p className="mx-auto mt-5 max-w-[56ch] text-base leading-[1.65] text-[var(--ink-secondary)] sm:mt-6 sm:text-[1.0625rem]">
+          <p className="mx-auto mt-3.5 max-w-[56ch] text-[14.5px] leading-[1.58] text-[var(--ink-secondary)] sm:mt-6 sm:text-[1.0625rem] sm:leading-[1.65]">
             {hero.description || 'Operating in partnership with the AIIH Foundation (Acropolis Institutional Incubation Hub), EDC AITR guides student builders from first hardware prototype to DPIIT recognition, pre-incubation grants, and angel investment across Central India.'}
           </p>
-          <div className="mt-7 flex flex-wrap items-center justify-center gap-3.5 sm:mt-8">
+          <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 sm:mt-8 sm:gap-3.5">
             <LiquidButton variant={primaryBtn.variant || 'crimson-solid'} onClick={() => router.push(primaryBtn.link || '/events')}>
               <span>{primaryBtn.label || 'Explore Live Events'}</span><ArrowRight className="h-4 w-4" />
             </LiquidButton>
@@ -173,7 +166,7 @@ export function HomeHeroDrift() {
               )}
             </LiquidButton>
           </div>
-          <div className="mt-7 flex w-full max-w-xl flex-wrap items-center justify-center gap-x-3.5 gap-y-1.5 border-t border-[var(--border-strong)]/70 pt-5 text-xs font-medium text-[var(--ink-secondary)] sm:mt-8 sm:text-[13px]">
+          <div className="mt-5 flex w-full max-w-xl flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-[var(--border-strong)]/70 pt-3.5 text-[11px] font-medium text-[var(--ink-secondary)] sm:mt-8 sm:gap-x-3.5 sm:gap-y-1.5 sm:pt-5 sm:text-[13px]">
             <span>Manglia Square, Indore</span><span aria-hidden="true" className="text-[#C01E30]/75">·</span>
             <span>Backed by AIIH Foundation</span><span aria-hidden="true" className="text-[#C01E30]/75">·</span>
             <span>IIC (MoE Innovation Cell) Affiliated</span>
