@@ -41,9 +41,6 @@ export default function AboutClient() {
       {/* Light Header Band */}
       <section className="card p-4 sm:p-10">
         <div className="max-w-3xl">
-          <p className="mb-1.5 text-xs font-semibold text-[#C01E30]">
-            {about.heroEyebrow || 'Acropolis Group of Institutions'}
-          </p>
           <h1 className="mb-2 font-display text-2xl sm:text-4xl font-semibold leading-tight text-[var(--text-primary)]">
             {about.heroTitle || 'About EDC AITR'}
           </h1>
@@ -85,12 +82,9 @@ export default function AboutClient() {
       <section className={`${mobileSection === 'mission' ? 'grid' : 'hidden md:grid'} grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-start`}>
         <div className="lg:col-span-7 space-y-5 min-w-0">
           <div>
-            <h2 className="mb-3 border-l-[3px] border-[#C01E30] pl-3 text-xs font-semibold tracking-wide text-[var(--text-muted)]">
-              Our Mission
-            </h2>
-            <p className="font-display text-2xl sm:text-3xl font-semibold leading-snug text-[var(--text-primary)] mb-4">
+            <h2 className="font-display text-2xl sm:text-3xl font-semibold leading-snug text-[var(--text-primary)] mb-3">
               Bridging the Gap Between Industry &amp; Academia
-            </p>
+            </h2>
             <p className="text-sm sm:text-base leading-relaxed text-[var(--text-primary)]">
               {about.mission ||
                 'To create a high-velocity startup ecosystem within collegiate academia that provides direct seed access, mentorship from industry veterans, and legal-to-market execution.'}
@@ -98,7 +92,7 @@ export default function AboutClient() {
           </div>
 
           <div className="border-t border-[var(--border-hairline)] pt-5">
-            <h3 className="mb-2 border-l-[3px] border-[#C01E30] pl-3 text-xs font-semibold tracking-wide text-[var(--text-muted)]">
+            <h3 className="mb-2 text-base font-semibold text-[var(--text-primary)]">
               Our Vision
             </h3>
             <p className="text-sm sm:text-[15px] leading-relaxed text-[var(--text-secondary)]">
@@ -135,21 +129,13 @@ export default function AboutClient() {
 
       {/* Core Objectives */}
       <section className={`${mobileSection === 'objectives' ? 'block' : 'hidden md:block'} space-y-5`}>
-        <div>
-          <h2 className="mb-2 border-l-[3px] border-[#C01E30] pl-3 text-xs font-semibold tracking-wide text-[var(--text-muted)]">
-            Strategic Framework
-          </h2>
-          <p className="font-display text-2xl sm:text-3xl font-semibold text-[var(--text-primary)]">
-            Objectives Driving Our Work
-          </p>
-        </div>
+        <h2 className="font-display m-0 text-2xl sm:text-3xl font-semibold text-[var(--text-primary)]">
+          Objectives Driving Our Work
+        </h2>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {objectives.map((o: any, idx: number) => (
             <div key={o.num || idx} className="card p-5 sm:p-6 flex flex-col">
-              <div className="font-display text-xl font-semibold text-[#C01E30] mb-2 tabular-nums">
-                {o.num || `0${idx + 1}`}
-              </div>
               <h3 className="mb-2 text-base font-semibold text-[var(--text-primary)]">{o.title}</h3>
               <p className="m-0 text-sm text-[var(--text-secondary)] leading-relaxed">
                 {o.desc}
@@ -162,23 +148,18 @@ export default function AboutClient() {
       {/* Institutional Milestones Timeline */}
       {milestones && milestones.length > 0 && (
         <section className={`${mobileSection === 'milestones' ? 'block' : 'hidden md:block'} space-y-5`}>
-          <div>
-            <h2 className="mb-2 border-l-[3px] border-[#C01E30] pl-3 text-xs font-semibold tracking-wide text-[var(--text-muted)]">
-              Growth Journey
-            </h2>
-            <p className="font-display text-2xl sm:text-3xl font-semibold text-[var(--text-primary)]">
-              Key Institutional Milestones
-            </p>
-          </div>
+          <h2 className="font-display m-0 text-2xl sm:text-3xl font-semibold text-[var(--text-primary)]">
+            Key Institutional Milestones
+          </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {milestones.map((m: any, idx: number) => (
               <div key={m.year || idx} className="card p-5">
                 <span className="font-display text-base font-semibold text-[#C01E30] block mb-1 tabular-nums">
                   {m.year}
                 </span>
-                <h4 className="mb-1.5 text-sm sm:text-[15px] font-semibold text-[var(--text-primary)]">
+                <h3 className="mb-1.5 text-sm sm:text-[15px] font-semibold text-[var(--text-primary)]">
                   {m.title}
-                </h4>
+                </h3>
                 <p className="m-0 text-xs sm:text-[13px] text-[var(--text-secondary)] leading-relaxed">
                   {m.desc}
                 </p>

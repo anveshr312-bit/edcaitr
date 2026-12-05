@@ -161,9 +161,9 @@ export default function EventRegisterForm({
             <button
               type="button"
               onClick={() => setIsPrefilled(false)}
-              className="text-[11px] text-[#C01E30] hover:underline font-semibold cursor-pointer"
+              className="text-xs text-[#C01E30] hover:underline font-semibold cursor-pointer"
             >
-              Edit details ✎
+              Edit details
             </button>
           </div>
 
@@ -192,8 +192,8 @@ export default function EventRegisterForm({
             </div>
           </div>
 
-          <p className="text-[10px] text-muted-foreground leading-normal">
-            ✓ Auto-filled from your profile. Click confirm to instantly claim your pass without retyping!
+          <p className="text-xs text-muted-foreground leading-normal">
+            Auto-filled from your profile. Click confirm to instantly claim your pass without retyping.
           </p>
         </div>
       ) : (
@@ -241,7 +241,7 @@ export default function EventRegisterForm({
               placeholder="+91 98765 43210"
               className="w-full px-3.5 py-2.5 rounded-xl border border-border/60 bg-background text-foreground text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-[#C01E30]/40 transition-all tabular-nums"
             />
-            <span className="block text-[10px] text-muted-foreground mt-1">
+            <span className="block text-[11px] text-muted-foreground mt-1">
               Used for emergency summit updates &amp; digital entry ticket dispatch.
             </span>
           </div>
@@ -256,11 +256,11 @@ export default function EventRegisterForm({
               onChange={(e) => setCategory(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-border/60 bg-background text-foreground text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#C01E30]/40 transition-all cursor-pointer"
             >
-              <option value="student">🎓 College / University Student</option>
-              <option value="student_school">🎒 School Student (Young Innovator)</option>
-              <option value="founder">🚀 Startup Founder / Entrepreneur</option>
-              <option value="startup_rep">💼 Startup Core Team / Representative</option>
-              <option value="other">🏛️ Academician / Industry Professional</option>
+              <option value="student">College / University Student</option>
+              <option value="student_school">School Student (Young Innovator)</option>
+              <option value="founder">Startup Founder / Entrepreneur</option>
+              <option value="startup_rep">Startup Core Team / Representative</option>
+              <option value="other">Academician / Industry Professional</option>
             </select>
           </div>
 
@@ -301,7 +301,7 @@ export default function EventRegisterForm({
                 placeholder="e.g. 0827CS221045 or Roll ID"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-border/60 bg-background text-foreground text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-[#C01E30]/40 transition-all"
               />
-              <span className="block text-[10px] text-muted-foreground mt-1">
+              <span className="block text-[11px] text-muted-foreground mt-1">
                 Acropolis students: providing your 0827 enrollment no. auto-verifies your branch &amp; batch.
               </span>
             </div>

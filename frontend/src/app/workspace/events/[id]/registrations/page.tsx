@@ -114,9 +114,9 @@ export default async function EventRegistrationsAdminPage({
           <div className="card-meta" style={{ margin: 0, fontSize: 11 }}>Checked In</div>
         </div>
         {event.is_paid && (
-          <div className="card" style={{ textAlign: 'center', padding: '18px 12px', borderLeft: pendingPayment > 0 ? '3px solid var(--accent-ink)' : undefined }}>
+          <div className="card" style={{ textAlign: 'center', padding: '18px 12px' }}>
             <div style={{ fontSize: '1.8rem', fontWeight: 700, color: pendingPayment > 0 ? 'var(--accent-ink)' : 'var(--text-muted)' }}>{pendingPayment}</div>
-            <div className="card-meta" style={{ margin: 0, fontSize: 11 }}>Pending Payment</div>
+            <div className="card-meta" style={{ margin: 0, fontSize: 12 }}>Pending Payment</div>
           </div>
         )}
       </div>

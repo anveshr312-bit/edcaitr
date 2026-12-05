@@ -176,7 +176,7 @@ export default function WorkspaceEventsClient({
             >
               <FileEdit className="h-4 w-4 text-amber-600 dark:text-amber-400" />
               <span>Drafts</span>
-              <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-700 dark:text-amber-300">
+              <span className="rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-700 dark:text-amber-300">
                 {counts.draft}
               </span>
             </button>
@@ -200,7 +200,7 @@ export default function WorkspaceEventsClient({
                   }`}
                 >
                   <span>{t.label}</span>
-                  <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${active ? 'bg-white/20 text-white' : 'bg-[var(--surface)] text-[var(--text-muted)]'}`}>
+                  <span className={`text-[11px] px-1.5 py-0.5 rounded-full ${active ? 'bg-white/20 text-white' : 'bg-[var(--surface)] text-[var(--text-muted)]'}`}>
                     {t.count}
                   </span>
                 </button>

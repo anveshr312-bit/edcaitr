@@ -329,12 +329,12 @@ export default function TicketPrinterClient({
             </button>
           </div>
 
-          <p className="print-hide text-center text-[10px] text-[var(--text-muted)]">
+          <p className="print-hide text-center text-xs text-[var(--text-muted)]">
             {isCheckedIn
-              ? `✓ Entry verified at ${checkedInTimeLabel}. Enjoy the event!`
+              ? `Entry verified at ${checkedInTimeLabel}. Enjoy the event.`
               : emailSentAt
-              ? `✓ Ticket sent to email on ${new Date(emailSentAt).toLocaleDateString('en-IN')}`
-              : '✓ Present this QR at the entrance gate for live check-in.'}
+              ? `Ticket sent to email on ${new Date(emailSentAt).toLocaleDateString('en-IN')}`
+              : 'Present this QR at the entrance gate for live check-in.'}
           </p>
         </div>
       ) : (

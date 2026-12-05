@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
+import { Play, X } from 'lucide-react';
 
 type MediaCategory = 'all' | 'esummit' | 'kriyeta' | 'pitchbiz' | 'keynote' | 'video';
 
@@ -134,13 +135,10 @@ export default function SummitMediaGallery() {
       {/* Header and Filter Tabs */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-[#C01E30]/20 bg-[#C01E30]/10 text-[#C01E30]">
-            <span>Visual Archive &amp; Memories</span>
-          </div>
-          <h2 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">
+          <h2 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight m-0">
             Summit Highlights &amp; Media Gallery
           </h2>
-          <p className="text-xs sm:text-sm text-muted-foreground">
+          <p className="text-xs sm:text-sm text-muted-foreground max-w-[65ch] m-0">
             Explore live photo captures, workshop moments, and video recaps across past editions.
           </p>
         </div>
@@ -154,7 +152,7 @@ export default function SummitMediaGallery() {
               { key: 'kriyeta', label: 'Kriyeta' },
               { key: 'pitchbiz', label: 'PitchBiz' },
               { key: 'keynote', label: 'Keynotes' },
-              { key: 'video', label: '🎬 Recaps' },
+              { key: 'video', label: 'Recaps' },
             ] as const
           ).map((tab) => {
             const isActive = activeTab === tab.key;
@@ -197,18 +195,19 @@ export default function SummitMediaGallery() {
 
               {/* Badge Overlay */}
               <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold tracking-wide uppercase bg-black/60 backdrop-blur-md text-white border border-white/20">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-black/70 backdrop-blur-md text-white border border-white/20">
                   {item.badge ?? item.edition}
                 </span>
                 {item.type === 'video' && (
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#C01E30] text-white flex items-center gap-1">
-                    ▶ Play
+                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-[#C01E30] text-white flex items-center gap-1">
+                    <Play className="h-3 w-3 fill-current" />
+                    <span>Play</span>
                   </span>
                 )}
               </div>
 
               {/* Year Chip */}
-              <span className="absolute bottom-2.5 right-2.5 text-[11px] font-medium text-white/85 bg-black/55 px-2 py-0.5 rounded tabular-nums">
+              <span className="absolute bottom-2.5 right-2.5 text-xs font-medium text-white/90 bg-black/65 px-2 py-0.5 rounded tabular-nums">
                 {item.year}
               </span>
             </div>
@@ -216,12 +215,12 @@ export default function SummitMediaGallery() {
             {/* Description & Action */}
             <div className="p-4 space-y-1.5 flex-1 flex flex-col justify-between">
               <div>
-                <p className="text-[11px] font-semibold text-[#C01E30]">{item.edition}</p>
-                <h3 className="text-xs sm:text-sm font-bold text-foreground line-clamp-2 leading-snug group-hover:text-[#C01E30] transition-colors">
+                <p className="text-xs font-semibold text-[#C01E30] m-0">{item.edition}</p>
+                <h3 className="text-sm font-bold text-foreground line-clamp-2 leading-snug group-hover:text-[#C01E30] transition-colors mt-1">
                   {item.title}
                 </h3>
               </div>
-              <p className="text-[11px] text-muted-foreground line-clamp-2 pt-1">
+              <p className="text-xs text-muted-foreground line-clamp-2 pt-1 m-0">
                 {item.caption}
               </p>
             </div>
@@ -243,7 +242,7 @@ export default function SummitMediaGallery() {
             <div className="p-4 border-b border-border flex items-center justify-between bg-secondary/30">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#C01E30]/20 text-[#C01E30]">
+                  <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#C01E30]/15 text-[#C01E30]">
                     {activeModalItem.edition}
                   </span>
                   <span className="text-xs font-medium text-muted-foreground tabular-nums">{activeModalItem.year}</span>
@@ -258,7 +257,7 @@ export default function SummitMediaGallery() {
                 className="w-8 h-8 rounded-full border border-border flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer transition-colors"
                 aria-label="Close modal"
               >
-                ✕
+                <X className="h-4 w-4" />
               </button>
             </div>
 
@@ -267,7 +266,7 @@ export default function SummitMediaGallery() {
               {activeModalItem.type === 'video' ? (
                 <div className="w-full h-full flex flex-col items-center justify-center p-6 text-center text-white space-y-4">
                   <div className="w-16 h-16 rounded-full bg-[#C01E30] flex items-center justify-center shadow-lg shadow-red-900/40">
-                    <span className="text-2xl font-bold ml-1">▶</span>
+                    <Play className="h-6 w-6 fill-current ml-0.5" />
                   </div>
                   <div className="max-w-md space-y-1">
                     <h4 className="font-bold text-lg">{activeModalItem.title}</h4>

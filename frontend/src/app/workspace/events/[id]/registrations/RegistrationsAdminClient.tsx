@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { FileDown, FileSpreadsheet } from 'lucide-react';
 
 interface RegRow {
   id: string;
@@ -87,20 +88,22 @@ export default function RegistrationsAdminClient({
               href={`/api/events/${eventId}/exports/badges`}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn"
+              className="btn inline-flex items-center gap-1.5"
               style={{ fontSize: 12, fontWeight: 600, padding: '8px 14px' }}
               title="Print standard A4 badge sheets with attendee name and individual gate QR tokens"
             >
-              📄 Printable QR Badges (PDF)
+              <FileDown className="h-3.5 w-3.5" />
+              <span>Printable QR Badges (PDF)</span>
             </a>
             <a
               href={`/api/events/${eventId}/exports/registrations?format=xlsx`}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn"
+              className="btn inline-flex items-center gap-1.5"
               style={{ fontSize: 12, fontWeight: 600, padding: '8px 14px' }}
             >
-              📊 Export Excel (XLSX)
+              <FileSpreadsheet className="h-3.5 w-3.5" />
+              <span>Export Excel (XLSX)</span>
             </a>
           </div>
         )}

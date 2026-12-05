@@ -136,7 +136,7 @@ export default function TeamAdminClient({ members: initial, currentUserId, isDir
                       {member.full_name}
                     </span>
                     {isSelf && (
-                      <span className="rounded-full bg-zinc-200 px-2 py-0.5 text-[10px] font-semibold uppercase text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
+                      <span className="rounded-full bg-zinc-200 px-2 py-0.5 text-[11px] font-semibold uppercase text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">
                         You
                       </span>
                     )}

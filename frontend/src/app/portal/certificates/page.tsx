@@ -85,7 +85,7 @@ export default async function ParticipantCertificatesPage() {
                     <span className="text-xs font-semibold text-[#C01E30] dark:text-[#E67C87] tabular-nums">
                       {c.certificate_code}
                     </span>
-                    <span className="flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                    <span className="flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
                       <CheckCircle2 className="h-3 w-3" />
                       <span>Verified</span>
                     </span>
@@ -106,8 +106,9 @@ export default async function ParticipantCertificatesPage() {
                       </span>
                     </div>
 
-                    <span className="font-semibold text-[#C01E30]">
-                      EDC Verified ✓
+                    <span className="inline-flex items-center gap-1 font-semibold text-[#C01E30]">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>EDC Verified</span>
                     </span>
                   </div>
                 </article>

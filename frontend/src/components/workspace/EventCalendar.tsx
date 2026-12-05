@@ -533,10 +533,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
       <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-3.5 sm:p-5 shadow-xs space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-xs font-semibold text-[#C01E30] truncate">
-              Programs Calendar
-            </p>
-            <h1 className="font-display text-lg sm:text-2xl font-semibold tracking-tight text-[var(--color-2-mood)] leading-tight">
+            <h1 className="font-display text-lg sm:text-2xl font-semibold tracking-tight text-[var(--color-2-mood)] leading-tight m-0">
               Schedule &amp; Pipeline
             </h1>
           </div>
@@ -608,25 +605,25 @@ export function EventCalendar({ userRole, userDomain }: Props) {
               <div className="text-xs sm:text-sm font-bold text-[var(--color-2-mood)] tabular-nums">
                 {stats.total}
               </div>
-              <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Total</div>
+              <div className="text-[11px] font-medium text-[var(--text-muted)]">Total</div>
             </div>
             <div className="rounded-lg bg-[var(--surface-subtle)] px-1.5 py-1">
               <div className="text-xs sm:text-sm font-bold text-amber-600 dark:text-amber-400 tabular-nums">
                 {stats.prepCount}
               </div>
-              <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Prep</div>
+              <div className="text-[11px] font-medium text-[var(--text-muted)]">Prep</div>
             </div>
             <div className="rounded-lg bg-[var(--surface-subtle)] px-1.5 py-1">
               <div className="text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
                 {stats.liveCount}
               </div>
-              <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Live</div>
+              <div className="text-[11px] font-medium text-[var(--text-muted)]">Live</div>
             </div>
             <div className="rounded-lg bg-[var(--surface-subtle)] px-1.5 py-1">
               <div className="text-xs sm:text-sm font-bold text-rose-600 dark:text-rose-400 tabular-nums">
                 {stats.cancelledCount}
               </div>
-              <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Cancel</div>
+              <div className="text-[11px] font-medium text-[var(--text-muted)]">Cancel</div>
             </div>
           </div>
         </div>
@@ -840,7 +837,6 @@ export function EventCalendar({ userRole, userDomain }: Props) {
                             key={ev.id}
                             type="button"
                             onClick={() => handleEventClick(ev)}
-                            style={{ borderLeftColor: stageMeta.color, borderLeftWidth: 3 }}
                             className={`w-full group rounded-md border px-2 py-1 text-left transition-colors cursor-pointer ${
                               isCancelled
                                 ? 'border-rose-500/25 bg-rose-500/10 opacity-75'
@@ -848,19 +844,26 @@ export function EventCalendar({ userRole, userDomain }: Props) {
                             }`}
                           >
                             <div className="flex items-center justify-between gap-1">
-                              <span
-                                className={`truncate text-[11px] font-semibold ${
-                                  isCancelled ? 'line-through text-rose-500' : 'text-[var(--color-2-mood)]'
-                                }`}
-                              >
-                                {ev.title}
+                              <span className="flex items-center gap-1.5 min-w-0">
+                                <span
+                                  className="h-1.5 w-1.5 rounded-full shrink-0"
+                                  style={{ backgroundColor: stageMeta.color }}
+                                  aria-hidden="true"
+                                />
+                                <span
+                                  className={`truncate text-[11px] font-semibold ${
+                                    isCancelled ? 'line-through text-rose-500' : 'text-[var(--color-2-mood)]'
+                                  }`}
+                                >
+                                  {ev.title}
+                                </span>
                               </span>
                               {canManage && (
                                 <Edit3 className="h-2.5 w-2.5 opacity-0 group-hover:opacity-100 text-[var(--text-muted)] shrink-0" />
                               )}
                             </div>
                             <span
-                              className={`block text-[10px] ${
+                              className={`block text-[11px] ${
                                 isCancelled ? 'text-rose-500 font-medium' : 'text-[var(--text-muted)]'
                               }`}
                             >

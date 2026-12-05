@@ -100,7 +100,7 @@ export default async function ApplicationsPage() {
           <div className="font-display text-2xl sm:text-3xl font-bold text-[#C01E30] dark:text-[#E67C87]">
             {normalized.length}
           </div>
-          <div className="mt-1 text-[10px] sm:text-xs font-semibold text-[var(--text-muted)]">
+          <div className="mt-1 text-xs font-semibold text-[var(--text-muted)]">
             Total Queue
           </div>
         </div>
@@ -109,7 +109,7 @@ export default async function ApplicationsPage() {
           <div className="font-display text-2xl sm:text-3xl font-bold text-[var(--color-2-mood)]">
             {normalized.filter((a) => a.application_type === 'core_team_application').length}
           </div>
-          <div className="mt-1 text-[10px] sm:text-xs font-semibold text-[var(--text-muted)]">
+          <div className="mt-1 text-xs font-semibold text-[var(--text-muted)]">
             Core Team
           </div>
         </div>
@@ -118,7 +118,7 @@ export default async function ApplicationsPage() {
           <div className="font-display text-2xl sm:text-3xl font-bold text-[var(--text-secondary)]">
             {normalized.filter((a) => a.application_type === 'advisor_application').length}
           </div>
-          <div className="mt-1 text-[10px] sm:text-xs font-semibold text-[var(--text-muted)]">
+          <div className="mt-1 text-xs font-semibold text-[var(--text-muted)]">
             Advisors
           </div>
         </div>

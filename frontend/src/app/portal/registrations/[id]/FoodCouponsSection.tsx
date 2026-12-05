@@ -5,6 +5,7 @@ import QRCode from 'qrcode';
 import {
   Clock,
   Maximize2,
+  Scissors,
   ShieldAlert,
   UtensilsCrossed,
   X,
@@ -227,7 +228,7 @@ export default function FoodCouponsSection({ initialCoupons, registrationId }: P
                       className="flex h-full w-full flex-col items-center justify-between p-2.5 text-center border-l border-dashed"
                       style={{ borderColor: `${theme.brandColor}55` }}
                     >
-                      <div className="text-[10px] font-medium text-[#A0A6B2]">
+                      <div className="text-[11px] font-medium text-[#C2C7D1]">
                         Meal stub
                       </div>
                       <div
@@ -236,17 +237,20 @@ export default function FoodCouponsSection({ initialCoupons, registrationId }: P
                       >
                         <UtensilsCrossed className="h-4 w-4" style={{ color: theme.brandColor }} strokeWidth={1.5} />
                         <span
-                          className="mt-1.5 text-[10px] font-semibold capitalize"
+                          className="mt-1.5 text-[11px] font-semibold capitalize"
                           style={{ color: theme.brandColor }}
                         >
                           {coupon.meal_type.replace('_', ' ')}
                         </span>
                       </div>
-                      <div className="text-[9px] font-semibold leading-tight text-[#A0A6B2]">
+                      <div className="text-[11px] font-semibold leading-tight text-[#C2C7D1]">
                         {isRedeemed ? (
                           <span className="font-bold text-rose-400">USED</span>
                         ) : (
-                          <span>✂ Scan to Tear</span>
+                          <span className="inline-flex items-center gap-1">
+                            <Scissors className="h-3 w-3 shrink-0" />
+                            <span>Scan to Tear</span>
+                          </span>
                         )}
                       </div>
                     </div>
@@ -319,10 +323,10 @@ export default function FoodCouponsSection({ initialCoupons, registrationId }: P
               </div>
 
               {/* Status info beneath card */}
-              <div className="mt-3 text-center text-[11px] text-[var(--text-muted)]">
+              <div className="mt-3 text-center text-xs text-[var(--text-muted)]">
                 {isRedeemed ? (
                   <span className="text-rose-500 font-medium">
-                    ✓ Redeemed on{' '}
+                    Redeemed on{' '}
                     {coupon.redeemed_at
                       ? new Date(coupon.redeemed_at).toLocaleTimeString('en-IN', {
                           hour: '2-digit',

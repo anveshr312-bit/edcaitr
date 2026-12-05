@@ -184,7 +184,7 @@ export default async function WorkspaceHomePage() {
         eventsNode={
           <section className="space-y-2.5">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-semibold text-[var(--text-muted)] border-l-2 border-[#C01E30] pl-2.5">
+          <h2 className="text-sm font-semibold text-[var(--text-primary)] m-0">
             Active Events &amp; Gate Access ({activeEvents.length})
           </h2>
           <Link href="/workspace/events" className="text-xs font-semibold text-[#C01E30] hover:underline">
@@ -259,7 +259,7 @@ export default async function WorkspaceHomePage() {
         }
         tasksNode={
           <section className="space-y-2.5">
-          <h2 className="text-xs font-semibold text-[var(--text-muted)] border-l-2 border-[#C01E30] pl-2.5">
+          <h2 className="text-sm font-semibold text-[var(--text-primary)] m-0">
             Open Tasks ({openTasks.length})
           </h2>
 
@@ -278,18 +278,19 @@ export default async function WorkspaceHomePage() {
                     key={task.id}
                     href={`/workspace/events/${task.event_id}/tasks`}
                     className={`flex items-center justify-between gap-3 rounded-xl border bg-[var(--surface)] p-3 hover:border-[#C01E30]/50 transition-all ${
-                      isBlocked ? 'border-l-4 border-l-rose-500 border-[var(--border-hairline)]' : 'border-[var(--border-hairline)]'
+                      isBlocked ? 'border-rose-500/45 bg-rose-500/[0.03]' : 'border-[var(--border-hairline)]'
                     }`}
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 text-[11px] font-semibold">
-                        <span className={isBlocked ? 'text-rose-600' : 'text-[#C01E30]'}>
+                      <div className="flex items-center gap-2 text-xs font-semibold">
+                        {isBlocked && <span className="h-2 w-2 rounded-full bg-rose-500 shrink-0" aria-hidden="true" />}
+                        <span className={isBlocked ? 'text-rose-600 dark:text-rose-400' : 'text-[#C01E30]'}>
                           {task.status.replace('_', ' ')}
                         </span>
                         <span className="font-medium text-[var(--text-muted)] tabular-nums">{task.team_code}</span>
                       </div>
                       <div className="text-xs sm:text-sm font-semibold text-[var(--text-primary)] truncate">{task.title}</div>
-                      <div className="text-[11px] text-[var(--text-muted)] truncate">{ev?.title ?? 'Event'}</div>
+                      <div className="text-xs text-[var(--text-muted)] truncate">{ev?.title ?? 'Event'}</div>
                     </div>
                     <ArrowRight className="h-4 w-4 text-[var(--text-muted)] shrink-0" />
                   </Link>
@@ -302,7 +303,7 @@ export default async function WorkspaceHomePage() {
         squadsNode={
           <section className="space-y-2.5">
           <div className="flex items-center justify-between">
-            <h2 className="text-xs font-semibold text-[var(--text-muted)] border-l-2 border-[#C01E30] pl-2.5">
+            <h2 className="text-sm font-semibold text-[var(--text-primary)] m-0">
               My Squads ({(myTeams ?? []).length})
             </h2>
             <Link href="/workspace/calendar" className="inline-flex items-center gap-1 text-xs font-semibold text-[#C01E30] hover:underline">

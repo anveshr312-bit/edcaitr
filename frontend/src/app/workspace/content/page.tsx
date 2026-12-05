@@ -19,6 +19,7 @@ import {
   ExternalLink,
   BookOpen,
   RefreshCw,
+  X,
 } from 'lucide-react';
 import defaultContent from '../../../data/siteContent.json';
 
@@ -233,9 +234,10 @@ export default function WorkspaceContentCMSPage() {
             </div>
             <button
               onClick={() => setSaveStatus(null)}
-              className="text-xs text-white/40 hover:text-white transition-colors px-2 py-1"
+              aria-label="Dismiss status"
+              className="text-xs text-white/60 hover:text-white transition-colors px-2 py-1"
             >
-              ✕
+              <X className="h-4 w-4" />
             </button>
           </div>
         )}
@@ -602,9 +604,10 @@ export default function WorkspaceContentCMSPage() {
                 <button
                   type="button"
                   onClick={() => setEditingItem(null)}
-                  className="text-white/40 hover:text-white text-sm"
+                  aria-label="Close modal"
+                  className="text-white/60 hover:text-white text-sm"
                 >
-                  ✕
+                  <X className="h-4 w-4" />
                 </button>
               </div>
 

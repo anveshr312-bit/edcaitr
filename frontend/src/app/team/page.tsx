@@ -49,17 +49,12 @@ export default async function TeamPage() {
 
       {/* Header Band */}
       <section className="rounded-2xl border border-border/60 bg-card p-6 sm:p-10 lg:p-12 shadow-xs relative">
-        <div className="relative z-10 max-w-3xl space-y-4">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium border border-border/80 bg-secondary/60 text-muted-foreground">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#C01E30]" />
-            EDC AITR · Institutional Leadership
-          </div>
-
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground leading-[1.12]">
+        <div className="relative z-10 max-w-3xl space-y-3">
+          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground leading-[1.12] m-0">
             EDC Anchors
           </h1>
 
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-[54ch] m-0">
             The executive directorate, academic advisors, and student operators who power the venture ecosystem, summit productions, and startup incubation at Acropolis Institute of Technology and Research.
           </p>
         </div>

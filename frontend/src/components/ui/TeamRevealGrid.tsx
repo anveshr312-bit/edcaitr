@@ -151,14 +151,10 @@ export function TeamRevealGrid({
   return (
     <section className={cn("relative w-full py-8 text-foreground", className)} {...props}>
       <header className="mb-10 text-center max-w-2xl mx-auto space-y-2">
-        <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full text-xs font-medium border border-border/80 bg-secondary/60 text-muted-foreground">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#C01E30]" />
-          {eyebrow}
-        </div>
-        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+        <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground m-0">
           {title}
         </h2>
-        <p className="text-sm text-muted-foreground leading-relaxed">
+        <p className="text-sm text-muted-foreground leading-relaxed max-w-[54ch] mx-auto">
           {description}
         </p>
       </header>
@@ -192,7 +188,7 @@ export function TeamRevealGrid({
               >
                 <div>
                   {/* Portrait Media Container */}
-                  <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-secondary/50 border border-border/50 mb-3.5">
+                  <div className="relative aspect-[4/5] w-full overflow-hidden rounded-xl bg-secondary/50 mb-3.5">
                     {member.image ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
@@ -215,10 +211,10 @@ export function TeamRevealGrid({
                     <div className="absolute top-2.5 inset-x-2.5 z-10 flex items-center justify-between gap-2">
                       <span
                         className={cn(
-                          'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-semibold tracking-wide shadow-xs',
+                          'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold shadow-xs',
                           member.tier === 'director'
                             ? 'bg-[#C01E30] text-white'
-                            : 'bg-black/75 text-white/90 border border-white/10 backdrop-blur-md'
+                            : 'bg-black/75 text-white/95 backdrop-blur-md'
                         )}
                       >
                         <span className="h-1.5 w-1.5 rounded-full bg-current opacity-80" />

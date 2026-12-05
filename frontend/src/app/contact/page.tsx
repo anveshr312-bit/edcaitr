@@ -63,9 +63,6 @@ export default function ContactPage() {
       {/* Light Header Band */}
       <section className="card p-4 sm:p-10">
         <div className="max-w-3xl">
-          <p className="mb-1.5 text-xs font-semibold text-[#C01E30]">
-            {contactData.badge || 'Institutional inquiries'}
-          </p>
           <h1 className="mb-2 font-display text-2xl sm:text-4xl font-semibold leading-tight text-[var(--text-primary)]">
             {contactData.title || 'Contact & Partnerships'}
           </h1>
@@ -271,7 +268,7 @@ export default function ContactPage() {
             <p className="m-0 text-[12.5px] text-[var(--text-secondary)] leading-relaxed">
               {venue.address || 'Bypass Road, Manglia Square, Indore, Madhya Pradesh 453771'}
             </p>
-            <p className="mt-2 text-[11.5px] text-[var(--text-muted)]">
+            <p className="mt-2 text-xs text-[var(--text-muted)]">
               {venue.transit || 'Transit: Direct Acropolis institutional transit active from Indore, Dewas, Ujjain, and Maksi.'}
             </p>
           </div>

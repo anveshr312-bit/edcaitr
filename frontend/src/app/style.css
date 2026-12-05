@@ -6,6 +6,13 @@
   --font-display: var(--font-bricolage);
   --font-sans: var(--font-dm-sans);
   --font-mono: var(--font-dm-sans);
+  --color-background: var(--color-1-mood);
+  --color-foreground: var(--text-primary);
+  --color-card: var(--surface);
+  --color-secondary: var(--surface-subtle);
+  --color-muted: var(--surface-subtle);
+  --color-muted-foreground: var(--text-muted);
+  --color-border: var(--border-strong);
 }
 
 @layer base {
@@ -22,9 +29,9 @@
   --surface-subtle: #f4f4f6;
   --text-primary: #030405;
   --text-secondary: #343435;
-  --text-muted: #636468;
+  --text-muted: #55565a;
   --ink-secondary: #343435;
-  --ink-muted: #636468;
+  --ink-muted: #55565a;
   --border-hairline: rgba(3, 4, 5, 0.09);
   --border-strong: rgba(3, 4, 5, 0.16);
 
@@ -200,12 +207,14 @@ footer.site-footer a:hover {
 /* Typography */
 h1,
 h2,
-h3 {
+h3,
+h4 {
   margin-top: 0;
   color: var(--text-primary);
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.025em;
+  text-wrap: balance;
 }
 
 h1 {
@@ -226,6 +235,17 @@ h3 {
 p {
   margin-top: 0;
   margin-bottom: 16px;
+  text-wrap: pretty;
+}
+
+::selection {
+  background-color: rgba(192, 30, 48, 0.16);
+  color: var(--text-primary);
+}
+
+.dark ::selection {
+  background-color: rgba(230, 124, 135, 0.24);
+  color: #ffffff;
 }
 
 section {

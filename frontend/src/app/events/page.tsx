@@ -138,16 +138,11 @@ export default async function EventsPage() {
       {/* Header Band (Compact on mobile so upcoming cards show right away) */}
       <section className="rounded-2xl border border-border/60 bg-card p-4 sm:p-10 shadow-xs relative">
         <div className="relative z-10 max-w-3xl space-y-2.5 sm:space-y-4">
-          <div className="inline-flex items-center gap-2 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-[11px] sm:text-xs font-medium border border-border/80 bg-secondary/60 text-muted-foreground">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#C01E30]" />
-            Official conclave &amp; summit calendar
-          </div>
-
           <h1 className="text-2xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground leading-[1.12] m-0">
             Events &amp; Summits
           </h1>
 
-          <p className="text-xs sm:text-base text-muted-foreground leading-relaxed m-0 line-clamp-2 sm:line-clamp-none">
+          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-[54ch] m-0 line-clamp-2 sm:line-clamp-none">
             Discover upcoming student founder summits, Kriyeta hackathons, PitchBiz investor discovery sessions, and hands-on workshops hosted by the Entrepreneurship Development Cell (EDC AITR) and AIIH Foundation.
           </p>
         </div>
@@ -446,16 +441,16 @@ export default async function EventsPage() {
           {/* Bento Item 2: PitchBiz Investment Arena */}
           <div className="rounded-2xl border border-border/70 bg-card p-6 flex flex-col justify-between hover:border-border transition-all">
             <div className="space-y-3">
-              <div className="w-9 h-9 rounded-xl bg-secondary flex items-center justify-center text-[#C01E30]">
-                <Ticket className="h-4 w-4" />
+              <div className="flex items-center gap-2.5">
+                <Ticket className="h-4 w-4 text-[#C01E30] shrink-0" strokeWidth={1.75} />
+                <h3 className="text-base font-bold text-foreground m-0">PitchBiz 5.0 Arena</h3>
               </div>
-              <h3 className="text-base font-bold text-foreground">PitchBiz 5.0 Arena</h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
                 Direct live pitching desk before marquee angel investors and venture capitalists. Grants, debt syndication, and NIDHI-EIR pipeline.
               </p>
             </div>
             <div className="pt-4 mt-2">
-              <span className="text-[11px] text-muted-foreground block mb-2">
+              <span className="text-xs text-muted-foreground block mb-2">
                 Investor track · Central India
               </span>
               <Link
@@ -470,16 +465,16 @@ export default async function EventsPage() {
           {/* Bento Item 3: AIIH Venture Pre-Incubation */}
           <div className="rounded-2xl border border-border/70 bg-card p-6 flex flex-col justify-between hover:border-border transition-all">
             <div className="space-y-3">
-              <div className="w-9 h-9 rounded-xl bg-secondary flex items-center justify-center text-foreground">
-                <Award className="h-4 w-4 text-[#C01E30]" />
+              <div className="flex items-center gap-2.5">
+                <Award className="h-4 w-4 text-[#C01E30] shrink-0" strokeWidth={1.75} />
+                <h3 className="text-base font-bold text-foreground m-0">AIIH Incubation Hub</h3>
               </div>
-              <h3 className="text-base font-bold text-foreground">AIIH Incubation Hub</h3>
               <p className="text-xs text-muted-foreground leading-relaxed">
                 Structured pre-incubation taking student ideas from lab workbench to incorporation, cloud credits, and DPIIT recognition without upfront equity.
               </p>
             </div>
             <div className="pt-4 mt-2">
-              <span className="text-[11px] text-muted-foreground block mb-2">
+              <span className="text-xs text-muted-foreground block mb-2">
                 AIIH Foundation Bay
               </span>
               <Link
@@ -510,7 +505,7 @@ export default async function EventsPage() {
                 )}
               </div>
               <div className="pt-4 mt-4 border-t border-border/40 flex items-center justify-between">
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   {ev.starts_at ? new Date(ev.starts_at).toLocaleDateString('en-IN') : 'Schedule TBA'}
                 </span>
                 <Link
@@ -529,9 +524,6 @@ export default async function EventsPage() {
       {cancelledEvents.length > 0 && (
         <section className="space-y-4 pt-4 border-t border-border/40">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold border border-rose-500/20 bg-rose-500/10 text-rose-600 dark:text-rose-400">
-              <span>Official Leadership Advisories</span>
-            </div>
             <h2 className="text-base sm:text-lg font-bold text-foreground tracking-tight">
               Rescheduled &amp; Cancelled Conclaves
             </h2>
@@ -548,10 +540,10 @@ export default async function EventsPage() {
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold border border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400">
+                    <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold border border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400">
                       Cancelled / Rescheduled
                     </span>
-                    <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
+                    <span className="text-xs font-medium text-muted-foreground tabular-nums">
                       {ev.starts_at ? new Date(ev.starts_at).toLocaleDateString('en-IN') : 'Date TBA'}
                     </span>
                   </div>
@@ -566,7 +558,7 @@ export default async function EventsPage() {
                 </div>
 
                 <div className="pt-2 border-t border-rose-500/20 flex items-center justify-between">
-                  <span className="text-[11px] text-rose-600 dark:text-rose-400 font-medium">
+                  <span className="text-xs text-rose-600 dark:text-rose-400 font-medium">
                     Read Official Notice →
                   </span>
                   <Link
@@ -605,7 +597,7 @@ export default async function EventsPage() {
               key={ed.title}
               className="rounded-2xl border border-border/50 bg-secondary/30 p-5 space-y-2 hover:border-border transition-colors"
             >
-              <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
+              <span className="text-xs font-medium text-muted-foreground tabular-nums">
                 {ed.dates}
               </span>
               <h3 className="text-sm font-semibold text-foreground">{ed.title}</h3>

@@ -963,7 +963,7 @@ export const LogoLoop: React.FC<LogoLoopProps> = memo(
         '--logoloop-logoHeight': `${logoHeight}px`,
         ...(amount > 0 && {
           '--logoloop-gray': Math.min(1, amount * 2).toFixed(3),
-          '--logoloop-dim': (1 - amount * 0.6).toFixed(3),
+          '--logoloop-dim': (1 - amount * 0.14).toFixed(3),
         }),
       } as CSSProperties),
     };

@@ -384,7 +384,7 @@ export function NotificationsDrawer() {
                       >
                         <span>{t.label}</span>
                         <span
-                          className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-none tabular-nums ${
+                          className={`rounded-md px-1.5 py-0.5 text-[11px] font-medium leading-none tabular-nums ${
                             active
                               ? 'bg-[var(--surface-subtle)] text-[var(--color-2-mood)]'
                               : 'bg-[var(--surface)]/70 text-[var(--text-muted)]'
@@ -404,14 +404,14 @@ export function NotificationsDrawer() {
                       <div className="flex items-center justify-between gap-2.5 rounded-xl border border-[#C01E30]/20 bg-[#C01E30]/[0.05] px-3 py-2.5">
                         <div className="flex items-center gap-2 min-w-0">
                           <BellRing className="h-4 w-4 text-[#C01E30] shrink-0" />
-                          <p className="text-[11px] font-medium text-[var(--color-2-mood)] leading-snug m-0">
+                          <p className="text-xs font-medium text-[var(--color-2-mood)] leading-snug m-0">
                             Allow phone &amp; browser notifications when announcements drop.
                           </p>
                         </div>
                         <button
                           type="button"
                           onClick={() => void requestPhonePermission()}
-                          className="shrink-0 rounded-lg bg-[#C01E30] border-none px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-[#9E1625] transition-colors cursor-pointer"
+                          className="shrink-0 rounded-lg bg-[#C01E30] border-none px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#9E1625] transition-colors cursor-pointer"
                         >
                           Allow
                         </button>
@@ -574,8 +574,15 @@ export function NotificationsDrawer() {
 
               {/* Clean Footer */}
               <div className="shrink-0 border-t border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-5 py-3 flex items-center justify-between gap-3">
-                <span className="text-[11px] text-[var(--text-muted)]">
-                  {perm === 'granted' ? '✓ Phone alerts active' : 'Tap gear icon for filters & alerts'}
+                <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+                  {perm === 'granted' ? (
+                    <>
+                      <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+                      <span>Phone alerts active</span>
+                    </>
+                  ) : (
+                    'Tap gear icon for filters & alerts'
+                  )}
                 </span>
                 <Link
                   href="/portal/announcements"
@@ -622,7 +629,7 @@ export function NotificationsDrawer() {
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-semibold leading-tight m-0">Enable phone alerts?</p>
-                  <p className="text-[11px] text-[var(--text-muted)] truncate m-0">
+                  <p className="text-xs text-[var(--text-muted)] truncate m-0">
                     Get EDC announcements &amp; pass updates
                   </p>
                 </div>
@@ -631,7 +638,7 @@ export function NotificationsDrawer() {
                 <button
                   type="button"
                   onClick={() => void requestPhonePermission()}
-                  className="rounded-lg bg-[#C01E30] border-none px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#9E1625] transition-colors cursor-pointer"
+                  className="rounded-lg bg-[#C01E30] border-none px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#9E1625] transition-colors cursor-pointer"
                 >
                   Allow
                 </button>

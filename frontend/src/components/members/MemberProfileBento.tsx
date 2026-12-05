@@ -202,7 +202,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
                 <div className="font-display text-xl font-extrabold text-[var(--color-2-mood)] tabular-nums">
                   {primaryCount}
                 </div>
-                <div className="text-[10px] font-medium text-[var(--text-muted)]">
+                <div className="text-[11px] font-medium text-[var(--text-muted)]">
                   {isStaff ? 'Events Led' : 'Registered'}
                 </div>
               </div>
@@ -210,7 +210,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
                 <div className="font-display text-xl font-extrabold text-[#C01E30] tabular-nums">
                   {secondaryCount}
                 </div>
-                <div className="text-[10px] font-medium text-[var(--text-muted)]">
+                <div className="text-[11px] font-medium text-[var(--text-muted)]">
                   {isStaff ? 'Tasks Done' : 'Attended'}
                 </div>
               </div>
@@ -218,14 +218,14 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
                 <div className="font-display text-xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
                   {certsCount}
                 </div>
-                <div className="text-[10px] font-medium text-[var(--text-muted)]">
+                <div className="text-[11px] font-medium text-[var(--text-muted)]">
                   Credentials
                 </div>
               </div>
             </div>
 
             {/* Segmented Contribution Pill Bar */}
-            <div className="flex h-6 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-[10px] font-bold">
+            <div className="flex h-6 w-full overflow-hidden rounded-full bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-[11px] font-bold">
               <div
                 className="flex items-center justify-center bg-[var(--color-2-mood)] text-[var(--color-1-mood)]"
                 style={{ width: `${Math.max(18, eventsPct)}%` }}
@@ -451,7 +451,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
                     >
                       <div className="min-w-0">
                         <p className="text-xs font-semibold truncate text-white m-0">{ev.title}</p>
-                        <p className="text-[10px] text-white/65 m-0">{ev.roleLabel}</p>
+                        <p className="text-xs text-white/75 m-0">{ev.roleLabel}</p>
                       </div>
                       <CheckCircle2 className="h-4 w-4 text-[#C01E30] shrink-0" />
                     </Link>
@@ -461,7 +461,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
                       <div className="min-w-0">
                         <p className="text-xs font-semibold truncate text-white m-0">{cert.title}</p>
                         {cert.eventTitle && (
-                          <p className="text-[10px] text-white/65 m-0">{cert.eventTitle}</p>
+                          <p className="text-xs text-white/75 m-0">{cert.eventTitle}</p>
                         )}
                       </div>
                       <Award className="h-4 w-4 text-amber-400 shrink-0" />
@@ -482,9 +482,6 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
         <section className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--surface)] p-6 shadow-xs space-y-5">
           <div className="flex items-end justify-between gap-6">
             <div className="space-y-1">
-              <p className="text-xs font-semibold text-[#C01E30] m-0">
-                EDC AITR · Verified Member Dossier
-              </p>
               <h1 className="font-display text-3xl lg:text-4xl font-semibold tracking-tight text-[var(--color-2-mood)] m-0">
                 {member.fullName}
               </h1>
@@ -644,7 +641,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
             <div className="mt-4">
               {peakBar && peakBar.value > 0 && (
                 <div className="mb-2 flex justify-end">
-                  <span className="rounded-full bg-[#C01E30] px-2.5 py-0.5 text-[10px] font-semibold text-white">
+                  <span className="rounded-full bg-[#C01E30] px-2.5 py-0.5 text-[11px] font-semibold text-white">
                     Peak: {peakBar.value} items
                   </span>
                 </div>
@@ -702,7 +699,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
                   <span className="font-display text-2xl font-bold text-[var(--color-2-mood)] tabular-nums">
                     {ringPct}%
                   </span>
-                  <span className="text-[10px] text-[var(--text-muted)]">Readiness</span>
+                  <span className="text-[11px] text-[var(--text-muted)]">Readiness</span>
                 </div>
               </div>
             </div>
@@ -811,12 +808,12 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
                       <p className="text-xs font-semibold text-[var(--color-2-mood)] truncate m-0">
                         {ev.title}
                       </p>
-                      <p className="text-[11px] text-[var(--text-muted)] truncate m-0">
+                      <p className="text-xs text-[var(--text-muted)] truncate m-0">
                         {ev.roleLabel}
                         {ev.venue ? ` · ${ev.venue}` : ''}
                       </p>
                     </div>
-                    <span className="shrink-0 text-[10px] font-medium text-[var(--text-muted)] tabular-nums">
+                    <span className="shrink-0 text-[11px] font-medium text-[var(--text-muted)] tabular-nums">
                       {ev.starts_at
                         ? new Date(ev.starts_at).toLocaleDateString('en-IN', {
                             day: 'numeric',
@@ -856,7 +853,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
                       </div>
                       <div className="min-w-0">
                         <p className="text-xs font-medium text-white truncate m-0">{cert.title}</p>
-                        <p className="text-[10px] text-white/60 truncate m-0">
+                        <p className="text-xs text-white/70 truncate m-0">
                           {cert.eventTitle ||
                             new Date(cert.issued_at).toLocaleDateString('en-IN', {
                               month: 'short',

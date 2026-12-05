@@ -112,7 +112,7 @@ export default async function RegistrationsListPage() {
                 >
                   {count}
                 </div>
-                <div className="mt-1 text-[10px] sm:text-xs font-semibold text-[var(--text-muted)]">
+                <div className="mt-1 text-xs font-semibold text-[var(--text-muted)]">
                   {config?.label ?? s}
                 </div>
               </div>
@@ -164,8 +164,8 @@ export default async function RegistrationsListPage() {
                         <span>{config.label}</span>
                       </span>
 
-                      <span className="text-[11px] text-[var(--text-muted)]">
-                        {att ? '✓ Checked in' : 'Not checked in'}
+                      <span className="text-xs text-[var(--text-muted)]">
+                        {att ? 'Checked in' : 'Not checked in'}
                       </span>
                     </div>
 

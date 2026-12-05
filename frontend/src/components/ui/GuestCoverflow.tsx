@@ -376,10 +376,10 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
                       }}
                     >
                       {/* Subtle architectural rule & index */}
-                      <div className="flex items-center justify-between text-xs font-medium text-white/55 border-b border-white/10 pb-3 tabular-nums">
-                        <span>{orderLabel}</span>
-                        <span className={isActive ? 'text-[#E35D6A]' : 'text-white/45'}>
-                          EDC Archive
+                      <div className="flex items-center justify-between text-xs font-medium text-white/75 border-b border-white/10 pb-3 tabular-nums">
+                        <span>{idx + 1}</span>
+                        <span className={isActive ? 'text-[#E35D6A]' : 'text-white/70'}>
+                          Keynote Archive
                         </span>
                       </div>
 
@@ -452,7 +452,7 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
         <div className="min-w-0" aria-live="polite">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
             <span className="font-semibold text-[#C01E30] dark:text-[#D93848] tabular-nums">
-              {String(active + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}
+              {active + 1} / {count}
             </span>
             <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>
             <span className="font-medium text-[var(--color-2-mood)]">

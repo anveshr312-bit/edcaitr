@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo, useState, type FormEvent } from 'react';
+import { MessageSquare } from 'lucide-react';
 
 interface TeamDef {
   code: string;
@@ -427,7 +428,8 @@ export default function EventTasksClient({
                       }}
                       onClick={() => toggleComments(task.id)}
                     >
-                      💬 Comments {commentsByTask[task.id]?.length ? `(${commentsByTask[task.id].length})` : ''}
+                      <MessageSquare className="h-3.5 w-3.5" />
+                      <span>Comments {commentsByTask[task.id]?.length ? `(${commentsByTask[task.id].length})` : ''}</span>
                     </button>
                   </div>
 

@@ -462,8 +462,8 @@ export default function ApplyPage() {
                   }`}
                 >
                   {statement.trim().length} / 2000{' '}
-                  <span className="text-[10px]">
-                    {statement.trim().length >= 20 ? '(✓ Met minimum)' : '(Min. 20 chars)'}
+                  <span className="text-[11px]">
+                    {statement.trim().length >= 20 ? '(Minimum met)' : '(Min. 20 chars)'}
                   </span>
                 </span>
               </div>
@@ -479,7 +479,7 @@ export default function ApplyPage() {
                 placeholder="Briefly explain your department, year, previous experience, and which operational team you would like to lead or contribute to..."
                 className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-3.5 text-sm text-[var(--color-2-mood)] placeholder:text-[var(--text-muted)] transition-all focus:border-[#C01E30] focus:bg-[var(--surface)] focus:outline-none focus:ring-1 focus:ring-[#C01E30]"
               />
-              <p className="text-[11px] text-[var(--text-muted)]">
+              <p className="text-xs text-[var(--text-muted)]">
                 Statements are evaluated on initiative, domain alignment, and availability for conclaves.
               </p>
             </div>

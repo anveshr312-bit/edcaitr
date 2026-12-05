@@ -563,7 +563,7 @@
 
 .logoloop[data-muted] .logoloop__content {
   filter: grayscale(var(--logoloop-gray, 0.7));
-  opacity: var(--logoloop-dim, 0.75);
+  opacity: var(--logoloop-dim, 0.92);
 }
 
 .logoloop[data-muted] .logoloop__item:hover .logoloop__content {
@@ -595,7 +595,7 @@
   border-radius: 4px;
   background: var(--color-2-mood);
   color: var(--color-1-mood);
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;

@@ -104,7 +104,7 @@ export default function ManageEventClient({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? 'Update failed.');
-      setMessage('✅ Event details updated successfully.');
+      setMessage('Event details updated successfully.');
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'Update failed.');
     } finally {
@@ -428,7 +428,7 @@ export default function ManageEventClient({
               <User className="h-3.5 w-3.5 text-[#C01E30]" />
               <span>{s.full_name}</span>
               {s.is_primary && (
-                <span className="rounded-full bg-[#C01E30]/15 px-2 py-0.5 text-[10px] font-bold text-[#C01E30]">
+                <span className="rounded-full bg-[#C01E30]/15 px-2 py-0.5 text-[11px] font-bold text-[#C01E30]">
                   Primary
                 </span>
               )}
