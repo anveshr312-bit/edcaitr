@@ -132,7 +132,7 @@ export default function FoodCouponsSection({ initialCoupons, registrationId }: P
       {/* Section Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
         <div>
-          <p className="inline-flex items-center gap-1.5 font-mono text-xs text-emerald-700 dark:text-emerald-400">
+          <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
             <UtensilsCrossed className="h-3.5 w-3.5" strokeWidth={1.5} />
             <span>Meal passes ({coupons.length})</span>
           </p>
@@ -144,7 +144,7 @@ export default function FoodCouponsSection({ initialCoupons, registrationId }: P
           </p>
         </div>
 
-        <div className="flex items-center gap-2 font-mono text-xs text-[var(--text-muted)] tabular-nums">
+        <div className="flex items-center gap-2 text-xs font-medium text-[var(--text-muted)] tabular-nums">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
           <span>{hasUnredeemed ? 'Live sync' : 'All redeemed'}</span>
           <span className="rounded-md border border-[var(--border-hairline)] px-2 py-0.5 text-[11px]">
@@ -171,7 +171,7 @@ export default function FoodCouponsSection({ initialCoupons, registrationId }: P
               {/* Header Meta Row */}
               <div className="mb-3 flex w-full flex-wrap items-center justify-between gap-2 px-1">
                 <span
-                  className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 font-mono text-[11px] font-medium whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 rounded-md px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap"
                   style={{
                     backgroundColor: theme.badgeBg,
                     color: theme.brandColor,
@@ -183,7 +183,7 @@ export default function FoodCouponsSection({ initialCoupons, registrationId }: P
                 </span>
 
                 <span
-                  className={`inline-flex items-center gap-1 font-mono text-[11px] font-medium whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1 text-[11px] font-medium whitespace-nowrap ${
                     isRedeemed
                       ? 'text-rose-500'
                       : 'text-emerald-600 dark:text-emerald-400'
@@ -227,7 +227,7 @@ export default function FoodCouponsSection({ initialCoupons, registrationId }: P
                       className="flex h-full w-full flex-col items-center justify-between p-2.5 text-center border-l border-dashed"
                       style={{ borderColor: `${theme.brandColor}55` }}
                     >
-                      <div className="font-mono text-[9px] font-medium text-[#A0A6B2]">
+                      <div className="text-[10px] font-medium text-[#A0A6B2]">
                         Meal stub
                       </div>
                       <div
@@ -236,7 +236,7 @@ export default function FoodCouponsSection({ initialCoupons, registrationId }: P
                       >
                         <UtensilsCrossed className="h-4 w-4" style={{ color: theme.brandColor }} strokeWidth={1.5} />
                         <span
-                          className="mt-1.5 font-mono text-[10px] font-medium capitalize"
+                          className="mt-1.5 text-[10px] font-semibold capitalize"
                           style={{ color: theme.brandColor }}
                         >
                           {coupon.meal_type.replace('_', ' ')}
@@ -258,10 +258,10 @@ export default function FoodCouponsSection({ initialCoupons, registrationId }: P
                     <div className="flex flex-col justify-between h-full text-left py-0.5 min-w-0 flex-1">
                       <div>
                         <div
-                          className="text-[10px] font-bold uppercase tracking-wider"
+                          className="text-[11px] font-bold"
                           style={{ color: theme.brandColor }}
                         >
-                          EDC AITR CATERING PASS
+                          EDC AITR Catering Pass
                         </div>
                         <h4
                           className="mt-1 text-sm sm:text-base font-bold leading-tight truncate"
@@ -275,7 +275,7 @@ export default function FoodCouponsSection({ initialCoupons, registrationId }: P
                       </div>
 
                       <div className="mt-2">
-                        <div className="text-[9px] uppercase tracking-wider text-[#A0A6B2]">
+                        <div className="text-[10px] font-medium text-[#A0A6B2]">
                           Attendee
                         </div>
                         <div
@@ -284,7 +284,7 @@ export default function FoodCouponsSection({ initialCoupons, registrationId }: P
                         >
                           {coupon.participant_name}
                         </div>
-                        <div className="font-mono text-[9px] text-[#A0A6B2] mt-0.5 truncate">
+                        <div className="text-[10px] font-medium text-[#A0A6B2] mt-0.5 truncate tabular-nums">
                           {coupon.coupon_code}
                         </div>
                       </div>
@@ -309,8 +309,8 @@ export default function FoodCouponsSection({ initialCoupons, registrationId }: P
                       ) : (
                         <div className="h-24 w-24 sm:h-[104px] sm:w-[104px] animate-pulse bg-gray-200 rounded" />
                       )}
-                      <span className="mt-1 inline-flex items-center gap-1 text-[8px] font-mono font-bold text-black tracking-tight">
-                        <span>{isRedeemed ? 'REDEEMED' : 'COUNTER SCAN'}</span>
+                      <span className="mt-1 inline-flex items-center gap-1 text-[9px] font-bold text-black">
+                        <span>{isRedeemed ? 'Redeemed' : 'Counter Scan'}</span>
                         {!isRedeemed && <Maximize2 className="h-2.5 w-2.5 text-neutral-500" />}
                       </span>
                     </button>
@@ -360,7 +360,7 @@ export default function FoodCouponsSection({ initialCoupons, registrationId }: P
             >
               <X className="h-4 w-4" />
             </button>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+            <p className="text-xs font-bold text-emerald-700">
               {zoomedCoupon.meal_title}
             </p>
             <p className="mt-0.5 text-xs font-medium text-neutral-600 truncate">
@@ -375,7 +375,7 @@ export default function FoodCouponsSection({ initialCoupons, registrationId }: P
                 style={{ imageRendering: 'pixelated' }}
               />
             </div>
-            <p className="mt-3 font-mono text-xs font-bold text-neutral-800">
+            <p className="mt-3 text-xs font-bold text-neutral-800 tabular-nums">
               {zoomedCoupon.coupon_code}
             </p>
             <p className="mt-1 text-[11px] text-neutral-500">

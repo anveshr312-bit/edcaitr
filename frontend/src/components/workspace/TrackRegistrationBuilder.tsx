@@ -308,7 +308,7 @@ export const TrackRegistrationBuilder: React.FC<TrackRegistrationBuilderProps> =
                     min={1}
                     value={singleFeeInr}
                     onChange={(e) => onSinglePricingChange({ feeInr: Math.max(0, Number(e.target.value)) })}
-                    className="studio-input font-mono"
+                    className="studio-input tabular-nums"
                   />
                 </div>
                 <div>
@@ -320,7 +320,7 @@ export const TrackRegistrationBuilder: React.FC<TrackRegistrationBuilderProps> =
                     value={singleUpiId}
                     onChange={(e) => onSinglePricingChange({ upiId: e.target.value })}
                     placeholder="edcaitr.events@icici"
-                    className="studio-input font-mono"
+                    className="studio-input"
                   />
                 </div>
               </div>
@@ -331,8 +331,8 @@ export const TrackRegistrationBuilder: React.FC<TrackRegistrationBuilderProps> =
                 />
                 <div className="text-[11px] text-[var(--ink-muted)] space-y-0.5 min-w-0">
                   <p className="font-semibold text-[var(--color-2-mood)]">Live UPI Preview</p>
-                  <p className="font-mono text-[#C01E30] dark:text-[#E67C87] font-semibold">₹{singleFeeInr}</p>
-                  <p className="font-mono truncate">{singleUpiId || 'Set UPI ID'}</p>
+                  <p className="text-[#C01E30] dark:text-[#E67C87] font-semibold tabular-nums">₹{singleFeeInr}</p>
+                  <p className="font-medium truncate">{singleUpiId || 'Set UPI ID'}</p>
                 </div>
               </div>
             </div>
@@ -440,7 +440,7 @@ export const TrackRegistrationBuilder: React.FC<TrackRegistrationBuilderProps> =
                         onClick={() => setExpandedTrackId(isExpanded ? null : track.id)}
                         className="flex items-center gap-3 text-left flex-1 min-w-[200px] cursor-pointer"
                       >
-                        <div className="h-7 w-7 rounded-[6px] bg-[var(--surface-subtle)] border border-[var(--border-hairline)] flex items-center justify-center font-mono text-xs font-semibold text-[var(--color-2-mood)] shrink-0">
+                        <div className="h-7 w-7 rounded-[6px] bg-[var(--surface-subtle)] border border-[var(--border-hairline)] flex items-center justify-center text-xs font-semibold text-[var(--color-2-mood)] shrink-0 tabular-nums">
                           {trackIdx + 1}
                         </div>
                         <div className="min-w-0">
@@ -666,7 +666,7 @@ export const TrackRegistrationBuilder: React.FC<TrackRegistrationBuilderProps> =
                                         },
                                       }))
                                     }
-                                    className="studio-input text-xs font-mono"
+                                    className="studio-input text-xs tabular-nums"
                                   />
                                 </div>
                                 <div>
@@ -683,7 +683,7 @@ export const TrackRegistrationBuilder: React.FC<TrackRegistrationBuilderProps> =
                                       }))
                                     }
                                     placeholder="edcaitr.events@icici"
-                                    className="studio-input text-xs font-mono"
+                                    className="studio-input text-xs tabular-nums"
                                   />
                                 </div>
                               </>
@@ -703,7 +703,7 @@ export const TrackRegistrationBuilder: React.FC<TrackRegistrationBuilderProps> =
                                   }))
                                 }
                                 placeholder="Unlimited"
-                                className="studio-input text-xs font-mono"
+                                className="studio-input text-xs tabular-nums"
                               />
                             </div>
                             <div>
@@ -736,7 +736,7 @@ export const TrackRegistrationBuilder: React.FC<TrackRegistrationBuilderProps> =
                                     registrationOpensAt: e.target.value || undefined,
                                   }))
                                 }
-                                className="studio-input text-xs font-mono"
+                                className="studio-input text-xs tabular-nums"
                               />
                             </div>
                             <div>
@@ -752,7 +752,7 @@ export const TrackRegistrationBuilder: React.FC<TrackRegistrationBuilderProps> =
                                     registrationClosesAt: e.target.value || undefined,
                                   }))
                                 }
-                                className="studio-input text-xs font-mono"
+                                className="studio-input text-xs tabular-nums"
                               />
                             </div>
                             {track.pricing.type === 'paid' && (
@@ -776,7 +776,7 @@ export const TrackRegistrationBuilder: React.FC<TrackRegistrationBuilderProps> =
                                       }))
                                     }
                                     placeholder="None"
-                                    className="studio-input text-xs font-mono"
+                                    className="studio-input text-xs tabular-nums"
                                   />
                                 </div>
                                 <div>
@@ -795,7 +795,7 @@ export const TrackRegistrationBuilder: React.FC<TrackRegistrationBuilderProps> =
                                         },
                                       }))
                                     }
-                                    className="studio-input text-xs font-mono"
+                                    className="studio-input text-xs tabular-nums"
                                   />
                                 </div>
                               </>
@@ -814,7 +814,7 @@ export const TrackRegistrationBuilder: React.FC<TrackRegistrationBuilderProps> =
                                 <p className="font-semibold text-[var(--color-2-mood)]">
                                   Category-Specific UPI QR · ₹{track.pricing.amountInr}
                                 </p>
-                                <p className="font-mono text-[var(--ink-secondary)]">
+                                <p className="font-medium text-[var(--ink-secondary)]">
                                   {track.pricing.upiId || 'Enter UPI ID'}
                                 </p>
                                 <p>Applicants in this category must submit a UTR for RD verification.</p>

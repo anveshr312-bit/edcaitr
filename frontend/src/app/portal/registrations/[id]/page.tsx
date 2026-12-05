@@ -88,7 +88,7 @@ export default async function RegistrationDetailPage({
       {/* Food Coupons Section if meals are enabled */}
       {coupons.length > 0 && (
         <div className="pt-2">
-          <div className="mb-2 flex items-center gap-1.5 text-xs font-bold text-[var(--color-2-mood)] uppercase tracking-wider">
+          <div className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-[var(--color-2-mood)]">
             <UtensilsCrossed className="h-3.5 w-3.5 text-emerald-600" />
             <span>Event Food Coupons</span>
           </div>

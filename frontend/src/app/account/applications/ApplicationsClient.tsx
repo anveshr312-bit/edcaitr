@@ -185,7 +185,7 @@ export default function ApplicationsClient({ applications: initial }: Props) {
             {/* Statement block */}
             {app.statement && (
               <div className="mt-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4">
-                <div className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
+                <div className="text-xs font-semibold text-[var(--text-muted)] mb-1.5">
                   Candidate Statement
                 </div>
                 <p className="text-xs leading-relaxed text-[var(--color-2-mood)] whitespace-pre-wrap">

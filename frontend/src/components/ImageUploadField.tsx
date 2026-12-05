@@ -125,7 +125,7 @@ export default function ImageUploadField({ label, folder, value, onChange }: Pro
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <label className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+        <label className="text-xs font-semibold text-[var(--text-secondary)]">
           {label}
         </label>
         <span className="text-[11px] text-[var(--text-muted)]">

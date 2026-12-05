@@ -5,7 +5,7 @@
 @theme inline {
   --font-display: var(--font-bricolage);
   --font-sans: var(--font-dm-sans);
-  --font-mono: var(--font-ibm-plex-mono);
+  --font-mono: var(--font-dm-sans);
 }
 
 @layer base {
@@ -238,9 +238,10 @@ a {
 }
 
 .mono-meta {
-  font-family: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--font-sans), sans-serif;
   font-variant-numeric: tabular-nums;
   font-size: 0.8125rem;
+  font-weight: 500;
   color: var(--text-muted);
 }
 
@@ -249,7 +250,7 @@ a {
 }
 
 .font-mono-data {
-  font-family: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--font-sans), sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
@@ -423,7 +424,7 @@ button:disabled {
 }
 
 .hero-ledger .ledger-value {
-  font-family: var(--font-mono), ui-monospace, monospace;
+  font-family: var(--font-display), var(--font-sans), sans-serif;
   font-variant-numeric: tabular-nums;
   font-size: 1.125rem;
   font-weight: 500;

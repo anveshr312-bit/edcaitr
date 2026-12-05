@@ -181,12 +181,12 @@ export default function WorkspaceContentCMSPage() {
             <div className="flex items-center gap-2 mb-2">
               <Link
                 href="/workspace"
-                className="inline-flex items-center gap-1.5 text-xs font-mono text-white/60 hover:text-white transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-white/60 hover:text-white transition-colors"
               >
                 <ArrowLeft className="h-3.5 w-3.5" /> Back to Workspace
               </Link>
               <span className="text-white/20">/</span>
-              <span className="text-xs font-mono text-[#C01E30] font-semibold uppercase tracking-wider">
+              <span className="text-xs text-[#C01E30] font-semibold">
                 Site Content &amp; Legacy CMS
               </span>
             </div>
@@ -327,15 +327,15 @@ export default function WorkspaceContentCMSPage() {
                       {spk.image ? (
                         <img src={spk.image} alt={spk.name} className="w-full h-full object-cover" />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-xs text-white/40 font-mono">No Pic</div>
+                        <div className="w-full h-full flex items-center justify-center text-xs text-white/40 font-medium">No Pic</div>
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-1">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-[#C01E30] font-semibold line-clamp-1">
+                        <span className="text-[11px] text-[#C01E30] font-semibold line-clamp-1">
                           {spk.edition || 'Speaker'}
                         </span>
-                        <span className="text-[10px] font-mono text-white/40">#{idx + 1}</span>
+                        <span className="text-[11px] font-medium text-white/40 tabular-nums">#{idx + 1}</span>
                       </div>
                       <h3 className="text-sm font-bold text-white truncate">{spk.name}</h3>
                       <p className="text-xs text-white/70 truncate">{spk.organization}</p>
@@ -344,7 +344,7 @@ export default function WorkspaceContentCMSPage() {
                   </div>
 
                   <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between">
-                    <span className="text-[10px] font-mono text-white/40 truncate max-w-[150px]">{spk.image || 'none'}</span>
+                    <span className="text-[11px] text-white/45 truncate max-w-[150px]">{spk.image || 'none'}</span>
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
@@ -398,15 +398,15 @@ export default function WorkspaceContentCMSPage() {
                       {inv.image ? (
                         <img src={inv.image} alt={inv.name} className="w-full h-full object-cover" />
                       ) : (
-                        <div className="w-full h-full flex items-center justify-center text-xs text-white/40 font-mono">No Pic</div>
+                        <div className="w-full h-full flex items-center justify-center text-xs text-white/40 font-medium">No Pic</div>
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-1">
-                        <span className="text-[10px] font-mono uppercase tracking-wider text-[#C01E30] font-semibold line-clamp-1">
+                        <span className="text-[11px] text-[#C01E30] font-semibold line-clamp-1">
                           {inv.edition || 'PitchBiz Jury'}
                         </span>
-                        <span className="text-[10px] font-mono text-white/40">#{idx + 1}</span>
+                        <span className="text-[11px] font-medium text-white/40 tabular-nums">#{idx + 1}</span>
                       </div>
                       <h3 className="text-sm font-bold text-white truncate">{inv.name}</h3>
                       <p className="text-xs text-white/70 truncate">{inv.organization}</p>
@@ -415,7 +415,7 @@ export default function WorkspaceContentCMSPage() {
                   </div>
 
                   <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between">
-                    <span className="text-[10px] font-mono text-white/40 truncate max-w-[150px]">{inv.image || 'none'}</span>
+                    <span className="text-[11px] text-white/45 truncate max-w-[150px]">{inv.image || 'none'}</span>
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
@@ -451,7 +451,7 @@ export default function WorkspaceContentCMSPage() {
 
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-mono text-white/70 mb-1">Conclave Title</label>
+                <label className="block text-xs font-medium text-white/75 mb-1">Conclave Title</label>
                 <input
                   type="text"
                   value={summit.title}
@@ -462,7 +462,7 @@ export default function WorkspaceContentCMSPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-mono text-white/70 mb-1">Subtitle / Tagline</label>
+                <label className="block text-xs font-medium text-white/75 mb-1">Subtitle / Tagline</label>
                 <input
                   type="text"
                   value={summit.subtitle}
@@ -474,7 +474,7 @@ export default function WorkspaceContentCMSPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-mono text-white/70 mb-1">Top Badge Label</label>
+                  <label className="block text-xs font-medium text-white/75 mb-1">Top Badge Label</label>
                   <input
                     type="text"
                     value={summit.badge}
@@ -485,7 +485,7 @@ export default function WorkspaceContentCMSPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-mono text-white/70 mb-1">Dates &amp; Schedule Status</label>
+                  <label className="block text-xs font-medium text-white/75 mb-1">Dates &amp; Schedule Status</label>
                   <input
                     type="text"
                     value={summit.datesText}
@@ -497,7 +497,7 @@ export default function WorkspaceContentCMSPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-mono text-white/70 mb-1">Venue</label>
+                <label className="block text-xs font-medium text-white/75 mb-1">Venue</label>
                 <input
                   type="text"
                   value={summit.venue}
@@ -508,7 +508,7 @@ export default function WorkspaceContentCMSPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-mono text-white/70 mb-1">Overview Description</label>
+                <label className="block text-xs font-medium text-white/75 mb-1">Overview Description</label>
                 <textarea
                   rows={4}
                   value={summit.summary}
@@ -610,7 +610,7 @@ export default function WorkspaceContentCMSPage() {
 
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-mono text-white/60 mb-1">Full Name</label>
+                  <label className="block text-xs font-medium text-white/70 mb-1">Full Name</label>
                   <input
                     type="text"
                     value={editingItem.item.name}
@@ -626,7 +626,7 @@ export default function WorkspaceContentCMSPage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-mono text-white/60 mb-1">Company / Organization</label>
+                    <label className="block text-xs font-medium text-white/70 mb-1">Company / Organization</label>
                     <input
                       type="text"
                       value={editingItem.item.organization}
@@ -640,7 +640,7 @@ export default function WorkspaceContentCMSPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-mono text-white/60 mb-1">Role / Designation</label>
+                    <label className="block text-xs font-medium text-white/70 mb-1">Role / Designation</label>
                     <input
                       type="text"
                       value={editingItem.item.designation}
@@ -656,7 +656,7 @@ export default function WorkspaceContentCMSPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-mono text-white/60 mb-1">Event Edition / Badge Tag</label>
+                  <label className="block text-xs font-medium text-white/70 mb-1">Event Edition / Badge Tag</label>
                   <input
                     type="text"
                     value={editingItem.item.edition || ''}
@@ -672,7 +672,7 @@ export default function WorkspaceContentCMSPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-mono text-white/60 mb-1">Photo Image URL or File</label>
+                  <label className="block text-xs font-medium text-white/70 mb-1">Photo Image URL or File</label>
                   <div className="flex gap-2">
                     <input
                       type="text"

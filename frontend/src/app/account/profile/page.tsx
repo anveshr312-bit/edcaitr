@@ -247,7 +247,7 @@ export default function ProfilePage() {
           </div>
 
           <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3.5 py-2.5 text-left sm:text-right">
-            <div className="text-[10px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
+            <div className="text-[11px] font-medium text-[var(--text-muted)]">
               Current Role
             </div>
             <div className="mt-0.5 inline-flex items-center gap-1.5 text-xs font-bold capitalize text-[#C01E30] dark:text-[#E67C87]">
@@ -265,14 +265,14 @@ export default function ProfilePage() {
         {/* Interconnected Dossier + Live Telemetry Strip */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border-hairline)]">
           {selfStats && (
-            <div className="flex items-center gap-3 text-xs">
-              <span className="rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-hairline)] px-2.5 py-1 font-mono">
+            <div className="flex items-center gap-3 text-xs font-medium tabular-nums">
+              <span className="rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-hairline)] px-2.5 py-1">
                 <strong className="text-[var(--color-2-mood)]">{selfStats.events}</strong> Events
               </span>
-              <span className="rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-hairline)] px-2.5 py-1 font-mono">
+              <span className="rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-hairline)] px-2.5 py-1">
                 <strong className="text-[#C01E30]">{selfStats.tasksDone}</strong> Tasks
               </span>
-              <span className="rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-hairline)] px-2.5 py-1 font-mono">
+              <span className="rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-hairline)] px-2.5 py-1">
                 <strong className="text-emerald-600">{selfStats.certs}</strong> Certs
               </span>
             </div>
@@ -515,7 +515,7 @@ export default function ProfilePage() {
                 <label className="text-xs font-semibold text-[var(--color-2-mood)]">
                   Short bio
                 </label>
-                <span className="text-[11px] text-[var(--text-muted)] font-mono">
+                <span className="text-[11px] font-medium text-[var(--text-muted)] tabular-nums">
                   {profile.bio.length} / 500
                 </span>
               </div>

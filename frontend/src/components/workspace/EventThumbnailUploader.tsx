@@ -195,7 +195,7 @@ export const EventThumbnailUploader: React.FC<EventThumbnailUploaderProps> = ({
               ))}
             </div>
             {thumbnailMeta && isCustomUploaded && (
-              <span className="font-mono text-[11px] text-[var(--ink-muted)]">
+              <span className="text-[11px] font-medium text-[var(--ink-muted)] tabular-nums">
                 {thumbnailMeta.width}×{thumbnailMeta.height}px · {formatBytes(thumbnailMeta.size)}
               </span>
             )}

@@ -41,7 +41,7 @@ export default function AboutClient() {
       {/* Light Header Band */}
       <section className="card p-4 sm:p-10">
         <div className="max-w-3xl">
-          <p className="mb-1.5 font-mono text-xs text-[#C01E30]">
+          <p className="mb-1.5 text-xs font-semibold text-[#C01E30]">
             {about.heroEyebrow || 'Acropolis Group of Institutions'}
           </p>
           <h1 className="mb-2 font-display text-2xl sm:text-4xl font-semibold leading-tight text-[var(--text-primary)]">
@@ -147,7 +147,7 @@ export default function AboutClient() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
           {objectives.map((o: any, idx: number) => (
             <div key={o.num || idx} className="card p-5 sm:p-6 flex flex-col">
-              <div className="font-mono text-xl font-semibold text-[#C01E30] mb-2 tabular-nums">
+              <div className="font-display text-xl font-semibold text-[#C01E30] mb-2 tabular-nums">
                 {o.num || `0${idx + 1}`}
               </div>
               <h3 className="mb-2 text-base font-semibold text-[var(--text-primary)]">{o.title}</h3>
@@ -173,7 +173,7 @@ export default function AboutClient() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {milestones.map((m: any, idx: number) => (
               <div key={m.year || idx} className="card p-5">
-                <span className="font-mono text-base font-semibold text-[#C01E30] block mb-1 tabular-nums">
+                <span className="font-display text-base font-semibold text-[#C01E30] block mb-1 tabular-nums">
                   {m.year}
                 </span>
                 <h4 className="mb-1.5 text-sm sm:text-[15px] font-semibold text-[var(--text-primary)]">

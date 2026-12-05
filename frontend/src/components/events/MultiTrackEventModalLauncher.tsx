@@ -50,7 +50,7 @@ export function MultiTrackEventModalLauncher({
       >
         <Layers className="h-4 w-4 text-[var(--color-3-accent-personality)]" />
         <span>Explore Multi-Track Categories &amp; Pricing</span>
-        <span className="ml-auto inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-[var(--accent-tint)] text-[var(--color-3-accent-personality)]">
+        <span className="ml-auto inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold bg-[var(--accent-tint)] text-[var(--color-3-accent-personality)] tabular-nums">
           {eventItem.tracks?.length || 3} Tracks
         </span>
       </button>

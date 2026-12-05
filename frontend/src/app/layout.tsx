@@ -22,26 +22,6 @@ const sans = localFont({
   variable: '--font-dm-sans',
 });
 
-const mono = localFont({
-  src: [
-    {
-      path: '../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2',
-      weight: '400',
-    },
-    {
-      path: '../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-500-normal.woff2',
-      weight: '500',
-    },
-    {
-      path: '../../node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-600-normal.woff2',
-      weight: '600',
-    },
-  ],
-  display: 'swap',
-  preload: false,
-  variable: '--font-ibm-plex-mono',
-});
-
 const baseUrl = getBaseUrl();
 const isProd = isProductionDeployment();
 
@@ -125,7 +105,7 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${display.variable} ${sans.variable}`} suppressHydrationWarning>
       <head>
         <GlobalStructuredData />
         {/* Instant theme sync without blocking page paint */}

@@ -51,8 +51,8 @@ export const RollingStat: React.FC<{
   const fontClass = editorial
     ? 'font-display font-bold'
     : editorialDark
-      ? 'font-mono-data dark:font-display'
-      : 'font-mono-data';
+      ? 'font-medium dark:font-display'
+      : 'font-semibold';
 
   const parsed = parseStatValue(value);
 

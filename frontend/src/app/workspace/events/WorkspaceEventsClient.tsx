@@ -274,10 +274,10 @@ export default function WorkspaceEventsClient({
               >
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${st.pill}`}>
+                    <span className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${st.pill}`}>
                       {st.label}
                     </span>
-                    <span className="font-mono text-[11px] font-semibold text-[var(--text-muted)]">
+                    <span className="text-xs font-semibold text-[var(--text-muted)] tabular-nums">
                       {ev.is_paid ? `₹${ev.fee_amount}` : 'Free'}
                     </span>
                   </div>

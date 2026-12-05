@@ -63,7 +63,7 @@ export default function ContactPage() {
       {/* Light Header Band */}
       <section className="card p-4 sm:p-10">
         <div className="max-w-3xl">
-          <p className="mb-1.5 font-mono text-xs text-[#C01E30]">
+          <p className="mb-1.5 text-xs font-semibold text-[#C01E30]">
             {contactData.badge || 'Institutional inquiries'}
           </p>
           <h1 className="mb-2 font-display text-2xl sm:text-4xl font-semibold leading-tight text-[var(--text-primary)]">
@@ -209,7 +209,7 @@ export default function ContactPage() {
                   className={idx < channels.length - 1 ? 'border-b border-[var(--border-hairline)] pb-2.5' : ''}
                 >
                   <div className="font-semibold text-[13px] text-[var(--text-primary)]">{ch.title}</div>
-                  <div className="mt-0.5 font-mono text-[13px] text-[#C01E30] break-all">
+                  <div className="mt-0.5 text-[13px] font-medium text-[#C01E30] break-all">
                     {ch.email}
                   </div>
                   <div className="mt-0.5 text-xs text-[var(--text-muted)]">

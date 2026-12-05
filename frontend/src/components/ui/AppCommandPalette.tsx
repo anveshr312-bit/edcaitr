@@ -39,7 +39,7 @@ export function AppCommandPaletteTrigger() {
     >
       <Search className="h-4 w-4 shrink-0" strokeWidth={1.8} />
       <span className="hidden pr-1 text-xs text-[var(--ink-muted)] md:inline">Search</span>
-      <kbd className="hidden items-center gap-0.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-1.5 py-0.5 font-mono-data text-[10px] font-medium leading-none text-[var(--ink-muted)] sm:inline-flex">
+      <kbd className="hidden items-center gap-0.5 rounded-[4px] border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-1.5 py-0.5 text-[10px] font-medium leading-none text-[var(--ink-muted)] sm:inline-flex">
         {isMac ? '⌘K' : 'Ctrl K'}
       </kbd>
     </button>

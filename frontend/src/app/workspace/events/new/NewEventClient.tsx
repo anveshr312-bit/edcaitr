@@ -125,13 +125,13 @@ export default function NewEventClient({
     <form ref={formRef} onSubmit={handleSubmit} className="w-full max-w-none space-y-6 sm:space-y-8">
       {/* Basic Event Information */}
       <div className="space-y-4">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border-hairline)] pb-2">
+        <h3 className="text-xs font-semibold text-[var(--text-muted)] border-b border-[var(--border-hairline)] pb-2">
           Basic Details
         </h3>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
               Event Title <span className="text-[#C01E30]">*</span>
             </label>
             <input
@@ -155,7 +155,7 @@ export default function NewEventClient({
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
               URL Slug <span className="text-[#C01E30]">*</span>
             </label>
             <input
@@ -165,7 +165,7 @@ export default function NewEventClient({
               value={slug}
               onChange={(e) => setSlug(e.target.value.toLowerCase())}
               placeholder="e.g. e-summit-2026"
-              className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5 font-mono text-xs text-[var(--color-2-mood)] transition-all placeholder:text-[var(--text-muted)] focus:border-[#C01E30] focus:bg-[var(--surface)] focus:ring-1 focus:ring-[#C01E30] focus:outline-none"
+              className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5 text-xs text-[var(--color-2-mood)] transition-all placeholder:text-[var(--text-muted)] focus:border-[#C01E30] focus:bg-[var(--surface)] focus:ring-1 focus:ring-[#C01E30] focus:outline-none"
             />
             <p className="mt-1 text-[11px] text-[var(--text-muted)]">
               Public link: /events/{slug || 'your-event-slug'}
@@ -173,7 +173,7 @@ export default function NewEventClient({
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
               Short Summary
             </label>
             <input
@@ -187,7 +187,7 @@ export default function NewEventClient({
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
               Full Description
             </label>
             <textarea
@@ -200,7 +200,7 @@ export default function NewEventClient({
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
               Venue / Location
             </label>
             <div className="relative">
@@ -218,13 +218,13 @@ export default function NewEventClient({
 
       {/* Schedule & Capacity */}
       <div className="space-y-4">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border-hairline)] pb-2">
+        <h3 className="text-xs font-semibold text-[var(--text-muted)] border-b border-[var(--border-hairline)] pb-2">
           Schedule, Visibility &amp; Capacity
         </h3>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
               Starts At
             </label>
             <input
@@ -236,7 +236,7 @@ export default function NewEventClient({
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
               Ends At
             </label>
             <input
@@ -248,7 +248,7 @@ export default function NewEventClient({
           </div>
 
           <div className="sm:col-span-2">
-            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
               Maximum Capacity
             </label>
             <input
@@ -325,7 +325,7 @@ export default function NewEventClient({
                           className="rounded border-[var(--border-hairline)] text-emerald-600 focus:ring-emerald-500"
                         />
                         <span className="text-lg">{theme.icon}</span>
-                        <span className="text-xs font-bold uppercase tracking-wider text-[var(--color-2-mood)]">
+                        <span className="text-xs font-semibold text-[var(--color-2-mood)]">
                           {theme.title}
                         </span>
                       </label>
@@ -384,7 +384,7 @@ export default function NewEventClient({
 
       {/* Media Assets */}
       <div className="space-y-4">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border-hairline)] pb-2">
+        <h3 className="text-xs font-semibold text-[var(--text-muted)] border-b border-[var(--border-hairline)] pb-2">
           Visual Assets
         </h3>
         <ImageUploadField
@@ -397,7 +397,7 @@ export default function NewEventClient({
 
       {/* Ticket & Fee Configuration */}
       <div className="space-y-4">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border-hairline)] pb-2">
+        <h3 className="text-xs font-semibold text-[var(--text-muted)] border-b border-[var(--border-hairline)] pb-2">
           Ticketing &amp; Fees
         </h3>
 
@@ -419,7 +419,7 @@ export default function NewEventClient({
           <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-5 space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                   Ticket Fee (₹) <span className="text-[#C01E30]">*</span>
                 </label>
                 <input
@@ -435,7 +435,7 @@ export default function NewEventClient({
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)] mb-1.5">
+                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
                   UPI ID for Direct Transfers
                 </label>
                 <input
@@ -460,7 +460,7 @@ export default function NewEventClient({
 
       {/* Event Leads / SPOCs */}
       <div className="space-y-4">
-        <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] border-b border-[var(--border-hairline)] pb-2">
+        <h3 className="text-xs font-semibold text-[var(--text-muted)] border-b border-[var(--border-hairline)] pb-2">
           Event Leads (SPOCs) <span className="text-[#C01E30]">*</span>
         </h3>
 

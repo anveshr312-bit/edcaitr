@@ -240,7 +240,7 @@ export default function ManageEventClient({
         <form onSubmit={saveOverview} className="w-full max-w-none space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
                 Status
               </label>
               <select
@@ -258,7 +258,7 @@ export default function ManageEventClient({
             </div>
 
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
                 Venue
               </label>
               <input
@@ -272,7 +272,7 @@ export default function ManageEventClient({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)] mb-1">
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
               Summary
             </label>
             <input
@@ -449,7 +449,7 @@ export default function ManageEventClient({
 
         {/* Add SPOC Search */}
         <div className="space-y-2">
-          <label className="block text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+          <label className="block text-xs font-semibold text-[var(--text-secondary)]">
             Assign Another Lead
           </label>
           <input
@@ -525,7 +525,7 @@ export default function ManageEventClient({
 
         {/* Add Guest Form */}
         <form onSubmit={addGuest} className="w-full max-w-none space-y-3 pt-2 border-t border-[var(--border-hairline)]">
-          <div className="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+          <div className="text-xs font-semibold text-[var(--text-secondary)]">
             + Add New Guest Speaker
           </div>
 

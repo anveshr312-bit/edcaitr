@@ -249,7 +249,7 @@ export default function ApplyPage() {
           </div>
 
           <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-3 text-right">
-            <p className="font-mono-data text-[11px] uppercase tracking-wider text-[var(--text-muted)]">
+            <p className="text-xs font-medium text-[var(--text-muted)]">
               Current Role
             </p>
             <p className="mt-0.5 text-sm font-bold capitalize text-[var(--color-2-mood)]">
@@ -304,7 +304,7 @@ export default function ApplyPage() {
             <h2 className="font-display text-base font-bold text-[var(--color-2-mood)]">
               Your Application History
             </h2>
-            <span className="font-mono-data text-xs text-[var(--text-muted)]">
+            <span className="text-xs font-medium text-[var(--text-muted)] tabular-nums">
               {ownApplications.length} record{ownApplications.length > 1 ? 's' : ''}
             </span>
           </div>
@@ -330,7 +330,7 @@ export default function ApplyPage() {
                         {app.application_type.replace(/_/g, ' ').toUpperCase()}
                       </span>
                     </div>
-                    <p className="font-mono-data text-xs text-[var(--text-muted)]">
+                    <p className="text-xs font-medium text-[var(--text-muted)] tabular-nums">
                       Submitted on {formattedDate}
                     </p>
                     {app.review_note && (
@@ -405,7 +405,7 @@ export default function ApplyPage() {
                           <h3 className="text-sm font-bold text-[var(--color-2-mood)]">
                             {opt.title}
                           </h3>
-                          <span className="rounded-md bg-[var(--surface-subtle)] px-2 py-0.5 font-mono-data text-[10px] font-semibold text-[var(--text-secondary)]">
+                          <span className="rounded-md bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
                             {opt.badge}
                           </span>
                         </div>
@@ -455,7 +455,7 @@ export default function ApplyPage() {
                   <span>Supporting Statement &amp; Motivation</span>
                 </label>
                 <span
-                  className={`font-mono-data text-xs ${
+                  className={`text-xs font-medium tabular-nums ${
                     statement.trim().length >= 20
                       ? 'text-emerald-600 dark:text-emerald-400'
                       : 'text-[var(--text-muted)]'

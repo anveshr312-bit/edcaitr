@@ -342,7 +342,7 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
                 <div className="relative w-full h-full bg-[#161619]">
                   {/* Subtle Top Badge for Edition / Role */}
                   <div className="absolute top-3 left-3 z-10 flex items-center gap-1.5 pointer-events-none">
-                    <span className="font-mono-data text-[9.5px] font-semibold uppercase tracking-[0.08em] px-2 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-white/90 border border-white/15">
+                    <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-black/60 backdrop-blur-md text-white/90 border border-white/15">
                       {guest.category === 'investor' ? 'Investor' : guest.edition || 'Speaker'}
                     </span>
                   </div>
@@ -376,10 +376,10 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
                       }}
                     >
                       {/* Subtle architectural rule & index */}
-                      <div className="flex items-center justify-between text-[11px] font-mono-data tracking-[0.14em] text-white/55 border-b border-white/10 pb-3">
+                      <div className="flex items-center justify-between text-xs font-medium text-white/55 border-b border-white/10 pb-3 tabular-nums">
                         <span>{orderLabel}</span>
                         <span className={isActive ? 'text-[#E35D6A]' : 'text-white/45'}>
-                          EDC ARCHIVE
+                          EDC Archive
                         </span>
                       </div>
 
@@ -451,7 +451,7 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
       <div className="mt-5 pt-4 border-t border-[var(--border-hairline)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="min-w-0" aria-live="polite">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
-            <span className="font-mono-data font-medium tracking-[0.1em] text-[#C01E30] dark:text-[#D93848]">
+            <span className="font-semibold text-[#C01E30] dark:text-[#D93848] tabular-nums">
               {String(active + 1).padStart(2, '0')} / {String(count).padStart(2, '0')}
             </span>
             <span aria-hidden="true" className="text-[var(--border-strong)]">·</span>

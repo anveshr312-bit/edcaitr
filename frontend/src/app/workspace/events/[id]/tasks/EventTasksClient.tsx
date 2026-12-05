@@ -492,7 +492,7 @@ export default function EventTasksClient({
                                 padding: '8px 12px',
                                 background: 'rgba(255, 255, 255, 0.03)',
                                 borderRadius: 6,
-                                borderLeft: '3px solid var(--color-3-accent-personality)',
+                                border: '1px solid var(--border-hairline)',
                                 fontSize: '0.85rem',
                               }}
                             >

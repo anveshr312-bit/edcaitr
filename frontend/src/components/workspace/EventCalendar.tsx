@@ -435,7 +435,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
                 />
                 {stageMeta.shortLabel}
               </span>
-              <span className="font-mono text-[10px] text-[var(--text-muted)]">
+              <span className="text-[11px] font-medium text-[var(--text-muted)] tabular-nums">
                 {dateShort}
               </span>
             </div>
@@ -470,7 +470,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
 
           <div className="flex flex-col items-end gap-2 shrink-0">
             {!isCancelled && (
-              <span className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#C01E30] tabular-nums">
+              <span className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-semibold text-[#C01E30] tabular-nums">
                 {ev.planning_progress || 0}%
               </span>
             )}
@@ -516,7 +516,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
     return (
       <div key={ev.id} className="flex items-stretch gap-3">
         <div className="w-12 shrink-0 pt-2 text-right">
-          <div className="font-mono text-[11px] font-medium text-[var(--text-muted)] leading-tight">
+          <div className="text-[11px] font-medium text-[var(--text-muted)] leading-tight tabular-nums">
             {timeLabel === 'TBA' ? 'All day' : timeLabel}
           </div>
         </div>
@@ -533,7 +533,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
       <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-3.5 sm:p-5 shadow-xs space-y-3">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0">
-            <p className="font-mono text-[10px] sm:text-xs text-[#C01E30] truncate">
+            <p className="text-xs font-semibold text-[#C01E30] truncate">
               Programs Calendar
             </p>
             <h1 className="font-display text-lg sm:text-2xl font-semibold tracking-tight text-[var(--color-2-mood)] leading-tight">
@@ -605,25 +605,25 @@ export function EventCalendar({ userRole, userDomain }: Props) {
             style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' }}
           >
             <div className="rounded-lg bg-[var(--surface-subtle)] px-1.5 py-1">
-              <div className="font-mono text-xs sm:text-sm font-bold text-[var(--color-2-mood)] tabular-nums">
+              <div className="text-xs sm:text-sm font-bold text-[var(--color-2-mood)] tabular-nums">
                 {stats.total}
               </div>
               <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Total</div>
             </div>
             <div className="rounded-lg bg-[var(--surface-subtle)] px-1.5 py-1">
-              <div className="font-mono text-xs sm:text-sm font-bold text-amber-600 dark:text-amber-400 tabular-nums">
+              <div className="text-xs sm:text-sm font-bold text-amber-600 dark:text-amber-400 tabular-nums">
                 {stats.prepCount}
               </div>
               <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Prep</div>
             </div>
             <div className="rounded-lg bg-[var(--surface-subtle)] px-1.5 py-1">
-              <div className="font-mono text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+              <div className="text-xs sm:text-sm font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
                 {stats.liveCount}
               </div>
               <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Live</div>
             </div>
             <div className="rounded-lg bg-[var(--surface-subtle)] px-1.5 py-1">
-              <div className="font-mono text-xs sm:text-sm font-bold text-rose-600 dark:text-rose-400 tabular-nums">
+              <div className="text-xs sm:text-sm font-bold text-rose-600 dark:text-rose-400 tabular-nums">
                 {stats.cancelledCount}
               </div>
               <div className="text-[9px] sm:text-[10px] text-[var(--text-muted)]">Cancel</div>
@@ -823,7 +823,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
                         {cell.day}
                       </span>
                       {cell.events.length > 0 && (
-                        <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                        <span className="text-[10px] font-medium text-[var(--text-muted)] tabular-nums">
                           {cell.events.length}
                         </span>
                       )}
@@ -883,7 +883,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
                 <h3 className="text-sm font-bold text-[var(--color-2-mood)]">
                   {mobileScope === 'day' ? `${selectedDayLabel}` : `${monthLabel} Schedule`}
                 </h3>
-                <span className="rounded-full bg-[var(--surface-subtle)] border border-[var(--border-hairline)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--text-muted)]">
+                <span className="rounded-full bg-[var(--surface-subtle)] border border-[var(--border-hairline)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-muted)] tabular-nums">
                   {displayedMobileEvents.length}
                 </span>
               </div>
@@ -1081,7 +1081,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
             </div>
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="font-mono text-[11px] text-[#C01E30]">
+                <p className="text-xs font-semibold text-[#C01E30]">
                   {(STAGE_CONFIG[previewEvent.planning_stage || 'concept'] || STAGE_CONFIG.concept).label}
                 </p>
                 <h3 className="text-lg font-semibold text-[var(--color-2-mood)] mt-0.5">
@@ -1225,7 +1225,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
               <div>
                 <div className="flex items-center justify-between text-xs font-semibold mb-1">
                   <span className="text-[var(--color-2-mood)]">Initial Readiness</span>
-                  <span className="font-mono text-[#C01E30]">{formProgress}%</span>
+                  <span className="font-semibold text-[#C01E30] tabular-nums">{formProgress}%</span>
                 </div>
                 <input
                   type="range"
@@ -1315,7 +1315,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
                 <div>
                   <div className="flex items-center justify-between text-xs font-semibold mb-1">
                     <span className="text-[var(--color-2-mood)]">Readiness Progress</span>
-                    <span className="font-mono text-[#C01E30]">{formProgress}%</span>
+                    <span className="font-semibold text-[#C01E30] tabular-nums">{formProgress}%</span>
                   </div>
                   <input
                     type="range"

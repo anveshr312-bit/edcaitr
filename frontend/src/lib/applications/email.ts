@@ -99,7 +99,7 @@ export async function sendApplicationReceivedEmail(params: ApplicationReceivedEm
                   <div style="font-size:24px;font-weight:800;color:#FFFFFF;letter-spacing:-0.03em;">
                     EDC <span style="color:#C01E30;">AITR</span>
                   </div>
-                  <div style="font-size:12px;font-weight:500;color:#A4A4A8;letter-spacing:0.12em;text-transform:uppercase;margin-top:4px;">
+                  <div style="font-size:12px;font-weight:500;color:#A4A4A8;margin-top:4px;">
                     Entrepreneurship Development Cell · Acropolis Indore
                   </div>
                   <div style="margin-top:16px;">
@@ -137,14 +137,14 @@ export async function sendApplicationReceivedEmail(params: ApplicationReceivedEm
                     <tr>
                       <td style="padding:16px 20px;font-size:13px;">
                         <span style="color:#71717A;text-transform:uppercase;font-size:11px;font-weight:600;letter-spacing:0.05em;">Application ID</span>
-                        <div style="font-family:monospace;font-size:12px;color:#52525B;margin-top:3px;">${escapeHtml(params.applicationId)}</div>
+                        <div style="font-size:12px;color:#52525B;margin-top:3px;">${escapeHtml(params.applicationId)}</div>
                       </td>
                     </tr>
                   </table>
 
                   <!-- Statement Quote -->
-                  <div style="border-left:3px solid #C01E30;padding:10px 16px;background-color:#FFF5F6;border-radius:0 8px 8px 0;margin-bottom:24px;">
-                    <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#C01E30;display:block;margin-bottom:4px;">
+                  <div style="border:1px solid #FECDD3;padding:12px 16px;background-color:#FFF5F6;border-radius:8px;margin-bottom:24px;">
+                    <span style="font-size:12px;font-weight:700;color:#C01E30;display:block;margin-bottom:4px;">
                       Your Supporting Statement
                     </span>
                     <p style="margin:0;font-size:13px;line-height:1.6;color:#333;font-style:italic;">
@@ -237,7 +237,7 @@ export async function sendApplicationDecisionEmail(params: ApplicationDecisionEm
                   <div style="font-size:24px;font-weight:800;color:#FFFFFF;letter-spacing:-0.03em;">
                     EDC <span style="color:#C01E30;">AITR</span>
                   </div>
-                  <div style="font-size:12px;font-weight:500;color:#A4A4A8;letter-spacing:0.12em;text-transform:uppercase;margin-top:4px;">
+                  <div style="font-size:12px;font-weight:500;color:#A4A4A8;margin-top:4px;">
                     Entrepreneurship Development Cell · Acropolis Indore
                   </div>
                   <div style="margin-top:16px;">
@@ -272,8 +272,8 @@ export async function sendApplicationDecisionEmail(params: ApplicationDecisionEm
                   }
 
                   <!-- Governance Note Card -->
-                  <div style="border-left:3px solid ${isApproved ? '#16A34A' : '#71717A'};padding:14px 18px;background-color:${isApproved ? '#F0FDF4' : '#F4F4F6'};border-radius:0 10px 10px 0;margin:24px 0;">
-                    <span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:${isApproved ? '#15803D' : '#52525B'};display:block;margin-bottom:6px;">
+                  <div style="border:1px solid ${isApproved ? '#BBF7D0' : '#E4E4E7'};padding:14px 18px;background-color:${isApproved ? '#F0FDF4' : '#F4F4F6'};border-radius:10px;margin:24px 0;">
+                    <span style="font-size:12px;font-weight:700;color:${isApproved ? '#15803D' : '#52525B'};display:block;margin-bottom:6px;">
                       Governance Review Note
                     </span>
                     <p style="margin:0;font-size:13.5px;line-height:1.6;color:#18181B;font-style:italic;">

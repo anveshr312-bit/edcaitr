@@ -498,7 +498,7 @@ export default async function EventDetailPage({
                               <p className="text-xs text-muted-foreground truncate">{m.description}</p>
                             )}
                             {m.file_size_kb && (
-                              <span className="text-[10px] font-mono text-muted-foreground/70">
+                              <span className="text-[11px] font-medium text-muted-foreground/75 tabular-nums">
                                 {m.file_size_kb} KB
                               </span>
                             )}
@@ -524,7 +524,7 @@ export default async function EventDetailPage({
           <div className="order-1 lg:order-2 lg:col-span-5 space-y-4 sm:space-y-6 lg:sticky lg:top-20 min-w-0">
             {/* Quick Logistics Summary */}
             <div className="rounded-2xl border border-border/60 bg-card p-6 shadow-sm space-y-5">
-              <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
+              <h3 className="text-sm font-semibold text-muted-foreground">
                 Logistics &amp; Access
               </h3>
 
@@ -583,7 +583,7 @@ export default async function EventDetailPage({
                 <h3 className="text-base font-bold text-foreground">
                   {isCancelled ? 'Event Notice' : isConcluded ? 'Event Status' : 'Reserve Your Pass'}
                 </h3>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                <span className="text-[11px] font-semibold text-muted-foreground">
                   {isCancelled ? 'Cancelled' : canRegister ? 'Fast-Track Pass' : 'Concluded'}
                 </span>
               </div>

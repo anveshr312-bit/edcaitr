@@ -431,10 +431,10 @@
 }
 
 .ag-panel__index-num {
-  font-family: var(--font-ibm-plex-mono), ui-monospace, monospace;
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.12em;
+  font-family: var(--font-sans), sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 12px;
+  font-weight: 600;
   color: rgba(255, 255, 255, 0.86);
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65);
   flex-shrink: 0;

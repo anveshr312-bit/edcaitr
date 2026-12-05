@@ -110,7 +110,7 @@ export default async function ParticipantPortalPage() {
           <div className="font-display text-2xl sm:text-3xl font-extrabold text-[#C01E30] dark:text-[#E67C87] tabular-nums">
             {(registrations ?? []).length}
           </div>
-          <div className="mt-0.5 text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="mt-0.5 text-[11px] sm:text-xs font-semibold text-[var(--text-muted)]">
             Registrations
           </div>
         </div>
@@ -119,7 +119,7 @@ export default async function ParticipantPortalPage() {
           <div className="font-display text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">
             {confirmedRegs}
           </div>
-          <div className="mt-0.5 text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="mt-0.5 text-[11px] sm:text-xs font-semibold text-[var(--text-muted)]">
             Confirmed
           </div>
         </div>
@@ -128,7 +128,7 @@ export default async function ParticipantPortalPage() {
           <div className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--color-2-mood)] tabular-nums">
             {(announcements ?? []).length}
           </div>
-          <div className="mt-0.5 text-[10px] sm:text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+          <div className="mt-0.5 text-[11px] sm:text-xs font-semibold text-[var(--text-muted)]">
             Notices
           </div>
         </div>
@@ -182,7 +182,7 @@ export default async function ParticipantPortalPage() {
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <span
-                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
+                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize ${
                           isConfirmed
                             ? 'border-emerald-500/20 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
                             : 'border-amber-500/20 bg-amber-500/10 text-amber-700 dark:text-amber-300'

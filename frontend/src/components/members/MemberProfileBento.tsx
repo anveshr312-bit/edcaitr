@@ -160,7 +160,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
               className="absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-black/85 via-black/35 to-transparent"
             />
             <div className="absolute top-3 left-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C01E30] px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#C01E30] px-2.5 py-1 text-[11px] font-semibold text-white">
                 <ShieldCheck className="h-3 w-3" />
                 {ROLE_LABELS[member.role]}
               </span>
@@ -368,7 +368,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
               )}
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[var(--text-muted)]">SPOC / Coord Roles</span>
-                <span className="font-mono font-semibold text-[#C01E30]">
+                <span className="font-semibold text-[#C01E30] tabular-nums">
                   {member.stats.spocCount + member.stats.coordinatorCount}
                 </span>
               </div>
@@ -414,7 +414,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
                           style={{ height: `${heightPct}%` }}
                         />
                       </div>
-                      <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                      <span className="text-[10px] font-medium text-[var(--text-muted)]">
                         {bar.label}
                       </span>
                     </div>
@@ -432,7 +432,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
                 <h3 className="text-sm font-semibold text-white m-0">
                   Credentials &amp; Events
                 </h3>
-                <span className="font-mono text-xs text-white/70">
+                <span className="text-xs font-medium text-white/70 tabular-nums">
                   {member.credentials.length + member.linkedEvents.length} items
                 </span>
               </div>
@@ -482,7 +482,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
         <section className="rounded-3xl border border-[var(--border-hairline)] bg-[var(--surface)] p-6 shadow-xs space-y-5">
           <div className="flex items-end justify-between gap-6">
             <div className="space-y-1">
-              <p className="font-mono text-xs text-[#C01E30] m-0">
+              <p className="text-xs font-semibold text-[#C01E30] m-0">
                 EDC AITR · Verified Member Dossier
               </p>
               <h1 className="font-display text-3xl lg:text-4xl font-semibold tracking-tight text-[var(--color-2-mood)] m-0">
@@ -559,7 +559,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
 
             <div className="col-span-2 space-y-1">
               <div className="text-[11px] text-[var(--text-muted)]">Tenure</div>
-              <div className="flex h-8 items-center justify-center rounded-full border border-[var(--border-strong)] font-mono text-xs font-semibold text-[var(--color-2-mood)]">
+              <div className="flex h-8 items-center justify-center rounded-full border border-[var(--border-strong)] text-xs font-semibold text-[var(--color-2-mood)] tabular-nums">
                 {member.stats.tenureMonths} mo
               </div>
             </div>
@@ -669,7 +669,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
                           style={{ height: `${pct}%` }}
                         />
                       </div>
-                      <span className="font-mono text-[11px] text-[var(--text-muted)]">{bar.label}</span>
+                      <span className="text-[11px] font-medium text-[var(--text-muted)]">{bar.label}</span>
                     </div>
                   );
                 })}
@@ -688,7 +688,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
                   {isStaff ? 'Task & coordinator delivery' : 'Event attendance rate'}
                 </p>
               </div>
-              <span className="font-mono text-xs font-semibold text-[#C01E30]">{ringPct}%</span>
+              <span className="text-xs font-semibold text-[#C01E30] tabular-nums">{ringPct}%</span>
             </div>
 
             <div className="my-4 flex items-center justify-center">
@@ -709,7 +709,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
 
             <div className="flex items-center justify-between text-xs border-t border-[var(--border-hairline)] pt-3">
               <span className="text-[var(--text-muted)]">SPOC / Coordinator</span>
-              <span className="font-mono font-semibold text-[var(--color-2-mood)]">
+              <span className="font-semibold text-[var(--color-2-mood)] tabular-nums">
                 {member.stats.spocCount + member.stats.coordinatorCount} roles
               </span>
             </div>
@@ -816,7 +816,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
                         {ev.venue ? ` · ${ev.venue}` : ''}
                       </p>
                     </div>
-                    <span className="shrink-0 font-mono text-[10px] text-[var(--text-muted)]">
+                    <span className="shrink-0 text-[10px] font-medium text-[var(--text-muted)] tabular-nums">
                       {ev.starts_at
                         ? new Date(ev.starts_at).toLocaleDateString('en-IN', {
                             day: 'numeric',
@@ -834,7 +834,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
           <div className="col-span-4 rounded-3xl border border-white/10 bg-[#121316] p-5 text-white shadow-sm flex flex-col justify-between">
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-sm font-semibold text-white m-0">Verified Credentials</h2>
-              <span className="font-mono text-sm font-semibold text-white/80">
+              <span className="text-sm font-semibold text-white/80 tabular-nums">
                 {member.credentials.length}/{Math.max(member.credentials.length, 3)}
               </span>
             </div>

@@ -174,7 +174,7 @@ export default function EventRegisterForm({
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Contact:</span>
-              <span className="font-mono">{phone || '—'}</span>
+              <span className="font-medium tabular-nums">{phone || '—'}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Affiliation:</span>
@@ -183,7 +183,7 @@ export default function EventRegisterForm({
             {enrollmentNo && (
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Enrollment / ID:</span>
-                <span className="font-mono text-[11px]">{enrollmentNo}</span>
+                <span className="font-medium text-[11px] tabular-nums">{enrollmentNo}</span>
               </div>
             )}
             <div className="flex justify-between">
@@ -213,7 +213,7 @@ export default function EventRegisterForm({
 
           {/* Full Name */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">
               Full Name <span className="text-[#C01E30]">*</span>
             </label>
             <input
@@ -229,7 +229,7 @@ export default function EventRegisterForm({
 
           {/* Phone Number */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">
               Contact / WhatsApp Number <span className="text-[#C01E30]">*</span>
             </label>
             <input
@@ -239,7 +239,7 @@ export default function EventRegisterForm({
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+91 98765 43210"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-border/60 bg-background text-foreground text-sm font-mono placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-[#C01E30]/40 transition-all"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-border/60 bg-background text-foreground text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-[#C01E30]/40 transition-all tabular-nums"
             />
             <span className="block text-[10px] text-muted-foreground mt-1">
               Used for emergency summit updates &amp; digital entry ticket dispatch.
@@ -248,7 +248,7 @@ export default function EventRegisterForm({
 
           {/* Category */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">
               Participant Category <span className="text-[#C01E30]">*</span>
             </label>
             <select
@@ -266,7 +266,7 @@ export default function EventRegisterForm({
 
           {/* Organization / College / School */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">
+            <label className="block text-xs font-semibold text-muted-foreground mb-1">
               {category.includes('student')
                 ? 'College / University / School Name'
                 : 'Company / Startup / Institution'}{' '}
@@ -290,7 +290,7 @@ export default function EventRegisterForm({
           {/* Enrollment Number / Student ID */}
           {category.includes('student') && (
             <div>
-              <label className="block text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-1">
+              <label className="block text-xs font-semibold text-muted-foreground mb-1">
                 Enrollment Number / Student ID <span className="text-muted-foreground/60 lowercase font-normal">(optional for non-Acropolis)</span>
               </label>
               <input
@@ -299,7 +299,7 @@ export default function EventRegisterForm({
                 value={enrollmentNo}
                 onChange={(e) => setEnrollmentNo(e.target.value)}
                 placeholder="e.g. 0827CS221045 or Roll ID"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-border/60 bg-background text-foreground text-sm font-mono placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-[#C01E30]/40 transition-all"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-border/60 bg-background text-foreground text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-[#C01E30]/40 transition-all"
               />
               <span className="block text-[10px] text-muted-foreground mt-1">
                 Acropolis students: providing your 0827 enrollment no. auto-verifies your branch &amp; batch.
@@ -323,14 +323,14 @@ export default function EventRegisterForm({
       {isPaid && (
         <div className="rounded-xl border border-[#C01E30]/20 bg-[#C01E30]/5 p-4 space-y-3">
           <div className="flex items-center justify-between border-b border-[#C01E30]/10 pb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-foreground">Pass Fee</span>
-            <span className="text-base font-bold text-[#C01E30]">₹{feeAmount}</span>
+            <span className="text-xs font-semibold text-foreground">Pass Fee</span>
+            <span className="text-base font-bold text-[#C01E30] tabular-nums">₹{feeAmount}</span>
           </div>
 
           {upiId && (
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground">UPI ID:</span>
-              <span className="font-mono font-semibold text-foreground select-all bg-background px-2 py-0.5 rounded border border-border/40">{upiId}</span>
+              <span className="font-semibold text-foreground select-all bg-background px-2 py-0.5 rounded border border-border/40">{upiId}</span>
             </div>
           )}
 
@@ -338,7 +338,7 @@ export default function EventRegisterForm({
             <div className="flex flex-col items-center justify-center p-2 bg-white rounded-lg shadow-sm">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={upiQrUrl} alt="UPI Payment QR" className="w-36 h-36 object-contain" />
-              <span className="text-[10px] text-zinc-500 mt-1 font-mono">Scan via GPay, PhonePe, Paytm</span>
+              <span className="text-[11px] font-medium text-zinc-500 mt-1">Scan via GPay, PhonePe, Paytm</span>
             </div>
           )}
 
@@ -354,7 +354,7 @@ export default function EventRegisterForm({
               value={paymentRef}
               onChange={(e) => setPaymentRef(e.target.value)}
               placeholder="12-digit UTR or transaction ID"
-              className="w-full px-3.5 py-2 rounded-lg border border-border/60 bg-background text-foreground text-xs font-mono placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-[#C01E30]/40 transition-all"
+              className="w-full px-3.5 py-2 rounded-lg border border-border/60 bg-background text-foreground text-xs tabular-nums placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-[#C01E30]/40 transition-all"
             />
           </div>
         </div>

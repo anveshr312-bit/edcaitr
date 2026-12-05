@@ -208,7 +208,7 @@ export default function SummitMediaGallery() {
               </div>
 
               {/* Year Chip */}
-              <span className="absolute bottom-2.5 right-2.5 text-[10px] font-mono text-white/80 bg-black/50 px-2 py-0.5 rounded">
+              <span className="absolute bottom-2.5 right-2.5 text-[11px] font-medium text-white/85 bg-black/55 px-2 py-0.5 rounded tabular-nums">
                 {item.year}
               </span>
             </div>
@@ -216,7 +216,7 @@ export default function SummitMediaGallery() {
             {/* Description & Action */}
             <div className="p-4 space-y-1.5 flex-1 flex flex-col justify-between">
               <div>
-                <p className="text-[11px] font-mono text-[#C01E30] font-semibold">{item.edition}</p>
+                <p className="text-[11px] font-semibold text-[#C01E30]">{item.edition}</p>
                 <h3 className="text-xs sm:text-sm font-bold text-foreground line-clamp-2 leading-snug group-hover:text-[#C01E30] transition-colors">
                   {item.title}
                 </h3>
@@ -246,7 +246,7 @@ export default function SummitMediaGallery() {
                   <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#C01E30]/20 text-[#C01E30]">
                     {activeModalItem.edition}
                   </span>
-                  <span className="text-xs font-mono text-muted-foreground">{activeModalItem.year}</span>
+                  <span className="text-xs font-medium text-muted-foreground tabular-nums">{activeModalItem.year}</span>
                 </div>
                 <h3 className="text-sm sm:text-base font-bold text-foreground">
                   {activeModalItem.title}

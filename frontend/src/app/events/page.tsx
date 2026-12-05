@@ -192,7 +192,7 @@ export default async function EventsPage() {
                         <CheckCircle2 className="h-3 w-3" />
                         {reg.status === 'confirmed' ? 'Pass confirmed' : reg.status}
                       </span>
-                      <span className="text-[10px] font-mono text-muted-foreground">
+                      <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
                         {reg.payment_status === 'free' ? 'Free pass' : reg.payment_status}
                       </span>
                     </div>
@@ -217,7 +217,7 @@ export default async function EventsPage() {
                         </div>
                         <Link
                           href="/portal/certificates"
-                          className="text-[10px] font-mono underline hover:text-amber-800 dark:hover:text-amber-300 shrink-0"
+                          className="text-[11px] font-medium underline hover:text-amber-800 dark:hover:text-amber-300 shrink-0"
                         >
                           View cert →
                         </Link>
@@ -279,7 +279,7 @@ export default async function EventsPage() {
                         <Award className="h-3 w-3" />
                         Official credential
                       </span>
-                      <span className="text-[10px] font-mono text-muted-foreground truncate">
+                      <span className="text-[11px] font-medium text-muted-foreground truncate tabular-nums">
                         {cert.certificate_code}
                       </span>
                     </div>
@@ -386,7 +386,7 @@ export default async function EventsPage() {
                     <Sparkles className="h-3 w-3" />
                     Flagship upcoming
                   </span>
-                  <span className="text-xs font-mono text-muted-foreground bg-secondary/80 px-2.5 py-0.5 rounded-md">
+                  <span className="text-xs font-medium text-muted-foreground bg-secondary/80 px-2.5 py-0.5 rounded-md tabular-nums">
                     {primaryUpcoming.is_paid && primaryUpcoming.fee_amount ? `₹${primaryUpcoming.fee_amount}` : 'Free entry'}
                   </span>
                 </div>
@@ -500,7 +500,7 @@ export default async function EventsPage() {
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-medium text-[#C01E30]">Upcoming</span>
-                  <span className="text-xs font-mono text-muted-foreground">
+                  <span className="text-xs font-medium text-muted-foreground tabular-nums">
                     {ev.is_paid && ev.fee_amount ? `₹${ev.fee_amount}` : 'Free'}
                   </span>
                 </div>
@@ -551,7 +551,7 @@ export default async function EventsPage() {
                     <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold border border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400">
                       Cancelled / Rescheduled
                     </span>
-                    <span className="text-[11px] font-mono text-muted-foreground">
+                    <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
                       {ev.starts_at ? new Date(ev.starts_at).toLocaleDateString('en-IN') : 'Date TBA'}
                     </span>
                   </div>
@@ -605,7 +605,7 @@ export default async function EventsPage() {
               key={ed.title}
               className="rounded-2xl border border-border/50 bg-secondary/30 p-5 space-y-2 hover:border-border transition-colors"
             >
-              <span className="text-[10px] font-mono text-muted-foreground">
+              <span className="text-[11px] font-medium text-muted-foreground tabular-nums">
                 {ed.dates}
               </span>
               <h3 className="text-sm font-semibold text-foreground">{ed.title}</h3>

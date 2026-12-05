@@ -439,7 +439,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
                     borderColor: `${siteContent.footer.customPoster.accentColor || '#C01E30'}60`,
                     color: siteContent.footer.customPoster.accentColor || '#C01E30',
                   }}
-                  className="inline-block px-3.5 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-black/60 border backdrop-blur-md"
+                  className="inline-block px-3.5 py-1 rounded-full text-xs font-semibold bg-black/60 border backdrop-blur-md"
                 >
                   {siteContent.footer.customPoster.badge}
                 </span>
@@ -572,8 +572,8 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
                       </Link>
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2.5 text-[11px] text-white/65">
-                    <span className="rounded-full bg-[#C01E30] px-2 py-0.5 font-mono text-[10px] font-semibold text-white">
+                  <div className="flex flex-wrap items-center gap-2.5 text-xs text-white/75">
+                    <span className="rounded-full bg-[#C01E30] px-2 py-0.5 text-[11px] font-semibold text-white">
                       AIIH
                     </span>
                     <span>Backed by AIIH Foundation · IIC (MoE Innovation Cell)</span>
@@ -582,7 +582,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
                 <div className="flex flex-col justify-between space-y-6 lg:order-3 lg:col-span-4 lg:items-end">
                   <div className="w-full space-y-2.5 lg:max-w-[290px]">
                     <h3 className="font-display text-base font-semibold text-white">Quick Links</h3>
-                    <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs text-white/75">
+                    <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs [&_a]:text-white/85 [&_a:hover]:text-white [&_a]:transition-colors">
                       <Link href="/">Home</Link>
                       <Link href="/events">Live Events</Link>
                       <Link href="/about">About EDC</Link>
@@ -591,10 +591,10 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
                       <Link href="/contact">Contact Desks</Link>
                     </div>
                   </div>
-                  <div className="inline-flex flex-wrap items-center gap-x-4 gap-y-1 self-start rounded-lg bg-[#F4F5F7] px-3.5 py-2 text-[11px] font-medium text-[#111318] dark:border dark:border-[#303032] dark:bg-[#202022] dark:text-[#F1F0ED] lg:self-end">
+                  <div className="inline-flex flex-wrap items-center gap-x-4 gap-y-1 self-start rounded-lg bg-[#F4F5F7] px-3.5 py-2 text-xs font-medium text-[#111318] dark:border dark:border-[#303032] dark:bg-[#202022] dark:text-[#F1F0ED] lg:self-end [&_a]:text-[#111318] dark:[&_a]:text-[#F1F0ED] [&_a:hover]:underline">
                     <Link href="/contact">Contact</Link>
                     <Link href="/workspace">Workspace</Link>
-                    <span className="font-mono text-[#343435] dark:text-[#A4A4A8]">©2026 EDC AITR</span>
+                    <span className="text-[#343435] dark:text-[#A4A4A8] tabular-nums">©2026 EDC AITR</span>
                   </div>
                 </div>
               </div>

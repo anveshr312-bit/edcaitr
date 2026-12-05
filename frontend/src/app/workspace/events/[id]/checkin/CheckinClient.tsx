@@ -833,7 +833,7 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
                 {/* Laser animation bar */}
                 <div className="w-full h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent animate-pulse my-auto" />
 
-                <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-300 bg-black/70 px-2.5 py-0.5 rounded-full border border-emerald-500/30">
+                <span className="text-[11px] font-semibold text-emerald-300 bg-black/70 px-2.5 py-0.5 rounded-full border border-emerald-500/30">
                   Align QR Inside Box
                 </span>
               </div>
@@ -1029,7 +1029,7 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
                 key={m}
                 type="button"
                 onClick={() => setSelectedMeal(m)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-semibold uppercase tracking-wider transition-all min-h-[34px] ${
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold capitalize transition-all min-h-[34px] ${
                   isSel
                     ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40'
                     : 'text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] border border-transparent'
@@ -1046,7 +1046,7 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
       <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-3.5 sm:p-4 shadow-xs">
         <form onSubmit={handleSubmit} className="space-y-3">
           <div className="flex items-center justify-between">
-            <label className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
+            <label className="text-xs font-semibold text-[var(--text-secondary)]">
               Manual Ticket Code Input
             </label>
             <span className="text-[10px] text-[var(--text-muted)]">

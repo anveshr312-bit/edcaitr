@@ -368,7 +368,7 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
               >
                 {hasFailed || !item.image ? (
                   <span className="ag-panel__fallback" aria-hidden="true">
-                    <span className="font-mono-data text-[11px] uppercase tracking-[0.14em] text-[#D93848]">
+                    <span className="text-xs font-semibold text-[#D93848] tabular-nums">
                       {item.code || indexLabel}
                     </span>
                     <span className="mt-1.5 font-display text-base font-semibold text-white">

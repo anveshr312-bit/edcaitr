@@ -330,7 +330,7 @@ export function GooeySearch({
                           {label}
                         </motion.span>
                         {sub && (
-                          <span className="text-[10px] opacity-70 font-mono -mt-0.5">{sub}</span>
+                          <span className="text-[11px] opacity-75 -mt-0.5">{sub}</span>
                         )}
                       </div>
                     </div>

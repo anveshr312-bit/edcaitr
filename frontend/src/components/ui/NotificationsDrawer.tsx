@@ -384,7 +384,7 @@ export function NotificationsDrawer() {
                       >
                         <span>{t.label}</span>
                         <span
-                          className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] leading-none tabular-nums ${
+                          className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium leading-none tabular-nums ${
                             active
                               ? 'bg-[var(--surface-subtle)] text-[var(--color-2-mood)]'
                               : 'bg-[var(--surface)]/70 text-[var(--text-muted)]'

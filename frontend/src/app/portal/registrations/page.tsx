@@ -158,7 +158,7 @@ export default async function RegistrationsListPage() {
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider ${config.badgeClass}`}
+                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${config.badgeClass}`}
                       >
                         <StatusIcon className="h-3.5 w-3.5" />
                         <span>{config.label}</span>
@@ -174,7 +174,7 @@ export default async function RegistrationsListPage() {
                     </h2>
 
                     {ticket?.ticket_code && (
-                      <div className="mt-2 inline-flex items-center gap-1 font-mono text-xs font-semibold text-[#C01E30] dark:text-[#E67C87]">
+                      <div className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#C01E30] dark:text-[#E67C87] tabular-nums">
                         <span>Pass Code:</span>
                         <span>{ticket.ticket_code}</span>
                       </div>

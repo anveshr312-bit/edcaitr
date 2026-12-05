@@ -117,7 +117,7 @@ export function OnboardingDialog({ role }: Props) {
                 <h4 className="text-xs font-bold text-foreground group-hover:text-[#C01E30]">
                   Research &amp; Digital
                 </h4>
-                <div className="text-[10px] font-mono text-[#C01E30] dark:text-[#E67C87] mt-0.5">
+                <div className="text-[11px] font-medium text-[#C01E30] dark:text-[#E67C87] mt-0.5">
                   Knowledge &amp; Content
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-relaxed mt-1.5">
@@ -138,7 +138,7 @@ export function OnboardingDialog({ role }: Props) {
                 <h4 className="text-xs font-bold text-foreground group-hover:text-[#C01E30]">
                   Programs &amp; Experiences
                 </h4>
-                <div className="text-[10px] font-mono text-[#C01E30] dark:text-[#E67C87] mt-0.5">
+                <div className="text-[11px] font-medium text-[#C01E30] dark:text-[#E67C87] mt-0.5">
                   Design &amp; Outcomes
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-relaxed mt-1.5">
@@ -159,7 +159,7 @@ export function OnboardingDialog({ role }: Props) {
                 <h4 className="text-xs font-bold text-foreground group-hover:text-[#C01E30]">
                   Partnerships &amp; Ecosystem
                 </h4>
-                <div className="text-[10px] font-mono text-[#C01E30] dark:text-[#E67C87] mt-0.5">
+                <div className="text-[11px] font-medium text-[#C01E30] dark:text-[#E67C87] mt-0.5">
                   Outreach &amp; Sponsorships
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-relaxed mt-1.5">
@@ -180,7 +180,7 @@ export function OnboardingDialog({ role }: Props) {
                 <h4 className="text-xs font-bold text-foreground group-hover:text-foreground">
                   Decide later / Unassigned
                 </h4>
-                <div className="text-[10px] font-mono text-muted-foreground mt-0.5">
+                <div className="text-[11px] font-medium text-muted-foreground mt-0.5">
                   Set in profile anytime
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-relaxed mt-1.5">
@@ -234,7 +234,7 @@ export function OnboardingDialog({ role }: Props) {
                   <h4 className="text-sm font-bold text-foreground group-hover:text-[#C01E30]">
                     Advisor
                   </h4>
-                  <div className="text-[10px] font-mono text-[#C01E30] dark:text-[#E67C87] mt-0.5">
+                  <div className="text-[11px] font-medium text-[#C01E30] dark:text-[#E67C87] mt-0.5">
                     Advisory Board &amp; Guidance
                   </div>
                   <p className="text-xs text-muted-foreground leading-relaxed mt-2">
@@ -259,7 +259,7 @@ export function OnboardingDialog({ role }: Props) {
                   <h4 className="text-sm font-bold text-foreground group-hover:text-[#C01E30]">
                     Core Team Member
                   </h4>
-                  <div className="text-[10px] font-mono text-[#C01E30] dark:text-[#E67C87] mt-0.5">
+                  <div className="text-[11px] font-medium text-[#C01E30] dark:text-[#E67C87] mt-0.5">
                     Student Leadership &amp; Operations
                   </div>
                   <p className="text-xs text-muted-foreground leading-relaxed mt-2">

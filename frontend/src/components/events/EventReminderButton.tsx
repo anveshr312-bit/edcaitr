@@ -77,7 +77,7 @@ export function EventReminderButton({ eventId, className = '' }: Props) {
         )}
         <span>{hasReminder ? 'Reminder Set' : 'Remind Me'}</span>
         {count > 0 && (
-          <span className="ml-0.5 rounded-full bg-black/10 dark:bg-white/10 px-1.5 py-0.2 text-[10px] font-mono">
+          <span className="ml-0.5 rounded-full bg-black/10 dark:bg-white/10 px-1.5 py-0.2 text-[10px] font-semibold tabular-nums">
             {count}
           </span>
         )}

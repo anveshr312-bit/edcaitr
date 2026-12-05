@@ -220,11 +220,11 @@ export default function TicketPrinterClient({
                     decoding="async"
                     className="h-3 w-auto object-contain"
                   />
-                  <span className="text-[9px] font-bold tracking-wider text-neutral-400 uppercase">
+                  <span className="text-[10px] font-bold text-neutral-500">
                     Digital Pass
                   </span>
                 </div>
-                <span className="text-[10px] font-mono font-bold text-[#c01e30]">
+                <span className="text-[11px] font-bold text-[#c01e30] tabular-nums">
                   #{ticketCode.slice(-6)}
                 </span>
               </ReceiptPrinter.Header>
@@ -269,8 +269,7 @@ export default function TicketPrinterClient({
                     />
                   </div>
 
-                  {/* Monospace Ticket Code */}
-                  <div className="mt-1 font-mono text-[11px] font-bold tracking-wider text-neutral-900">
+                  <div className="mt-1 text-[11px] font-bold tracking-wide text-neutral-900 tabular-nums">
                     {ticketCode}
                   </div>
                 </div>

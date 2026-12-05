@@ -583,7 +583,7 @@ export const DynamicTrackRegistrationModal: React.FC<DynamicTrackRegistrationMod
       <div className="space-y-5">
         {/* Progress Indicator for Multi-Track or Paid Events */}
         {(multiTrack || isTrackPaid) && (
-          <div className="flex items-center gap-2 text-[11px] font-mono">
+          <div className="flex items-center gap-2 text-xs font-medium">
             {multiTrack && (
               <span
                 className={`px-2.5 py-1 rounded-[5px] border ${
@@ -658,12 +658,12 @@ export const DynamicTrackRegistrationModal: React.FC<DynamicTrackRegistrationMod
                         </p>
                       </div>
                       <div className="text-right shrink-0">
-                        <p className="font-mono text-base font-semibold text-[var(--color-2-mood)]">
+                        <p className="text-base font-semibold text-[var(--color-2-mood)] tabular-nums">
                           {track.pricing.type === 'paid' && tPrice.amountInr > 0
                             ? `₹${tPrice.amountInr}`
                             : 'Free'}
                         </p>
-                        <p className="text-[11px] font-mono text-[var(--ink-muted)]">
+                        <p className="text-[11px] font-medium text-[var(--ink-muted)] tabular-nums">
                           {avail.remainingSeats === null
                             ? 'Unlimited'
                             : `${avail.remainingSeats} left`}
@@ -757,7 +757,7 @@ export const DynamicTrackRegistrationModal: React.FC<DynamicTrackRegistrationMod
                   value={enrollmentNo}
                   onChange={(e) => setEnrollmentNo(e.target.value)}
                   placeholder="0827CS241089 or ORG-ID"
-                  className="studio-input text-xs font-mono"
+                  className="studio-input text-xs"
                 />
               </div>
               <div className="sm:col-span-2">
@@ -778,7 +778,7 @@ export const DynamicTrackRegistrationModal: React.FC<DynamicTrackRegistrationMod
             {/* Track-Specific Dynamic Form Fields */}
             {activeFields.length > 0 && (
               <div className="pt-3 border-t border-[var(--border-hairline)] space-y-3.5">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+                <p className="text-xs font-semibold text-[var(--ink-muted)]">
                   {selectedTrack.name} Details
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -869,7 +869,7 @@ export const DynamicTrackRegistrationModal: React.FC<DynamicTrackRegistrationMod
                   size={148}
                   label={`UPI Payment QR for ${event.title} - ${selectedTrack.name}`}
                 />
-                <span className="text-[11px] font-mono-data text-[var(--ink-muted)] mt-1.5">
+                <span className="text-[11px] font-medium text-[var(--ink-muted)] mt-1.5">
                   Scan via any UPI app
                 </span>
               </div>
@@ -886,7 +886,7 @@ export const DynamicTrackRegistrationModal: React.FC<DynamicTrackRegistrationMod
                 <div>
                   <p className="text-xs text-[var(--ink-muted)]">Official EDC AITR UPI ID</p>
                   <div className="mt-1 flex items-center gap-2">
-                    <code className="font-mono-data text-xs font-semibold text-[var(--color-2-mood)] bg-[var(--surface)] border border-[var(--border-strong)] rounded-[6px] px-2.5 py-1.5 flex-1 truncate">
+                    <code className="text-xs font-semibold text-[var(--color-2-mood)] bg-[var(--surface)] border border-[var(--border-strong)] rounded-[6px] px-2.5 py-1.5 flex-1 truncate tabular-nums">
                       {trackUpiId}
                     </code>
                     <button
@@ -920,7 +920,7 @@ export const DynamicTrackRegistrationModal: React.FC<DynamicTrackRegistrationMod
                 value={utrNumber}
                 onChange={(e) => setUtrNumber(e.target.value)}
                 placeholder="e.g. 605841902311"
-                className="studio-input font-mono-data"
+                className="studio-input tabular-nums"
               />
             </div>
 

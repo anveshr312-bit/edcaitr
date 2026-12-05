@@ -82,7 +82,7 @@ export default async function ParticipantCertificatesPage() {
                   className="relative overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-6 transition-all hover:border-[var(--border-strong)]"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <span className="font-mono text-xs font-bold uppercase tracking-widest text-[#C01E30] dark:text-[#E67C87]">
+                    <span className="text-xs font-semibold text-[#C01E30] dark:text-[#E67C87] tabular-nums">
                       {c.certificate_code}
                     </span>
                     <span className="flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">

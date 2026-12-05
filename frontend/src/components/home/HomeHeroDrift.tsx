@@ -125,7 +125,7 @@ export function HomeHeroDrift() {
           className="hero-scrim pointer-events-none absolute inset-0"
         />
         <div className="relative z-10 mx-auto flex max-w-[1200px] flex-col items-center px-4 py-10 text-center sm:px-6 sm:py-20 lg:py-24">
-          <div className="inline-flex items-center gap-2 text-[11px] font-medium tracking-[0.02em] text-[var(--ink-secondary)] sm:gap-2.5 sm:text-[13px]">
+          <div className="inline-flex items-center gap-2 text-xs font-medium tracking-[0.01em] text-[var(--ink-secondary)] sm:gap-2.5 sm:text-[13px]">
             <span aria-hidden="true" className="hidden h-px w-5 bg-[#C01E30]/65 sm:inline-block" />
             <span>{hero.eyebrow || 'Entrepreneurship Development Cell · Acropolis Indore'}</span>
             <span aria-hidden="true" className="hidden h-px w-5 bg-[#C01E30]/65 sm:inline-block" />
@@ -166,7 +166,7 @@ export function HomeHeroDrift() {
               )}
             </LiquidButton>
           </div>
-          <div className="mt-5 flex w-full max-w-xl flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-[var(--border-strong)]/70 pt-3.5 text-[11px] font-medium text-[var(--ink-secondary)] sm:mt-8 sm:gap-x-3.5 sm:gap-y-1.5 sm:pt-5 sm:text-[13px]">
+          <div className="mt-5 flex w-full max-w-xl flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-[var(--border-strong)]/70 pt-3.5 text-xs font-medium text-[var(--ink-secondary)] sm:mt-8 sm:gap-x-3.5 sm:gap-y-1.5 sm:pt-5 sm:text-[13px]">
             <span>Manglia Square, Indore</span><span aria-hidden="true" className="text-[#C01E30]/75">·</span>
             <span>Backed by AIIH Foundation</span><span aria-hidden="true" className="text-[#C01E30]/75">·</span>
             <span>IIC (MoE Innovation Cell) Affiliated</span>
