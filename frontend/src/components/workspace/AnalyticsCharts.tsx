@@ -67,7 +67,7 @@ export function CompactActivitySparkChart({
   const maxVal = Math.max(1, ...slice.map(getValue));
 
   return (
-    <div className="pt-5">
+    <div className="pt-3">
       <div className="grid gap-2 items-end h-36" style={{ gridTemplateColumns: `repeat(${slice.length}, minmax(0, 1fr))` }}>
         {slice.map((pt, idx) => {
           const val = getValue(pt);
@@ -82,17 +82,15 @@ export function CompactActivitySparkChart({
               onMouseEnter={() => setSelectedIdx(idx)}
               className="group relative flex flex-col items-center justify-end h-full border-0 bg-transparent p-0 cursor-pointer focus-visible:outline-none"
             >
-              {/* Floating Tooltip Pill above selected bar */}
-              {isSelected && (
-                <div className="absolute -top-6 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#C51E2E] px-2 py-0.5 text-[10px] font-medium text-white shadow-[0_6px_14px_-4px_rgba(197,30,46,0.45)] tabular-nums transition-all duration-150 z-10">
-                  {val}
-                </div>
-              )}
-
-              {/* Dot + Slim Rounded Capsule Bar */}
+              {/* Dot + Floating Value Pill + Slim Rounded Capsule Bar */}
               <div className="flex flex-col items-center justify-end h-28 w-full gap-1.5">
+                {isSelected && (
+                  <span className="mb-0.5 whitespace-nowrap rounded-full bg-[#C51E2E] px-2 py-0.5 text-[10px] font-medium text-white shadow-[0_6px_14px_-4px_rgba(197,30,46,0.45)] tabular-nums transition-all duration-150 z-10">
+                    {val}
+                  </span>
+                )}
                 <span
-                  className={`h-1.5 w-1.5 rounded-full transition-colors duration-150 ${
+                  className={`h-1.5 w-1.5 rounded-full transition-colors duration-150 shrink-0 ${
                     isSelected
                       ? 'bg-[#C51E2E]'
                       : val > 0
@@ -101,7 +99,7 @@ export function CompactActivitySparkChart({
                   }`}
                 />
                 <div
-                  className={`w-[7px] rounded-full transition-all duration-200 ${
+                  className={`w-[7px] rounded-full transition-all duration-200 shrink-0 ${
                     isSelected
                       ? 'bg-[#C51E2E]'
                       : val > 0

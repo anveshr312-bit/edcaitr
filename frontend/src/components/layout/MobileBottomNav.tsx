@@ -42,21 +42,13 @@ export function MobileBottomNav({
   let items: MobileNavItem[];
 
   if (isWorkspaceRoute) {
-    if (role === 'director' || role === 'advisor') {
+    if (role === 'director' || role === 'advisor' || role === 'core_team') {
       items = [
         { label: 'Hub', href: '/workspace', icon: LayoutDashboard },
         { label: 'Events', href: '/workspace/events', icon: FolderKanban, matchPrefix: '/workspace/events' },
         { label: 'Calendar', href: '/workspace/calendar', icon: Calendar },
-        { label: 'Approvals', href: '/account/applications', icon: FileCheck2 },
-        { label: 'Profile', href: '/account/profile', icon: UserCircle2 },
-      ];
-    } else if (role === 'core_team') {
-      items = [
-        { label: 'Hub', href: '/workspace', icon: LayoutDashboard },
-        { label: 'Events', href: '/workspace/events', icon: FolderKanban, matchPrefix: '/workspace/events' },
-        { label: 'Calendar', href: '/workspace/calendar', icon: Calendar },
-        { label: 'Drafts', href: '/workspace/events?status=draft', icon: FileEdit },
-        { label: 'Profile', href: '/account/profile', icon: UserCircle2 },
+        { label: 'Team', href: '/workspace/team', icon: Users, matchPrefix: '/account/team' },
+        { label: 'Profile', href: '/workspace/profile', icon: UserCircle2, matchPrefix: '/workspace/profile' },
       ];
     } else {
       items = [
@@ -77,13 +69,20 @@ export function MobileBottomNav({
     ];
   }
 
+  const isStaffWorkspace =
+    isWorkspaceRoute && ['director', 'advisor', 'core_team'].includes(role);
+
   return (
     <nav
       aria-label="Mobile bottom navigation"
-      className="fixed bottom-0 inset-x-0 z-40 md:hidden border-t border-[var(--border-hairline)] bg-[var(--surface)]/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_-6px_rgba(0,0,0,0.08)] print-hide"
+      className={`fixed bottom-0 inset-x-0 z-40 md:hidden pb-[env(safe-area-inset-bottom)] print-hide ${
+        isStaffWorkspace
+          ? 'rounded-t-[20px] border-t border-black/[0.06] dark:border-white/[0.08] bg-[#FCFBF8]/95 dark:bg-[#1E1D1B]/95 backdrop-blur-md shadow-[0_-10px_30px_-12px_rgba(20,20,20,0.14)]'
+          : 'border-t border-[var(--border-hairline)] bg-[var(--surface)]/95 backdrop-blur-md shadow-[0_-4px_20px_-6px_rgba(0,0,0,0.08)]'
+      }`}
     >
       <div
-        className="mx-auto grid max-w-md px-1"
+        className="mx-auto grid max-w-md px-2 py-1"
         style={{ display: 'grid', gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
       >
         {items.map((item) => {
@@ -108,21 +107,23 @@ export function MobileBottomNav({
               key={item.href}
               href={item.href}
               onClick={() => onNavigate?.(basePath)}
-              className={`relative flex flex-col items-center justify-center gap-0.5 py-2 px-1 min-h-[54px] text-[10px] font-medium transition-colors touch-manipulation ${
+              className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 px-1 min-h-[52px] text-[10px] font-medium transition-colors touch-manipulation no-underline ${
                 isActive
-                  ? 'text-[#C01E30] dark:text-[#E67C87] font-semibold'
-                  : 'text-[var(--text-muted)] hover:text-[var(--color-2-mood)]'
+                  ? isStaffWorkspace
+                    ? 'text-[#C51E2E] dark:text-[#F28B95] font-semibold'
+                    : 'text-[#C01E30] dark:text-[#E67C87] font-semibold'
+                  : isStaffWorkspace
+                    ? 'text-[#777570] dark:text-[#A39E96] hover:text-[#202020]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--color-2-mood)]'
               }`}
             >
-              {isActive && (
-                <span
-                  aria-hidden="true"
-                  className="absolute top-0 h-[2px] w-7 rounded-full bg-[#C01E30]"
-                />
-              )}
               <span
-                className={`flex h-7 w-10 items-center justify-center rounded-full transition-colors ${
-                  isActive ? 'bg-[#C01E30]/10' : ''
+                className={`flex h-7 w-11 items-center justify-center rounded-full transition-colors ${
+                  isActive
+                    ? isStaffWorkspace
+                      ? 'bg-[#C51E2E]/12'
+                      : 'bg-[#C01E30]/10'
+                    : ''
                 }`}
               >
                 <Icon className="h-[18px] w-[18px]" strokeWidth={isActive ? 2.1 : 1.75} />

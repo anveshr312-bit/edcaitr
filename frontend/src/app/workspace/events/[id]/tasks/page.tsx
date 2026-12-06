@@ -1,9 +1,15 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
 import { createClient } from '../../../../../lib/supabase/server';
 import { getUserRole } from '../../../../../lib/auth/authorization';
+import { getMemberHeaderContext } from '../../../../../lib/analytics/serverAnalytics';
 import EventTasksClient from './EventTasksClient';
 import EventSubNav from '../../../../../components/workspace/EventSubNav';
+import {
+  WorkspaceAmbientShell,
+  WorkspaceTopBar,
+} from '../../../../../components/workspace/WorkspacePillNav';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +22,10 @@ export default async function EventTasksPage({
   const supabase = await createClient();
   if (!supabase) redirect('/account');
 
-  const { data: { user }, error } = await supabase.auth.getUser();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
   if (error || !user) redirect('/account');
 
   const role = await getUserRole(user.id);
@@ -24,8 +33,9 @@ export default async function EventTasksPage({
     redirect('/account/dashboard');
   }
 
-  const [{ data: event }, { data: teams }, { data: tasks }, { data: members }, { data: canManage }] =
+  const [identity, { data: event }, { data: teams }, { data: tasks }, { data: members }, { data: canManage }] =
     await Promise.all([
+      getMemberHeaderContext(user.id),
       supabase.from('events').select('id, title').eq('id', id).maybeSingle(),
       supabase.from('operational_teams').select('code, name').order('display_order'),
       supabase
@@ -54,79 +64,83 @@ export default async function EventTasksPage({
     ).values()
   );
 
-  const openCount = (tasks ?? []).filter(t => t.status !== 'approved').length;
-  const blockedCount = (tasks ?? []).filter(t => t.blocker_note).length;
+  const openCount = (tasks ?? []).filter((t) => t.status !== 'approved').length;
+  const blockedCount = (tasks ?? []).filter((t) => t.blocker_note).length;
 
   return (
-    <div className="mx-auto w-full max-w-[1160px] px-3.5 py-4 sm:px-6 sm:py-8">
-      {/* Light header card */}
-      <div className="card" style={{ background: 'var(--surface)', border: '1px solid var(--border-hairline)', borderRadius: 'var(--radius-panel)', padding: 'clamp(24px, 3.5vw, 36px)', margin: 0 }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '4px 10px', borderRadius: 'var(--radius-control)', background: 'var(--accent-tint)', border: '1px solid rgba(192,30,48,0.2)', marginBottom: 10 }}>
-          <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--color-3-accent-personality)' }} />
-          <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-3-accent-personality)' }}>
-            <Link href={`/workspace/events/${id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{event.title}</Link> / Task Board
-          </span>
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
-          <h1 style={{ margin: 0, fontSize: 'clamp(1.4rem, 2.6vw, 2rem)', fontWeight: 700, color: 'var(--text-primary)' }}>Task Board</h1>
-          <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
-            <div style={{ textAlign: 'right' }}>
-              <div style={{ fontSize: '1.5rem', fontWeight: 700, lineHeight: 1, color: 'var(--text-primary)' }}>{openCount}</div>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Open</div>
-            </div>
-            {blockedCount > 0 && (
-              <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: '1.5rem', fontWeight: 700, lineHeight: 1, color: 'var(--color-3-accent-personality)' }}>{blockedCount}</div>
-                <div style={{ fontSize: 11, color: 'var(--color-3-accent-personality)' }}>Blocked</div>
-              </div>
-            )}
-          </div>
-        </div>
-        <div className="mt-4">
-          <EventSubNav eventId={id} />
-        </div>
-        {canManage && (
-          <div className="flex gap-2 flex-wrap mt-3 pt-3 border-t border-[var(--border-hairline)]">
-            <a
-              href={`/api/events/${id}/exports/task-allocation?format=xlsx`}
-              download
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-semibold whitespace-nowrap hover:bg-emerald-500/20 transition-all"
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-                <line x1="16" y1="13" x2="8" y2="13" />
-                <line x1="16" y1="17" x2="8" y2="17" />
-                <polyline points="10 9 9 9 8 9" />
-              </svg>
-              Task Allocation (.xlsx)
-            </a>
-            <a
-              href={`/api/events/${id}/exports/task-allocation?format=pdf`}
-              download
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#C01E30]/10 border border-[#C01E30]/30 text-[#C01E30] text-xs font-semibold whitespace-nowrap hover:bg-[#C01E30]/20 transition-all"
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-                <path d="M9 15h6" />
-                <path d="M9 11h6" />
-              </svg>
-              Task Allocation (.pdf)
-            </a>
-          </div>
-        )}
-      </div>
+    <WorkspaceAmbientShell>
+      <WorkspaceTopBar
+        userId={identity.id}
+        fullName={identity.fullName}
+        avatarUrl={identity.avatarUrl}
+      />
 
-      <div style={{ marginTop: 32 }}>
-        <EventTasksClient
-          eventId={id}
-          teams={teams ?? []}
-          initialTasks={tasks ?? []}
-          assignees={assignees}
-          canManage={Boolean(canManage)}
-        />
+      <div className="space-y-5">
+        <section className="rounded-[22px] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-5 sm:p-6 shadow-[0_14px_34px_-18px_rgba(32,32,32,0.12)] border border-black/[0.04] dark:border-white/[0.06] space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <Link
+                href={`/workspace/events/${id}`}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#777570] dark:text-[#A39E96] hover:text-[#202020] no-underline mb-1.5"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>{event.title}</span>
+              </Link>
+              <h1 className="m-0 font-display text-[26px] sm:text-[32px] font-medium leading-[1.12] tracking-[-0.025em] text-[#202020] dark:text-[#F4F3EF]">
+                Task Board
+              </h1>
+            </div>
+
+            <div className="flex items-end gap-6">
+              <div>
+                <div className="font-display text-[28px] font-light leading-none tabular-nums text-[#202020] dark:text-[#F4F3EF]">
+                  {openCount}
+                </div>
+                <div className="mt-1 text-[11px] text-[#777570]">Open Tasks</div>
+              </div>
+              {blockedCount > 0 && (
+                <div>
+                  <div className="font-display text-[28px] font-light leading-none tabular-nums text-[#C51E2E]">
+                    {blockedCount}
+                  </div>
+                  <div className="mt-1 text-[11px] text-[#C51E2E]">Blocked</div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <EventSubNav eventId={id} />
+
+          {canManage && (
+            <div className="flex gap-2 flex-wrap pt-1">
+              <a
+                href={`/api/events/${id}/exports/task-allocation?format=xlsx`}
+                download
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-medium no-underline hover:bg-emerald-500/20"
+              >
+                Task Allocation (.xlsx)
+              </a>
+              <a
+                href={`/api/events/${id}/exports/task-allocation?format=pdf`}
+                download
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#C51E2E]/10 text-[#C51E2E] text-xs font-medium no-underline hover:bg-[#C51E2E]/20"
+              >
+                Task Allocation (.pdf)
+              </a>
+            </div>
+          )}
+        </section>
+
+        <section>
+          <EventTasksClient
+            eventId={id}
+            teams={teams ?? []}
+            initialTasks={tasks ?? []}
+            assignees={assignees}
+            canManage={Boolean(canManage)}
+          />
+        </section>
       </div>
-    </div>
+    </WorkspaceAmbientShell>
   );
 }

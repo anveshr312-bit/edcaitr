@@ -562,6 +562,28 @@ export function buildScopedCommandCatalog(scope: CommandSearchScope): CommandIte
     // Governance tools strictly scoped to Staff / Directors
     items.push(
       {
+        id: 'ws-core-team',
+        group: 'Workspace',
+        title: 'Core Team Roster & Governance',
+        subtitle: 'Browse active members, domains, tenures & nominations',
+        href: '/workspace/team',
+        icon: 'users',
+        keywords: ['core team', 'members', 'directory', 'roster', 'tenure'],
+        aliases: ['core team', 'team roster', 'employees'],
+        priority: 12,
+      },
+      {
+        id: 'ws-profile-dossier',
+        group: 'Workspace',
+        title: 'My Workspace Profile & Dossier',
+        subtitle: 'Personal metrics, event history, squads & profile settings',
+        href: '/workspace/profile',
+        icon: 'user',
+        keywords: ['profile', 'dossier', 'edit profile', 'credentials'],
+        aliases: ['my profile', 'dossier', 'profile'],
+        priority: 12,
+      },
+      {
         id: 'gov-applications',
         group: 'Workspace',
         title: 'Membership Application Reviews',

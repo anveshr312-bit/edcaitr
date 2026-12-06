@@ -1,10 +1,14 @@
-import React from 'react';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { ArrowLeft, CalendarPlus, Sparkles } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { createClient } from '../../../../lib/supabase/server';
 import { getUserRole } from '../../../../lib/auth/authorization';
+import { getMemberHeaderContext } from '../../../../lib/analytics/serverAnalytics';
 import NewEventClient from './NewEventClient';
+import {
+  WorkspaceAmbientShell,
+  WorkspaceTopBar,
+} from '../../../../components/workspace/WorkspacePillNav';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,49 +27,51 @@ export default async function NewEventPage() {
     redirect('/account/dashboard');
   }
 
-  const { data: candidates } = await supabase.rpc('get_approved_spoc_candidates');
-  // Enforce governance: Advisors and Directors are not student operators; exclude them from SPOC assignment
+  if (role === 'director') {
+    const { data: mfaData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (mfaData?.currentLevel !== 'aal2') {
+      redirect('/account/mfa?required=1');
+    }
+  }
+
+  const [identity, { data: candidates }] = await Promise.all([
+    getMemberHeaderContext(user.id),
+    supabase.rpc('get_approved_spoc_candidates'),
+  ]);
+
   const studentCandidates = (candidates ?? []).filter(
     (c: { role: string }) => c.role !== 'director' && c.role !== 'advisor'
   );
 
   return (
-    <div className="mx-auto w-full max-w-[880px] px-4 py-8 sm:px-6 sm:py-12">
-      {/* Top Breadcrumb */}
-      <div className="mb-6 flex items-center gap-2 text-xs text-[var(--text-muted)]">
-        <Link
-          href="/workspace/events"
-          className="inline-flex items-center gap-1.5 font-medium transition-colors hover:text-[#C01E30]"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Events Workspace</span>
-        </Link>
-        <span>/</span>
-        <span className="font-semibold text-[var(--color-2-mood)]">New Event</span>
-      </div>
+    <WorkspaceAmbientShell>
+      <WorkspaceTopBar
+        userId={identity.id}
+        fullName={identity.fullName}
+        avatarUrl={identity.avatarUrl}
+      />
 
-      {/* Header Card */}
-      <div className="mb-8 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-6 sm:p-8">
-        <div className="w-fit inline-flex items-center gap-2 rounded-full border border-[#C01E30]/20 bg-[#C01E30]/10 px-3 py-1 text-xs font-semibold text-[#C01E30] dark:text-[#E67C87]">
-          <CalendarPlus className="h-3.5 w-3.5" />
-          <span>Event Publishing</span>
-        </div>
+      <div className="mx-auto w-full max-w-[920px] space-y-5">
+        <section className="pt-1">
+          <Link
+            href="/workspace/events"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#777570] dark:text-[#A39E96] hover:text-[#202020] dark:hover:text-[#F4F3EF] no-underline mb-2"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Events Desk</span>
+          </Link>
+          <h1 className="m-0 font-display text-[32px] sm:text-[38px] font-medium leading-[1.08] tracking-[-0.03em] text-[#202020] dark:text-[#F4F3EF]">
+            Create New Event
+          </h1>
+          <p className="mt-1.5 mb-0 text-[13px] font-normal text-[#777570] dark:text-[#A39E96]">
+            Configure event details, ticket pricing, capacity ceilings, and verified SPOC contacts
+          </p>
+        </section>
 
-        <h1 className="mt-3 font-display text-2xl font-bold tracking-tight text-[var(--color-2-mood)] sm:text-3xl">
-          Create New Event
-        </h1>
-        <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
-          Configure event details, ticket fees, capacity ceilings, and assign verified single-point contacts (SPOCs).
-        </p>
+        <section className="rounded-[22px] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-5 sm:p-7 shadow-[0_14px_34px_-18px_rgba(32,32,32,0.12)] border border-black/[0.04] dark:border-white/[0.06]">
+          <NewEventClient candidates={studentCandidates} currentUserId={user.id} />
+        </section>
       </div>
-
-      {/* New Event Form Component */}
-      <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-6 sm:p-8">
-        <NewEventClient
-          candidates={studentCandidates}
-          currentUserId={user.id}
-        />
-      </div>
-    </div>
+    </WorkspaceAmbientShell>
   );
 }

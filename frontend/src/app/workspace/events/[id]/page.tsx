@@ -1,9 +1,15 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
 import { createClient } from '../../../../lib/supabase/server';
 import { getUserRole } from '../../../../lib/auth/authorization';
+import { getMemberHeaderContext } from '../../../../lib/analytics/serverAnalytics';
 import ManageEventClient from './ManageEventClient';
 import EventSubNav from '../../../../components/workspace/EventSubNav';
+import {
+  WorkspaceAmbientShell,
+  WorkspaceTopBar,
+} from '../../../../components/workspace/WorkspacePillNav';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +22,10 @@ export default async function ManageEventPage({
   const supabase = await createClient();
   if (!supabase) redirect('/account');
 
-  const { data: { user }, error } = await supabase.auth.getUser();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
   if (error || !user) redirect('/account');
 
   const role = await getUserRole(user.id);
@@ -24,22 +33,23 @@ export default async function ManageEventPage({
     redirect('/account/dashboard');
   }
 
-  const [{ data: event }, { data: spocs }, { data: guests }, { data: candidates }] = await Promise.all([
-    supabase.from('events').select('*').eq('id', id).maybeSingle(),
-    supabase
-      .from('event_spocs')
-      .select('user_id, is_primary, profiles!user_id(full_name, designation)')
-      .eq('event_id', id),
-    supabase.from('event_guests').select('*').eq('event_id', id).order('display_order'),
-    supabase.rpc('get_approved_spoc_candidates'),
-  ]);
+  const [identity, { data: event }, { data: spocs }, { data: guests }, { data: candidates }] =
+    await Promise.all([
+      getMemberHeaderContext(user.id),
+      supabase.from('events').select('*').eq('id', id).maybeSingle(),
+      supabase
+        .from('event_spocs')
+        .select('user_id, is_primary, profiles!user_id(full_name, designation)')
+        .eq('event_id', id),
+      supabase.from('event_guests').select('*').eq('event_id', id).order('display_order'),
+      supabase.rpc('get_approved_spoc_candidates'),
+    ]);
 
   if (!event) notFound();
 
-  // Enforce governance: Advisors and Directors are not student operators; exclude them from SPOC assignment
-  const studentCandidates = ((candidates as { id: string; full_name: string; designation: string | null; role: string }[]) ?? []).filter(
-    (c) => c.role !== 'director' && c.role !== 'advisor'
-  );
+  const studentCandidates = (
+    (candidates as { id: string; full_name: string; designation: string | null; role: string }[]) ?? []
+  ).filter((c) => c.role !== 'director' && c.role !== 'advisor');
 
   const normalizedSpocs = (spocs ?? []).map((s) => {
     const p = Array.isArray(s.profiles) ? (s.profiles[0] ?? null) : (s.profiles ?? null);
@@ -51,50 +61,57 @@ export default async function ManageEventPage({
     };
   });
 
-  const STATUS_COLOR: Record<string, string> = {
-    draft: 'rgba(251,249,245,0.4)',
-    published: 'rgba(21,128,61,0.9)',
-    ongoing: 'var(--color-3-accent-personality)',
-    closed: 'rgba(251,249,245,0.4)',
+  const STATUS_BADGE: Record<string, string> = {
+    draft: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+    published: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+    ongoing: 'bg-[#C51E2E] text-white',
+    closed: 'bg-[#EAE7E0] dark:bg-[#2A2825] text-[#777570]',
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1160px] px-3.5 py-4 sm:px-6 sm:py-8">
-      {/* Sleek Header Card */}
-      <div className="card rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-6 shadow-xs">
-        <div className="flex items-center justify-between gap-2 mb-2">
-          <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-[var(--accent-tint)] border border-[#C01E30]/20 text-[11px] font-semibold text-[var(--color-3-accent-personality)]">
-            <span className="w-1.5 h-1.5 rounded-full bg-[var(--color-3-accent-personality)]" />
-            <span><Link href="/workspace/events" className="hover:underline">Events</Link> / Manage</span>
+    <WorkspaceAmbientShell>
+      <WorkspaceTopBar
+        userId={identity.id}
+        fullName={identity.fullName}
+        avatarUrl={identity.avatarUrl}
+      />
+
+      <div className="space-y-5">
+        <section className="rounded-[22px] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-5 sm:p-6 shadow-[0_14px_34px_-18px_rgba(32,32,32,0.12)] border border-black/[0.04] dark:border-white/[0.06] space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <Link
+              href="/workspace/events"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#777570] dark:text-[#A39E96] hover:text-[#202020] no-underline"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Events Desk</span>
+            </Link>
+
+            <span
+              className={`rounded-full px-3 py-1 text-[11px] font-semibold uppercase tracking-wide ${
+                STATUS_BADGE[event.status] ?? 'bg-[#EAE7E0] text-[#777570]'
+              }`}
+            >
+              {event.status}
+            </span>
           </div>
 
-          <span
-            style={{
-              background: STATUS_COLOR[event.status] ?? 'var(--surface-subtle)',
-              color: '#fff',
-            }}
-            className="px-2.5 py-0.5 rounded-full text-[11px] font-bold tracking-wide uppercase shadow-xs shrink-0"
-          >
-            {event.status}
-          </span>
-        </div>
+          <h1 className="m-0 font-display text-[24px] sm:text-[32px] font-medium leading-[1.15] tracking-[-0.025em] text-[#202020] dark:text-[#F4F3EF]">
+            {event.title}
+          </h1>
 
-        <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-[var(--text-primary)] mb-4">
-          {event.title}
-        </h1>
+          <EventSubNav eventId={id} slug={event.status !== 'draft' ? event.slug : undefined} />
+        </section>
 
-        {/* Unified, sleek, non-wrapping horizontal scroll tabs */}
-        <EventSubNav eventId={id} slug={event.status !== 'draft' ? event.slug : undefined} />
+        <section>
+          <ManageEventClient
+            event={event}
+            initialSpocs={normalizedSpocs}
+            initialGuests={guests ?? []}
+            candidates={studentCandidates}
+          />
+        </section>
       </div>
-
-      <div className="mt-4 sm:mt-6">
-        <ManageEventClient
-          event={event}
-          initialSpocs={normalizedSpocs}
-          initialGuests={guests ?? []}
-          candidates={studentCandidates}
-        />
-      </div>
-    </div>
+    </WorkspaceAmbientShell>
   );
 }

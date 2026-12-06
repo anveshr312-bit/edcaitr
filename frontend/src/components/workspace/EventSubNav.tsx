@@ -3,13 +3,13 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+  Award,
   Calendar,
   CheckSquare,
   ExternalLink,
   FileText,
   QrCode,
   Users,
-  Award,
 } from 'lucide-react';
 
 interface EventSubNavProps {
@@ -70,9 +70,9 @@ export default function EventSubNav({ eventId, slug }: EventSubNavProps) {
   return (
     <nav
       aria-label="Event workspace sections"
-      className="w-full border-t border-[var(--border-hairline)] pt-2.5 pb-0.5"
+      className="w-full border-t border-black/[0.06] dark:border-white/[0.08] pt-3"
     >
-      <div className="flex items-center gap-1.5 overflow-x-auto flex-nowrap py-0.5 scrollbar-none [scrollbar-width:none] [-webkit-overflow-scrolling:touch] [&::-webkit-scrollbar]:hidden">
+      <div className="flex items-center gap-1.5 overflow-x-auto flex-nowrap py-0.5 [scrollbar-width:none] [-webkit-overflow-scrolling:touch] [&::-webkit-scrollbar]:hidden">
         {tabs.map((tab) => {
           const isActive = tab.exact
             ? pathname === tab.href
@@ -83,13 +83,17 @@ export default function EventSubNav({ eventId, slug }: EventSubNavProps) {
             <Link
               key={tab.id}
               href={tab.href}
-              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-all min-h-[36px] select-none ${
+              className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-colors min-h-[34px] select-none no-underline ${
                 isActive
-                  ? 'bg-[#C01E30] text-white shadow-xs'
-                  : 'bg-[var(--surface-subtle)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface)] border border-[var(--border-hairline)]'
+                  ? 'bg-[#242424] text-[#FCFBF8] dark:bg-[#F4F3EF] dark:text-[#202020]'
+                  : 'bg-[#F4F3EF] dark:bg-[#171614] text-[#777570] dark:text-[#A39E96] hover:text-[#202020] dark:hover:text-[#F4F3EF]'
               }`}
             >
-              <Icon className={`h-3.5 w-3.5 shrink-0 ${isActive ? 'text-white' : 'text-[var(--text-muted)]'}`} />
+              <Icon
+                className={`h-3.5 w-3.5 shrink-0 ${
+                  isActive ? 'text-[#C51E2E] dark:text-[#C51E2E]' : 'text-[#777570]'
+                }`}
+              />
               <span className="sm:hidden">{tab.shortLabel}</span>
               <span className="hidden sm:inline">{tab.label}</span>
             </Link>
@@ -101,7 +105,7 @@ export default function EventSubNav({ eventId, slug }: EventSubNavProps) {
             href={`/events/${slug}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 text-[#C01E30] bg-[#C01E30]/10 border border-[#C01E30]/20 min-h-[36px] hover:bg-[#C01E30]/20 transition-all ml-auto"
+            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 text-[#C51E2E] bg-[#C51E2E]/10 min-h-[34px] hover:bg-[#C51E2E]/18 transition-colors ml-auto no-underline"
           >
             <span>Public</span>
             <ExternalLink className="h-3 w-3" />

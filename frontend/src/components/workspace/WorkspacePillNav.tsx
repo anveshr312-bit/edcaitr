@@ -17,12 +17,11 @@ import { ThemeToggleButton } from '../ui/ThemeToggle';
 
 export const WORKSPACE_NAV_LINKS = [
   { label: 'Hub', href: '/workspace', exact: true },
-  { label: 'Analytics', href: '/workspace/analytics' },
   { label: 'Events', href: '/workspace/events' },
-  { label: 'My Journey', href: '/workspace/journey' },
-  { label: 'Contributions', href: '/workspace/contributions' },
   { label: 'Calendar', href: '/workspace/calendar' },
-  { label: 'Profile', href: '/account/profile' },
+  { label: 'Core Team', href: '/workspace/team' },
+  { label: 'Analytics', href: '/workspace/analytics' },
+  { label: 'Profile', href: '/workspace/profile' },
 ] as const;
 
 export function WorkspaceTopBar({
@@ -133,9 +132,9 @@ export function WorkspaceTopBar({
           />
 
           <Link
-            href={userId ? `/members/${userId}` : '/account/profile'}
-            title={fullName ? `${fullName} · Dossier` : 'My Dossier'}
-            aria-label="Open Personal Member Dossier"
+            href="/workspace/profile"
+            title={fullName ? `${fullName} · Profile & Dossier` : 'My Profile & Dossier'}
+            aria-label="Open Workspace Profile & Dossier"
             className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-[#FCFBF8] dark:bg-[#242321] text-[#202020] dark:text-[#F4F3EF] shadow-[0_2px_10px_-4px_rgba(0,0,0,0.06)] hover:border-[#C51E2E]/50 transition-all no-underline"
           >
             {avatarUrl ? (

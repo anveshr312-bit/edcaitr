@@ -1,9 +1,15 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
 import { createClient } from '../../../../../lib/supabase/server';
 import { getUserRole } from '../../../../../lib/auth/authorization';
+import { getMemberHeaderContext } from '../../../../../lib/analytics/serverAnalytics';
 import ClosureExportsClient from './ClosureExportsClient';
 import EventSubNav from '../../../../../components/workspace/EventSubNav';
+import {
+  WorkspaceAmbientShell,
+  WorkspaceTopBar,
+} from '../../../../../components/workspace/WorkspacePillNav';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +22,10 @@ export default async function EventClosurePage({
   const supabase = await createClient();
   if (!supabase) redirect('/account');
 
-  const { data: { user }, error } = await supabase.auth.getUser();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
   if (error || !user) redirect('/account');
 
   const role = await getUserRole(user.id);
@@ -30,8 +39,9 @@ export default async function EventClosurePage({
   });
   if (!canManage) redirect('/workspace');
 
-  const [{ data: event }, { data: highlights }, { data: manuals }, { count: certCount }] =
+  const [identity, { data: event }, { data: highlights }, { data: manuals }, { count: certCount }] =
     await Promise.all([
+      getMemberHeaderContext(user.id),
       supabase
         .from('events')
         .select('id, title, slug, status, drive_folder_url, final_report_url')
@@ -45,58 +55,66 @@ export default async function EventClosurePage({
   if (!event) notFound();
 
   return (
-    <div className="mx-auto w-full max-w-[1160px] px-3.5 py-4 sm:px-6 sm:py-8">
-      {/* Light header card */}
-      <div className="card" style={{ background: 'var(--surface)', border: '1px solid var(--border-hairline)', borderRadius: 'var(--radius-panel)', padding: 'clamp(24px, 3.5vw, 36px)', margin: 0 }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '4px 10px', borderRadius: 'var(--radius-control)', background: 'var(--accent-tint)', border: '1px solid rgba(192,30,48,0.2)', marginBottom: 10 }}>
-          <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--color-3-accent-personality)' }} />
-          <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-3-accent-personality)' }}>
-            <Link href={`/workspace/events/${id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{event.title}</Link> / Closure
-          </span>
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
-          <div>
-            <h1 style={{ margin: '0 0 6px', fontSize: 'clamp(1.4rem, 2.6vw, 2rem)', fontWeight: 700, color: 'var(--text-primary)' }}>Highlights, Manuals &amp; Closure</h1>
-            <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 14 }}>
-              Upload event highlights, participant manuals, and manage exports and event lifecycle.
-            </p>
-          </div>
-          {event.status !== 'draft' && (
-            <Link href={`/events/${event.slug}`} style={{ padding: '8px 16px', background: 'var(--surface)', color: 'var(--color-3-accent-personality)', textDecoration: 'none', borderRadius: 'var(--radius-control)', fontSize: 13, border: '1px solid rgba(192,30,48,0.3)', fontWeight: 600 }}>
-              Public page →
-            </Link>
-          )}
-        </div>
+    <WorkspaceAmbientShell>
+      <WorkspaceTopBar
+        userId={identity.id}
+        fullName={identity.fullName}
+        avatarUrl={identity.avatarUrl}
+      />
 
-        {/* Summary badges */}
-        <div style={{ display: 'flex', gap: 12, marginTop: 20, flexWrap: 'wrap' }}>
-          <div style={{ textAlign: 'center', padding: '10px 18px', background: 'var(--surface-subtle)', borderRadius: 'var(--radius-control)', border: '1px solid var(--border-hairline)' }}>
-            <div style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--text-primary)' }}>{(highlights ?? []).length}</div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Highlights</div>
-          </div>
-          <div style={{ textAlign: 'center', padding: '10px 18px', background: 'var(--surface-subtle)', borderRadius: 'var(--radius-control)', border: '1px solid var(--border-hairline)' }}>
-            <div style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--text-primary)' }}>{(manuals ?? []).length}</div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Manuals</div>
-          </div>
-          <div style={{ textAlign: 'center', padding: '10px 18px', background: 'var(--surface-subtle)', borderRadius: 'var(--radius-control)', border: '1px solid var(--border-hairline)' }}>
-            <div style={{ fontSize: '1.4rem', fontWeight: 700, color: 'var(--text-primary)' }}>{certCount ?? 0}</div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>Certificates</div>
-          </div>
-        </div>
+      <div className="space-y-5">
+        <section className="rounded-[22px] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-5 sm:p-6 shadow-[0_14px_34px_-18px_rgba(32,32,32,0.12)] border border-black/[0.04] dark:border-white/[0.06] space-y-4">
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <Link
+                href={`/workspace/events/${id}`}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#777570] dark:text-[#A39E96] hover:text-[#202020] no-underline mb-1.5"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>{event.title}</span>
+              </Link>
+              <h1 className="m-0 font-display text-[26px] sm:text-[32px] font-medium leading-[1.12] tracking-[-0.025em] text-[#202020] dark:text-[#F4F3EF]">
+                Highlights, Manuals &amp; Closure
+              </h1>
+              <p className="mt-1 mb-0 text-xs text-[#777570] dark:text-[#A39E96]">
+                Upload highlights, participant manuals, manage exports, and archive event lifecycle
+              </p>
+            </div>
 
-        <div className="mt-4">
+            <div className="flex items-end gap-7">
+              <div>
+                <div className="font-display text-[28px] font-light leading-none tabular-nums">
+                  {(highlights ?? []).length}
+                </div>
+                <div className="mt-1 text-[11px] text-[#777570]">Highlights</div>
+              </div>
+              <div>
+                <div className="font-display text-[28px] font-light leading-none tabular-nums">
+                  {(manuals ?? []).length}
+                </div>
+                <div className="mt-1 text-[11px] text-[#777570]">Manuals</div>
+              </div>
+              <div>
+                <div className="font-display text-[28px] font-light leading-none tabular-nums text-[#C51E2E]">
+                  {certCount ?? 0}
+                </div>
+                <div className="mt-1 text-[11px] text-[#777570]">Certificates</div>
+              </div>
+            </div>
+          </div>
+
           <EventSubNav eventId={id} slug={event.status !== 'draft' ? event.slug : undefined} />
-        </div>
-      </div>
+        </section>
 
-      <div style={{ marginTop: 32 }}>
-        <ClosureExportsClient
-          event={event}
-          initialHighlights={highlights ?? []}
-          initialManuals={manuals ?? []}
-          initialCertCount={certCount ?? 0}
-        />
+        <section>
+          <ClosureExportsClient
+            event={event}
+            initialHighlights={highlights ?? []}
+            initialManuals={manuals ?? []}
+            initialCertCount={certCount ?? 0}
+          />
+        </section>
       </div>
-    </div>
+    </WorkspaceAmbientShell>
   );
 }

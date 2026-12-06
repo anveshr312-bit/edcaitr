@@ -46,7 +46,7 @@ const CORE_TEAM_NAV_ITEMS: GooeyNavItem[] = [
   { label: 'Hub', href: '/workspace' },
   { label: 'Events', href: '/workspace/events' },
   { label: 'Calendar', href: '/workspace/calendar' },
-  { label: 'Profile', href: '/account/profile' },
+  { label: 'Profile', href: '/workspace/profile' },
 ];
 
 const PARTICIPANT_NAV_ITEMS: GooeyNavItem[] = [
@@ -96,12 +96,12 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
     );
   }, [pathname]);
 
-  const isWorkspaceArea = pathname.startsWith('/workspace');
-  const isUnifiedWorkspaceShell =
-    pathname === '/workspace' ||
-    pathname.startsWith('/workspace/analytics') ||
-    pathname.startsWith('/workspace/journey') ||
-    pathname.startsWith('/workspace/contributions');
+  const isWorkspaceArea =
+    pathname.startsWith('/workspace') ||
+    pathname === '/account/team' ||
+    pathname === '/account/applications' ||
+    (isStaffUser && pathname.startsWith('/account/profile'));
+  const isUnifiedWorkspaceShell = isWorkspaceArea;
 
   useEffect(() => {
     let active = true;

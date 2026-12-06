@@ -370,7 +370,7 @@ export function WorkspaceHubClient({
                 {roleLabel} · {domainLabel}
               </span>
               {identity.role === 'core_team' && !identity.domain && (
-                <Link href="/account/profile" className="text-[#C51E2E] font-medium hover:underline no-underline">
+                <Link href="/workspace/profile?tab=edit" className="text-[#C51E2E] font-medium hover:underline no-underline">
                   Set domain →
                 </Link>
               )}
@@ -487,7 +487,7 @@ export function WorkspaceHubClient({
                   {firstName.charAt(0).toUpperCase()}
                 </span>
                 <Link
-                  href="/account/profile"
+                  href="/workspace/profile?tab=edit"
                   className="mt-2 rounded-full border border-white/15 bg-white/10 px-3 py-1 text-[11px] font-medium text-white/80 no-underline hover:bg-white/20 transition-colors"
                 >
                   Add profile photo
@@ -510,7 +510,7 @@ export function WorkspaceHubClient({
                 </div>
               </div>
               <Link
-                href={`/members/${identity.id}`}
+                href="/workspace/profile"
                 className="shrink-0 inline-flex items-center gap-1 rounded-full border border-white/25 bg-black/35 backdrop-blur-md px-3 py-1.5 text-xs font-medium text-white no-underline hover:bg-[#C51E2E] hover:border-[#C51E2E] transition-colors"
               >
                 <span>Dossier</span>

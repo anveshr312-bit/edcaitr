@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
   ArrowLeft,
@@ -51,6 +52,7 @@ const EMPTY: Profile = {
 };
 
 export default function ProfilePage() {
+  const router = useRouter();
   const [supabase] = useState(() => createClient());
   const [profile, setProfile] = useState<Profile>(EMPTY);
   const [userId, setUserId] = useState<string | null>(null);
@@ -87,7 +89,13 @@ export default function ProfilePage() {
       ]);
 
       if (roleData) {
-        setUserRole(roleData as string);
+        const resolvedRole = String(roleData);
+        setUserRole(resolvedRole);
+        const params = new URLSearchParams(window.location.search);
+        if (['core_team', 'advisor', 'director'].includes(resolvedRole) && params.get('stay') !== '1') {
+          router.replace('/workspace/profile?tab=edit');
+          return;
+        }
       }
 
       if (!p) {

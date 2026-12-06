@@ -1,9 +1,15 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
 import { createClient } from '../../../../../lib/supabase/server';
 import { getUserRole } from '../../../../../lib/auth/authorization';
+import { getMemberHeaderContext } from '../../../../../lib/analytics/serverAnalytics';
 import RegistrationsAdminClient from './RegistrationsAdminClient';
 import EventSubNav from '../../../../../components/workspace/EventSubNav';
+import {
+  WorkspaceAmbientShell,
+  WorkspaceTopBar,
+} from '../../../../../components/workspace/WorkspacePillNav';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,7 +22,10 @@ export default async function EventRegistrationsAdminPage({
   const supabase = await createClient();
   if (!supabase) redirect('/account');
 
-  const { data: { user }, error } = await supabase.auth.getUser();
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
   if (error || !user) redirect('/account');
 
   const role = await getUserRole(user.id);
@@ -24,7 +33,8 @@ export default async function EventRegistrationsAdminPage({
     redirect('/account/dashboard');
   }
 
-  const [{ data: event }, { data: regs }, { data: canManage }] = await Promise.all([
+  const [identity, { data: event }, { data: regs }, { data: canManage }] = await Promise.all([
+    getMemberHeaderContext(user.id),
     supabase.from('events').select('id, title, is_paid').eq('id', id).maybeSingle(),
     supabase
       .from('registrations')
@@ -42,14 +52,16 @@ export default async function EventRegistrationsAdminPage({
 
   const normalized = (regs ?? []).map((r) => {
     const p = Array.isArray(r.profiles) ? (r.profiles[0] ?? null) : (r.profiles ?? null);
-    const att = Array.isArray(r.attendance_logs) ? (r.attendance_logs[0] ?? null) : (r.attendance_logs ?? null);
+    const att = Array.isArray(r.attendance_logs)
+      ? (r.attendance_logs[0] ?? null)
+      : (r.attendance_logs ?? null);
     return {
       id: String(r.id),
       status: String(r.status),
       payment_status: String(r.payment_status),
       payment_ref: r.payment_ref ? String(r.payment_ref) : null,
       participant_category: String(r.participant_category),
-      organization: r.organization ? String(r.organization) : (p?.college ? String(p.college) : null),
+      organization: r.organization ? String(r.organization) : p?.college ? String(p.college) : null,
       full_name: p?.full_name ? String(p.full_name) : 'Participant',
       checked_in_at: att?.checked_in_at ? String(att.checked_in_at) : null,
     };
@@ -57,77 +69,95 @@ export default async function EventRegistrationsAdminPage({
 
   const confirmedCount = normalized.filter((r) => r.status === 'confirmed').length;
   const checkedInCount = normalized.filter((r) => Boolean(r.checked_in_at)).length;
-  const pendingPayment = normalized.filter(r => r.payment_status === 'pending_verification').length;
+  const pendingPayment = normalized.filter((r) => r.payment_status === 'pending_verification').length;
 
   return (
-    <div className="mx-auto w-full max-w-[1160px] px-3.5 py-4 sm:px-6 sm:py-8">
-      {/* Light header card */}
-      <div className="card" style={{ background: 'var(--surface)', border: '1px solid var(--border-hairline)', borderRadius: 'var(--radius-panel)', padding: 'clamp(24px, 3.5vw, 36px)', margin: 0 }}>
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '4px 10px', borderRadius: 'var(--radius-control)', background: 'var(--accent-tint)', border: '1px solid rgba(192,30,48,0.2)', marginBottom: 10 }}>
-          <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--color-3-accent-personality)' }} />
-          <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--color-3-accent-personality)' }}>
-            <Link href={`/workspace/events/${id}`} style={{ color: 'inherit', textDecoration: 'none' }}>{event.title}</Link> / Registrations
-          </span>
-        </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
-          <div>
-            <h1 style={{ margin: '0 0 6px', fontSize: 'clamp(1.4rem, 2.6vw, 2rem)', fontWeight: 700, color: 'var(--text-primary)' }}>Registrations</h1>
-            <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 14 }}>
-              Attendee ticket passes, payment verification, and manual check-in status.
-            </p>
-          </div>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            {canManage && (
-              <a
-                href={`/api/events/${id}/exports/badges`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn"
-                style={{ fontSize: 13, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                title="Download printable A4 sheets of attendee badges with individual QR codes"
+    <WorkspaceAmbientShell>
+      <WorkspaceTopBar
+        userId={identity.id}
+        fullName={identity.fullName}
+        avatarUrl={identity.avatarUrl}
+      />
+
+      <div className="space-y-5">
+        <section className="rounded-[22px] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-5 sm:p-6 shadow-[0_14px_34px_-18px_rgba(32,32,32,0.12)] border border-black/[0.04] dark:border-white/[0.06] space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <Link
+                href={`/workspace/events/${id}`}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#777570] dark:text-[#A39E96] hover:text-[#202020] no-underline mb-1.5"
               >
-                <span>Print QR Badges (PDF)</span>
-              </a>
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>{event.title}</span>
+              </Link>
+              <h1 className="m-0 font-display text-[26px] sm:text-[32px] font-medium leading-[1.12] tracking-[-0.025em] text-[#202020] dark:text-[#F4F3EF]">
+                Registrations
+              </h1>
+              <p className="mt-1 mb-0 text-xs text-[#777570] dark:text-[#A39E96]">
+                Attendee ticket passes, payment verification, and manual check-in status
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {canManage && (
+                <a
+                  href={`/api/events/${id}/exports/badges`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center rounded-full bg-[#EAE7E0] dark:bg-[#2A2825] px-4 py-2 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] no-underline hover:opacity-85"
+                >
+                  Print QR Badges (PDF)
+                </a>
+              )}
+              <Link
+                href={`/workspace/events/${id}/checkin`}
+                className="inline-flex items-center rounded-full bg-[#C51E2E] hover:bg-[#A61725] px-4 py-2 text-xs font-medium text-white no-underline"
+              >
+                QR Check-in →
+              </Link>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-end gap-8 pt-1">
+            <div>
+              <div className="font-display text-[30px] font-light leading-none tabular-nums text-[#202020] dark:text-[#F4F3EF]">
+                {normalized.length}
+              </div>
+              <div className="mt-1 text-[11px] text-[#777570]">Total</div>
+            </div>
+            <div>
+              <div className="font-display text-[30px] font-light leading-none tabular-nums text-emerald-700 dark:text-emerald-400">
+                {confirmedCount}
+              </div>
+              <div className="mt-1 text-[11px] text-[#777570]">Confirmed</div>
+            </div>
+            <div>
+              <div className="font-display text-[30px] font-light leading-none tabular-nums text-[#C51E2E]">
+                {checkedInCount}
+              </div>
+              <div className="mt-1 text-[11px] text-[#777570]">Checked In</div>
+            </div>
+            {event.is_paid && (
+              <div>
+                <div className="font-display text-[30px] font-light leading-none tabular-nums text-[#202020] dark:text-[#F4F3EF]">
+                  {pendingPayment}
+                </div>
+                <div className="mt-1 text-[11px] text-[#777570]">Pending Payment</div>
+              </div>
             )}
-            <Link href={`/workspace/events/${id}/checkin`} className="btn btn-primary" style={{ fontSize: 13, fontWeight: 600 }}>
-              QR Check-in →
-            </Link>
           </div>
-        </div>
-        <div className="mt-4">
+
           <EventSubNav eventId={id} />
-        </div>
-      </div>
+        </section>
 
-      {/* Stats */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(120px,1fr))', gap: 16, marginTop: 24 }}>
-        <div className="card" style={{ textAlign: 'center', padding: '18px 12px' }}>
-          <div style={{ fontSize: '1.8rem', fontWeight: 700 }}>{normalized.length}</div>
-          <div className="card-meta" style={{ margin: 0, fontSize: 11 }}>Total</div>
-        </div>
-        <div className="card" style={{ textAlign: 'center', padding: '18px 12px' }}>
-          <div style={{ fontSize: '1.8rem', fontWeight: 700, color: 'var(--success)' }}>{confirmedCount}</div>
-          <div className="card-meta" style={{ margin: 0, fontSize: 11 }}>Confirmed</div>
-        </div>
-        <div className="card" style={{ textAlign: 'center', padding: '18px 12px' }}>
-          <div style={{ fontSize: '1.8rem', fontWeight: 700 }}>{checkedInCount}</div>
-          <div className="card-meta" style={{ margin: 0, fontSize: 11 }}>Checked In</div>
-        </div>
-        {event.is_paid && (
-          <div className="card" style={{ textAlign: 'center', padding: '18px 12px' }}>
-            <div style={{ fontSize: '1.8rem', fontWeight: 700, color: pendingPayment > 0 ? 'var(--accent-ink)' : 'var(--text-muted)' }}>{pendingPayment}</div>
-            <div className="card-meta" style={{ margin: 0, fontSize: 12 }}>Pending Payment</div>
-          </div>
-        )}
+        <section>
+          <RegistrationsAdminClient
+            eventId={id}
+            registrations={normalized}
+            canVerifyPayments={Boolean(canManage)}
+          />
+        </section>
       </div>
-
-      <div style={{ marginTop: 32 }}>
-        <RegistrationsAdminClient
-          eventId={id}
-          registrations={normalized}
-          canVerifyPayments={Boolean(canManage)}
-        />
-      </div>
-    </div>
+    </WorkspaceAmbientShell>
   );
 }

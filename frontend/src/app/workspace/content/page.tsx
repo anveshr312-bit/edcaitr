@@ -22,6 +22,10 @@ import {
   X,
 } from 'lucide-react';
 import defaultContent from '../../../data/siteContent.json';
+import {
+  WorkspaceAmbientShell,
+  WorkspaceTopBar,
+} from '../../../components/workspace/WorkspacePillNav';
 
 interface SpeakerItem {
   id: string;
@@ -174,8 +178,10 @@ export default function WorkspaceContentCMSPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--surface-base,#0c0c0e)] text-[var(--ink-primary,#f3f3f5)] p-4 sm:p-6 lg:p-10 font-sans">
-      <div className="mx-auto max-w-6xl">
+    <WorkspaceAmbientShell>
+      <WorkspaceTopBar />
+      <div className="rounded-[24px] bg-[#202020] dark:bg-[#191816] text-[#FCFBF8] p-5 sm:p-8 shadow-[0_18px_42px_-18px_rgba(20,20,20,0.4)] font-sans">
+        <div className="mx-auto max-w-6xl">
         {/* Navigation Breadcrumb & Header */}
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
           <div>
@@ -725,5 +731,6 @@ export default function WorkspaceContentCMSPage() {
         )}
       </div>
     </div>
+    </WorkspaceAmbientShell>
   );
 }

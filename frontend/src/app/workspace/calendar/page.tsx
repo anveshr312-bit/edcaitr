@@ -1,10 +1,12 @@
-import React from 'react';
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { ArrowLeft, Calendar } from 'lucide-react';
 import { createClient } from '../../../lib/supabase/server';
 import { createAdminClient, getUserRole } from '../../../lib/auth/authorization';
+import { getMemberHeaderContext } from '../../../lib/analytics/serverAnalytics';
 import EventCalendar from '../../../components/workspace/EventCalendar';
+import {
+  WorkspaceAmbientShell,
+  WorkspaceTopBar,
+} from '../../../components/workspace/WorkspacePillNav';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,29 +35,19 @@ export default async function WorkspaceCalendarPage() {
   }
 
   const admin = createAdminClient();
-  const { data: profile } = await admin
-    .from('profiles')
-    .select('domain')
-    .eq('id', user.id)
-    .maybeSingle();
+  const [identity, { data: profile }] = await Promise.all([
+    getMemberHeaderContext(user.id),
+    admin.from('profiles').select('domain').eq('id', user.id).maybeSingle(),
+  ]);
 
   return (
-    <div className="mx-auto w-full max-w-[1240px] px-3 py-4 sm:px-6 sm:py-8 space-y-4 sm:space-y-6">
-      {/* Top Breadcrumb */}
-      <div className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
-        <Link
-          href="/workspace"
-          className="inline-flex items-center gap-1.5 font-medium transition-colors hover:text-[#C01E30]"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Workspace</span>
-        </Link>
-        <span>/</span>
-        <span className="font-semibold text-[var(--color-2-mood)]">Master Calendar &amp; Pipeline</span>
-      </div>
-
-      {/* Calendar Component */}
+    <WorkspaceAmbientShell>
+      <WorkspaceTopBar
+        userId={identity.id}
+        fullName={identity.fullName}
+        avatarUrl={identity.avatarUrl}
+      />
       <EventCalendar userRole={role} userDomain={profile?.domain ?? null} />
-    </div>
+    </WorkspaceAmbientShell>
   );
 }
