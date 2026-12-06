@@ -232,7 +232,7 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
         code: item.code,
         summary: item.summary,
         link: item.link || (events.some(event => event.slug === item.linkedSlug) ? `/events/${item.linkedSlug}` : undefined),
-        alt: `${item.title} — EDC AITR`,
+        alt: `${item.title} — EDC Acropolis`,
       })),
     [initiativesList, events]
   );
@@ -277,7 +277,7 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
 
             <p className="m-0 max-w-[46ch] text-[15px] leading-[1.6] text-[var(--ink-secondary)]">
               {summitConfig.summary ||
-                'Our annual campus conclave bringing founders, keynote speakers, angel investors, and student builders together at AITR Indore.'}
+                'Our annual campus conclave bringing founders, keynote speakers, angel investors, and student builders together at Acropolis Group of Institutions, Indore.'}
             </p>
 
             <dl className="m-0 grid grid-cols-2 gap-4 border-y border-[var(--border-hairline)] py-3.5">
@@ -290,7 +290,7 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
               <div>
                 <dt className="text-xs font-medium text-[var(--ink-muted)]">Venue</dt>
                 <dd className="m-0 mt-1 text-[13px] font-medium leading-snug text-[var(--color-2-mood)]">
-                  {summitConfig.venue || 'AITR Main Auditorium, Indore'}
+                  {summitConfig.venue || 'Acropolis Main Auditorium, Indore'}
                 </dd>
               </div>
             </dl>
@@ -317,7 +317,7 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
                   </span>
                 </h2>
                 <span className="text-xs font-medium text-[var(--ink-muted)]">
-                  EDC AITR · Acropolis Indore
+                  EDC Acropolis · Indore
                 </span>
               </div>
               <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-[var(--border-hairline)] pt-3.5 sm:mt-8 sm:gap-6 sm:pt-5">
@@ -330,7 +330,7 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
                 <div>
                   <dt className="text-xs font-medium text-[var(--ink-muted)]">Venue</dt>
                   <dd className="mt-0.5 text-[13px] font-medium text-[var(--color-2-mood)] sm:mt-1 sm:text-[15px]">
-                    {summitConfig.venue || 'AITR Main Auditorium, Indore'}
+                    {summitConfig.venue || 'Acropolis Main Auditorium, Indore'}
                   </dd>
                 </div>
               </dl>
@@ -338,7 +338,7 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
             <div className="flex flex-col justify-between lg:col-span-6 lg:border-l lg:border-[var(--border-hairline)] lg:pl-10 xl:pl-12">
               <p className="max-w-[52ch] text-sm leading-[1.6] text-[var(--ink-secondary)] sm:text-[1.0625rem] sm:leading-[1.7]">
                 {summitConfig.summary ||
-                  'Our annual campus conclave bringing founders, keynote speakers, angel investors, and student builders together at AITR Indore.'}
+                  'Our annual campus conclave bringing founders, keynote speakers, angel investors, and student builders together at Acropolis Group of Institutions, Indore.'}
               </p>
               {fokusEvent && (
                 <div className="mt-4 flex flex-wrap items-center gap-4 sm:mt-8">
@@ -925,9 +925,14 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
         <div className="studio-card p-5 sm:p-8 lg:p-10">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4 sm:pb-6">
             <h2 className="font-display m-0 text-[1.65rem] sm:text-3xl font-semibold text-[var(--color-2-mood)]">Reach Out to Us</h2>
-            <a href="https://instagram.com/edc_acropolis" target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] px-3.5 py-2 text-xs font-medium text-[var(--color-2-mood)] hover:border-[#C01E30] hover:text-[#C01E30] sm:gap-2 sm:py-2 sm:text-sm">
-              <Camera className="h-4 w-4" strokeWidth={1.5} />@edc_acropolis<ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
-            </a>
+            <div className="flex flex-wrap items-center gap-2">
+              <a href="https://instagram.com/edc_acropolis" target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] px-3.5 py-2 text-xs font-medium text-[var(--color-2-mood)] hover:border-[#C01E30] hover:text-[#C01E30] sm:gap-2 sm:py-2 sm:text-sm">
+                <Camera className="h-4 w-4" strokeWidth={1.5} />@edc_acropolis<ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </a>
+              <a href="https://www.linkedin.com/company/edc-acropolis" target="_blank" rel="noreferrer" className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-1.5 rounded-lg border border-[var(--border-strong)] px-3.5 py-2 text-xs font-medium text-[var(--color-2-mood)] hover:border-[#C01E30] hover:text-[#C01E30] sm:gap-2 sm:py-2 sm:text-sm">
+                LinkedIn<ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.5} />
+              </a>
+            </div>
           </div>
 
           {/* Mobile Editorial Stacked Pathways (No cramped tabs or hidden pathways) */}
@@ -954,7 +959,7 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
           <div className="hidden sm:grid sm:grid-cols-3 gap-6 pt-6">
             {reachPathways.map((item, index) => <div key={item.id} className={`flex flex-col justify-between space-y-3 ${index > 0 ? 'border-l border-[var(--border-hairline)] pl-6' : ''}`}><div><p className="m-0 text-xs font-medium text-[#C01E30] dark:text-[#E67C87]">{item.tag}</p><h3 className="font-display mt-1.5 text-base font-medium text-[var(--color-2-mood)]">{item.title}</h3><p className="mt-1.5 text-sm leading-relaxed text-[var(--ink-secondary)]">{item.body}</p></div><Link href={item.href} className="inline-flex items-center gap-2 self-start rounded-lg border border-[var(--border-strong)] px-4 py-2 text-sm font-medium text-[var(--color-2-mood)] hover:border-[#C01E30] transition-colors">{item.action}<ArrowRight className="h-3.5 w-3.5" strokeWidth={1.5} /></Link></div>)}
           </div>
-          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--border-hairline)] pt-4 text-xs font-medium text-[var(--ink-muted)] sm:mt-8 sm:gap-x-5 sm:gap-y-2 sm:pt-5"><span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 shrink-0 text-[#C01E30]" strokeWidth={1.5} />Acropolis Institute of Technology &amp; Research, Manglia Square, Indore</span><span className="inline-flex items-center gap-1.5"><Handshake className="h-3.5 w-3.5 shrink-0 text-[#C01E30]" strokeWidth={1.5} />Backed by AIIH Foundation</span></div>
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--border-hairline)] pt-4 text-xs font-medium text-[var(--ink-muted)] sm:mt-8 sm:gap-x-5 sm:gap-y-2 sm:pt-5"><span className="inline-flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 shrink-0 text-[#C01E30]" strokeWidth={1.5} />Acropolis Group of Institutions, Manglia Square, Indore</span><span className="inline-flex items-center gap-1.5"><Handshake className="h-3.5 w-3.5 shrink-0 text-[#C01E30]" strokeWidth={1.5} />Backed by AIIH Foundation</span></div>
         </div>
       </section>
       )}

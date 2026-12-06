@@ -1,5 +1,5 @@
 /**
- * Transactional Email Templates for EDC AITR Candidate Applications
+ * Transactional Email Templates for EDC Acropolis Candidate Applications
  * Supports Brevo transactional API with fallback graceful logging.
  */
 
@@ -13,7 +13,7 @@ function escapeHtml(text: string): string {
 
 const ROLE_LABELS: Record<string, string> = {
   core_team_application: 'EDC Core Team Member',
-  advisor_application: 'EDC Faculty / Industry Advisor',
+  advisor_application: 'EDC Advisor',
   alumni_verification: 'EDC Alumni Connect Membership',
   promotion_nomination: 'Advisor Promotion Nomination',
 };
@@ -38,7 +38,7 @@ export interface ApplicationDecisionEmailParams {
 async function sendBrevoEmail(to: { email: string; name: string }, subject: string, htmlContent: string) {
   const apiKey = process.env.BREVO_API_KEY;
   const senderEmail = process.env.BREVO_SENDER_EMAIL || 'edc@acropolis.in';
-  const senderName = process.env.BREVO_SENDER_NAME || 'EDC AITR';
+  const senderName = process.env.BREVO_SENDER_NAME || 'EDC Acropolis';
 
   if (!apiKey || apiKey.includes('your-brevo')) {
     console.log(`[Email Mock/Dev] Would dispatch email to ${to.email} | Subject: "${subject}"`);
@@ -85,7 +85,7 @@ export async function sendApplicationReceivedEmail(params: ApplicationReceivedEm
     <head>
       <meta charset="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-      <title>Application Received — EDC AITR</title>
+      <title>Application Received — EDC Acropolis</title>
     </head>
     <body style="margin:0;padding:0;background-color:#F4F4F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#121316;">
       <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#F4F4F6;padding:36px 16px;">
@@ -97,10 +97,10 @@ export async function sendApplicationReceivedEmail(params: ApplicationReceivedEm
               <tr>
                 <td style="background-color:#121316;padding:32px 28px;text-align:center;">
                   <div style="font-size:24px;font-weight:800;color:#FFFFFF;letter-spacing:-0.03em;">
-                    EDC <span style="color:#C01E30;">AITR</span>
+                    EDC <span style="color:#C01E30;">Acropolis</span>
                   </div>
                   <div style="font-size:12px;font-weight:500;color:#A4A4A8;margin-top:4px;">
-                    Entrepreneurship Development Cell · Acropolis Indore
+                    Entrepreneurship Development Cell · Acropolis Group of Institutions, Indore
                   </div>
                   <div style="margin-top:16px;">
                     <span style="display:inline-block;padding:4px 14px;border-radius:999px;background-color:rgba(192,30,48,0.2);border:1px solid rgba(192,30,48,0.4);color:#F87171;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">
@@ -156,7 +156,7 @@ export async function sendApplicationReceivedEmail(params: ApplicationReceivedEm
                   <div style="font-size:13px;line-height:1.6;color:#52525B;">
                     <strong>Next Steps:</strong>
                     <ul style="margin:8px 0 0;padding-left:20px;">
-                      <li>Applications are reviewed by the EDC Executive Board &amp; Faculty Advisors.</li>
+                      <li>Applications are reviewed by the EDC Executive Board &amp; Advisors.</li>
                       <li>You will receive an automated notification immediately once a formal decision is recorded.</li>
                       <li>You can track your live application status anytime in your portal account.</li>
                     </ul>
@@ -174,10 +174,10 @@ export async function sendApplicationReceivedEmail(params: ApplicationReceivedEm
               <tr>
                 <td style="background-color:#FAFAFC;border-top:1px solid #EBEBF0;padding:20px 28px;text-align:center;font-size:12px;color:#71717A;">
                   <p style="margin:0 0 4px;font-weight:600;color:#121316;">
-                    Entrepreneurship Development Cell (EDC AITR)
+                    Entrepreneurship Development Cell (EDC Acropolis)
                   </p>
                   <p style="margin:0;font-size:11px;">
-                    Acropolis Institute of Technology &amp; Research · Manglia Square, Indore, MP 453771<br />
+                    Acropolis Group of Institutions · Manglia Square, Indore, MP 453771<br />
                     Backed by AIIH Foundation · IIC (MoE Innovation Cell) Affiliated
                   </p>
                 </td>
@@ -193,7 +193,7 @@ export async function sendApplicationReceivedEmail(params: ApplicationReceivedEm
 
   return sendBrevoEmail(
     { email: params.recipientEmail, name: params.recipientName },
-    `Application Received: ${roleName} — EDC AITR`,
+    `Application Received: ${roleName} — EDC Acropolis`,
     htmlContent
   );
 }
@@ -209,8 +209,8 @@ export async function sendApplicationDecisionEmail(params: ApplicationDecisionEm
   });
 
   const subject = isApproved
-    ? `🎉 Welcome to EDC AITR! Application Approved for ${roleName}`
-    : `Application Status Update: ${roleName} — EDC AITR`;
+    ? `🎉 Welcome to EDC Acropolis! Application Approved for ${roleName}`
+    : `Application Status Update: ${roleName} — EDC Acropolis`;
 
   const badgeBg = isApproved ? 'rgba(34,197,94,0.15)' : 'rgba(113,113,122,0.15)';
   const badgeBorder = isApproved ? 'rgba(34,197,94,0.4)' : 'rgba(113,113,122,0.4)';
@@ -235,10 +235,10 @@ export async function sendApplicationDecisionEmail(params: ApplicationDecisionEm
               <tr>
                 <td style="background-color:#121316;padding:34px 28px;text-align:center;">
                   <div style="font-size:24px;font-weight:800;color:#FFFFFF;letter-spacing:-0.03em;">
-                    EDC <span style="color:#C01E30;">AITR</span>
+                    EDC <span style="color:#C01E30;">Acropolis</span>
                   </div>
                   <div style="font-size:12px;font-weight:500;color:#A4A4A8;margin-top:4px;">
-                    Entrepreneurship Development Cell · Acropolis Indore
+                    Entrepreneurship Development Cell · Acropolis Group of Institutions, Indore
                   </div>
                   <div style="margin-top:16px;">
                     <span style="display:inline-block;padding:5px 16px;border-radius:999px;background-color:${badgeBg};border:1px solid ${badgeBorder};color:${badgeColor};font-size:11px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;">
@@ -305,10 +305,10 @@ export async function sendApplicationDecisionEmail(params: ApplicationDecisionEm
               <tr>
                 <td style="background-color:#FAFAFC;border-top:1px solid #EBEBF0;padding:20px 28px;text-align:center;font-size:12px;color:#71717A;">
                   <p style="margin:0 0 4px;font-weight:600;color:#121316;">
-                    Entrepreneurship Development Cell (EDC AITR)
+                    Entrepreneurship Development Cell (EDC Acropolis)
                   </p>
                   <p style="margin:0;font-size:11px;">
-                    Acropolis Institute of Technology &amp; Research · Manglia Square, Indore, MP 453771<br />
+                    Acropolis Group of Institutions · Manglia Square, Indore, MP 453771<br />
                     Backed by AIIH Foundation · IIC (MoE Innovation Cell) Affiliated
                   </p>
                 </td>

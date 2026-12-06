@@ -9,12 +9,12 @@ import { useThemeToggle } from '../../context/ThemeContext';
 import { MOTION_TRACKS, OVERLAY_Z, useFocusTrap, useMotionSystem } from '../../context/MotionContext';
 
 const ROUTES = [
-  { title: 'Home', subtitle: 'Return to the EDC AITR homepage', href: '/', terms: 'start landing' },
+  { title: 'Home', subtitle: 'Return to the EDC Acropolis homepage', href: '/', terms: 'start landing' },
   { title: 'Events', subtitle: 'Explore upcoming EDC events', href: '/events', terms: 'calendar workshops summit' },
   { title: 'About EDC', subtitle: 'Learn about the Entrepreneurship Development Cell', href: '/about', terms: 'about mission vision' },
-  { title: 'Team', subtitle: 'Meet the EDC AITR team', href: '/team', terms: 'people members leadership' },
-  { title: 'Contact', subtitle: 'Get in touch with EDC AITR', href: '/contact', terms: 'email message' },
-  { title: 'Sign in', subtitle: 'Access your EDC AITR account', href: '/account/dashboard', terms: 'login account authentication' },
+  { title: 'Core Team', subtitle: 'Meet the EDC Acropolis Core Team', href: '/team', terms: 'people members leadership advisors' },
+  { title: 'Contact', subtitle: 'Get in touch with EDC Acropolis', href: '/contact', terms: 'email message' },
+  { title: 'Sign in', subtitle: 'Access your EDC Acropolis account', href: '/account/dashboard', terms: 'login account authentication' },
   { title: 'Participant portal', subtitle: 'Open participant services', href: '/portal', terms: 'registration ticket participant' },
   { title: 'Workspace', subtitle: 'Open the authorized EDC workspace', href: '/workspace', terms: 'operations dashboard team' },
 ] as const;
@@ -172,7 +172,7 @@ export function AppCommandPalette() {
             transition={reducedMotion ? { duration: 0.01 } : MOTION_TRACKS.portalOperational.spring}
             onClick={(event) => event.stopPropagation()}
           >
-            <h2 id={titleId} className="sr-only">EDC AITR Quick Jump</h2>
+            <h2 id={titleId} className="sr-only">EDC Acropolis Quick Jump</h2>
             <div className="flex items-center gap-3 border-b border-[var(--border-hairline)] px-4 py-3">
               <Search className="h-4 w-4 shrink-0 text-[#C01E30] dark:text-[#F87171]" />
               <input
@@ -183,7 +183,7 @@ export function AppCommandPalette() {
                 aria-autocomplete="list"
                 aria-controls={listId}
                 aria-activedescendant={results.length ? `${listId}-${activeIndex}` : undefined}
-                aria-label="Search EDC AITR pages"
+                aria-label="Search EDC Acropolis pages"
                 value={query}
                 onChange={(event) => {
                   setQuery(event.target.value);

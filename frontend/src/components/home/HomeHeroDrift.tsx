@@ -127,7 +127,7 @@ export function HomeHeroDrift() {
         <div className="relative z-10 mx-auto flex max-w-[1200px] flex-col items-center px-4 py-10 text-center sm:px-6 sm:py-20 lg:py-24">
           <div className="inline-flex items-center gap-2 text-xs font-medium tracking-[0.01em] text-[var(--ink-secondary)] sm:gap-2.5 sm:text-[13px]">
             <span aria-hidden="true" className="hidden h-px w-5 bg-[#C01E30]/65 sm:inline-block" />
-            <span>{hero.eyebrow || 'Entrepreneurship Development Cell · Acropolis Indore'}</span>
+            <span>{hero.eyebrow || 'Entrepreneurship Development Cell · Acropolis Group of Institutions, Indore'}</span>
             <span aria-hidden="true" className="hidden h-px w-5 bg-[#C01E30]/65 sm:inline-block" />
           </div>
           <div className="mt-3.5 w-full max-w-[1060px] text-[clamp(2rem,4.9vw,4.35rem)] sm:mt-6">
@@ -143,7 +143,7 @@ export function HomeHeroDrift() {
             />
           </div>
           <p className="mx-auto mt-3.5 max-w-[56ch] text-[14.5px] leading-[1.58] text-[var(--ink-secondary)] sm:mt-6 sm:text-[1.0625rem] sm:leading-[1.65]">
-            {hero.description || 'Operating in partnership with the AIIH Foundation (Acropolis Institutional Incubation Hub), EDC AITR guides student builders from first hardware prototype to DPIIT recognition, pre-incubation grants, and angel investment across Central India.'}
+            {hero.description || 'Operating in partnership with the AIIH Foundation (Acropolis Institutional Incubation Hub), EDC Acropolis guides student builders from first hardware prototype to DPIIT recognition, pre-incubation grants, and angel investment across Central India.'}
           </p>
           <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 sm:mt-8 sm:gap-3.5">
             <LiquidButton variant={primaryBtn.variant || 'crimson-solid'} onClick={() => router.push(primaryBtn.link || '/events')}>

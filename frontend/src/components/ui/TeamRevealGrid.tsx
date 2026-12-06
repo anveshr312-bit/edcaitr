@@ -102,9 +102,9 @@ function Portrait({ member, active }: { member: TeamRevealMember; active: boolea
 }
 
 export function TeamRevealGrid({
-  eyebrow = "Institutional Leadership & Execution",
-  title = "EDC ANCHORS",
-  description = "The institutional leadership, strategic advisors, and student operators piloting Central India’s premier venture ecosystem.",
+  eyebrow = "Leadership & Execution",
+  title = "EDC CORE TEAM",
+  description = "The strategic advisors and student operators piloting Central India’s premier venture ecosystem.",
   members = [],
   activeMemberId,
   defaultActiveMemberId,
@@ -162,10 +162,8 @@ export function TeamRevealGrid({
       <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 sm:gap-8 justify-items-center">
         {members.map((member) => {
           const statusText =
-            member.tier === 'director'
-              ? 'Directorate'
-              : member.tier === 'advisor'
-              ? 'Faculty Advisor'
+            member.tier === 'advisor'
+              ? 'Advisor'
               : 'Core Team';
 
           return (

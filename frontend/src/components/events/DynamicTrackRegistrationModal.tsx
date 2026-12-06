@@ -161,7 +161,7 @@ export const DynamicTrackRegistrationModal: React.FC<DynamicTrackRegistrationMod
   );
   const trackUpiId = selectedTrack?.pricing.upiId || event.upiId || 'edcaitr.events@icici';
   const upiUri = `upi://pay?pa=${encodeURIComponent(trackUpiId)}&pn=${encodeURIComponent(
-    'EDC AITR Indore'
+    'EDC Acropolis Indore'
   )}&am=${priceInfo.amountInr}&cu=INR&tn=${encodeURIComponent(
     `${event.title} - ${selectedTrack?.name ?? 'Pass'}`
   )}`;
@@ -884,7 +884,7 @@ export const DynamicTrackRegistrationModal: React.FC<DynamicTrackRegistrationMod
                   </p>
                 )}
                 <div>
-                  <p className="text-xs text-[var(--ink-muted)]">Official EDC AITR UPI ID</p>
+                  <p className="text-xs text-[var(--ink-muted)]">Official EDC Acropolis UPI ID</p>
                   <div className="mt-1 flex items-center gap-2">
                     <code className="text-xs font-semibold text-[var(--color-2-mood)] bg-[var(--surface)] border border-[var(--border-strong)] rounded-[6px] px-2.5 py-1.5 flex-1 truncate tabular-nums">
                       {trackUpiId}

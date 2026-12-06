@@ -42,11 +42,11 @@ export default function AboutClient() {
       <section className="card p-4 sm:p-10">
         <div className="max-w-3xl">
           <h1 className="mb-2 font-display text-2xl sm:text-4xl font-semibold leading-tight text-[var(--text-primary)]">
-            {about.heroTitle || 'About EDC AITR'}
+            {about.heroTitle || 'About EDC Acropolis'}
           </h1>
           <p className="m-0 text-xs sm:text-[15px] leading-relaxed text-[var(--text-secondary)] max-w-[64ch]">
             {about.heroSubtitle ||
-              'The Entrepreneurship Development Cell (EDC) & AIIH Foundation at Acropolis Institute of Technology and Research, Indore.'}
+              'The Entrepreneurship Development Cell (EDC) & AIIH Foundation of Acropolis Group of Institutions, Indore.'}
           </p>
         </div>
       </section>
@@ -175,7 +175,7 @@ export default function AboutClient() {
           Browse Events &amp; E-Summit
         </Link>
         <Link href="/team" className="btn">
-          Meet Leadership &amp; Teams
+          Meet Core Team &amp; Advisors
         </Link>
         <Link href="/contact" className="btn">
           Contact &amp; Partnerships

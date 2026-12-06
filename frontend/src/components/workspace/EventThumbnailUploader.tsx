@@ -24,7 +24,7 @@ const PRESET_BANNERS: Array<{ label: string; src: string; alt: string }> = [
   {
     label: 'Summit Stage',
     src: EDITORIAL_IMAGES.summitStage,
-    alt: 'Main auditorium summit stage at AITR Indore',
+    alt: 'Main auditorium summit stage at Acropolis Indore',
   },
   {
     label: 'Hackathon Sprint',
@@ -86,7 +86,7 @@ export const EventThumbnailUploader: React.FC<EventThumbnailUploaderProps> = ({
       const result = await validateAndStoreEventThumbnail(file);
       onChange({
         bannerImage: result.assetRef,
-        bannerAlt: bannerAlt.trim() || `${eventTitle || 'EDC AITR Event'} cover artwork`,
+        bannerAlt: bannerAlt.trim() || `${eventTitle || 'EDC Acropolis Event'} cover artwork`,
         thumbnailMeta: result.meta,
       });
       if (isIndexedDbMediaRef(previousRef) && previousRef !== result.assetRef) {
@@ -278,7 +278,7 @@ export const EventThumbnailUploader: React.FC<EventThumbnailUploaderProps> = ({
               type="text"
               value={bannerAlt}
               onChange={(e) => onChange({ bannerAlt: e.target.value })}
-              placeholder="e.g. Founders speaking on the AITR main auditorium stage"
+              placeholder="e.g. Founders speaking on the Acropolis main auditorium stage"
               className="studio-input text-xs"
             />
           </div>

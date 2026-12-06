@@ -69,7 +69,7 @@ export default function MfaPage() {
     try {
       const { data, error } = await supabase.auth.mfa.enroll({
         factorType: 'totp',
-        issuer: 'EDC AITR',
+        issuer: 'EDC Acropolis',
         friendlyName: 'Director Authenticator',
       });
       if (error) throw error;

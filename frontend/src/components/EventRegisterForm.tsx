@@ -178,7 +178,7 @@ export default function EventRegisterForm({
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Affiliation:</span>
-              <span className="font-medium truncate max-w-[200px]">{organization || 'Acropolis Institute'}</span>
+              <span className="font-medium truncate max-w-[200px]">{organization || 'Acropolis Group of Institutions'}</span>
             </div>
             {enrollmentNo && (
               <div className="flex justify-between">
@@ -280,7 +280,7 @@ export default function EventRegisterForm({
               onChange={(e) => setOrganization(e.target.value)}
               placeholder={
                 category.includes('student')
-                  ? 'e.g. Acropolis Institute of Technology & Research (AITR)'
+                  ? 'e.g. Acropolis Group of Institutions, Indore'
                   : 'e.g. Venture Name / Company'
               }
               className="w-full px-3.5 py-2.5 rounded-xl border border-border/60 bg-background text-foreground text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-[#C01E30]/40 transition-all"

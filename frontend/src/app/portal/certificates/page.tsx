@@ -48,7 +48,7 @@ export default async function ParticipantCertificatesPage() {
           Your Verified Certificates
         </h1>
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)]">
-          Cryptographically issued achievement credentials and official participation certificates for completed EDC AITR summits, hackathons, and bootcamps.
+          Cryptographically issued achievement credentials and official participation certificates for completed EDC Acropolis summits, hackathons, and bootcamps.
         </p>
       </div>
 
@@ -95,7 +95,7 @@ export default async function ParticipantCertificatesPage() {
                     {c.title}
                   </h2>
                   <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                    {ev?.title ?? 'EDC AITR Event'}
+                    {ev?.title ?? 'EDC Acropolis Event'}
                   </p>
 
                   <div className="mt-6 flex items-center justify-between border-t border-[var(--border-hairline)] pt-4 text-xs text-[var(--text-muted)]">

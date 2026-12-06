@@ -548,7 +548,7 @@ export default function DeveloperStudioPage() {
           enabled: true,
           headline: poster.headline,
           subline: poster.subline,
-          badge: poster.badge || 'EDC AITR Special Conclave',
+          badge: poster.badge || 'EDC Acropolis Special Conclave',
           posterImage: poster.posterImage || poster.imageUrl || '',
           ctaText: poster.ctaText || 'Explore Live Events',
           ctaLink: poster.ctaLink || '/events',
@@ -717,7 +717,7 @@ export default function DeveloperStudioPage() {
               { id: 'about', label: 'About Section', icon: Globe },
               { id: 'contact', label: 'Contact Desks', icon: Mail },
               { id: 'events', label: 'Events Hub', icon: Zap },
-              { id: 'team', label: 'EDC Anchors', icon: Users },
+              { id: 'team', label: 'EDC Core Team', icon: Users },
               { id: 'navigation', label: 'Navigation Bar', icon: Compass },
               { id: 'posters', label: 'Poster Designer', icon: Paintbrush },
               { id: 'workspace', label: 'Workspace', icon: Sliders },
@@ -910,7 +910,7 @@ export default function DeveloperStudioPage() {
                   { key: 'investors', label: 'Angel Investors Coverflow (6)', icon: Target },
                   { key: 'initiatives', label: 'Initiatives & Hackathons (6)', icon: Grid },
                   { key: 'metrics', label: 'Audited Impact Metrics (6)', icon: Hash },
-                  { key: 'team', label: 'Anchors & Leadership Roles', icon: Users },
+                  { key: 'team', label: 'Core Team & Advisors', icon: Users },
                   { key: 'footer', label: 'Site Footer & Custom Poster', icon: Box },
                   { key: 'eventsDesk', label: 'Events Desk / Workspace Nav', icon: Sliders },
                 ]
@@ -1296,7 +1296,7 @@ export default function DeveloperStudioPage() {
             <div className={`h-9 border-b flex items-center justify-between px-4 text-xs font-mono select-none ${isDarkCanvas ? 'bg-[#171719] border-white/10 text-neutral-400' : 'bg-neutral-50 border-neutral-200 text-neutral-600'}`}>
               <div className="flex items-center gap-2">
                 <Globe className="h-3.5 w-3.5 text-neutral-500" strokeWidth={1.5} />
-                <span className="font-medium">edc.aitr.ac.in/{activeStudioPage === 'home' ? '' : activeStudioPage}</span>
+                <span className="font-medium">edc.acropolis.in/{activeStudioPage === 'home' ? '' : activeStudioPage}</span>
               </div>
               <span className="text-[11px] text-neutral-500">
                 Click any element to inspect
@@ -1923,7 +1923,7 @@ export default function DeveloperStudioPage() {
                         </span>
                       )}
                       <span className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-medium text-neutral-300">
-                        EDC Anchors
+                        EDC Core Team
                       </span>
                       <span className="px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs font-medium text-neutral-300">
                         Dashboard
@@ -1934,17 +1934,17 @@ export default function DeveloperStudioPage() {
               )}
 
               {/* ─────────────────────────────────────────────────────────────
-                  PAGE 5: EDC ANCHORS & TEAM (/team)
+                  PAGE 5: EDC CORE TEAM (/team)
               ───────────────────────────────────────────────────────────── */}
               {activeStudioPage === 'team' && (
                 <div id="canvas-team" className="space-y-6">
                   <div className="border-b border-white/10 pb-4 flex items-center justify-between">
                     <div>
                       <span className="text-xs font-bold uppercase tracking-wider text-[#C01E30]">Directory Editor</span>
-                      <h2 className="text-2xl font-black">EDC Anchors &amp; Core Team Members</h2>
+                      <h2 className="text-2xl font-black">EDC Core Team &amp; Advisors</h2>
                     </div>
                     <span className="text-xs px-3 py-1 rounded-full bg-[#C01E30]/20 text-[#C01E30] font-bold">
-                      {(content.team || []).length} Anchors Registered
+                      {(content.team || []).length} Members Registered
                     </span>
                   </div>
 
@@ -2350,7 +2350,7 @@ export default function DeveloperStudioPage() {
                     <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Section Heading / Title</label>
                     <input
                       type="text"
-                      value={content.sectionHeaders?.team?.title || 'EDC Anchors & Mentors'}
+                      value={content.sectionHeaders?.team?.title || 'EDC Core Team & Advisors'}
                       onChange={(e) =>
                         updateContent((prev) => ({
                           ...prev,
@@ -2369,7 +2369,7 @@ export default function DeveloperStudioPage() {
                     <label className="text-[10px] font-semibold text-neutral-400 block mb-1">Section Subtitle / Description</label>
                     <textarea
                       rows={2}
-                      value={content.sectionHeaders?.team?.subtitle || 'Faculty patrons, advisory heads, and student leads architecting Central India\'s premier collegiate entrepreneurship cell.'}
+                      value={content.sectionHeaders?.team?.subtitle || 'Strategic advisors and student leads architecting Central India\'s premier collegiate entrepreneurship cell.'}
                       onChange={(e) =>
                         updateContent((prev) => ({
                           ...prev,
@@ -2468,8 +2468,8 @@ export default function DeveloperStudioPage() {
                             className={`w-full rounded-lg px-2.5 py-1.5 border text-xs ${isDarkStudio ? 'border-white/10 bg-black/30 text-white' : 'border-neutral-300 bg-neutral-50 text-black'
                               }`}
                           >
-                            <option value="director">Director / Patron</option>
-                            <option value="advisor">Faculty Advisor</option>
+                            <option value="director">Executive Leadership</option>
+                            <option value="advisor">Advisor</option>
                             <option value="core_team">Core Team Member</option>
                             <option value="lead">Department Lead</option>
                           </select>

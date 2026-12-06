@@ -8,15 +8,15 @@ import defaultSiteContent from '../../data/siteContent.json';
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = createPageMetadata({
-  title: 'EDC Anchors — Directorate, Advisors & Core Team',
+  title: 'EDC Core Team — Advisors & Student Core Team',
   description:
-    'Meet the Director, faculty advisors, and student core team members anchoring the Entrepreneurship Development Cell at Acropolis Institute (AITR), Indore.',
+    'Meet the advisors and student core team members powering the Entrepreneurship Development Cell of Acropolis Group of Institutions, Indore.',
   path: '/team',
   keywords: [
-    'EDC Anchors',
-    'EDC AITR leadership',
-    'Acropolis E-Cell Director',
-    'Faculty advisors AITR',
+    'EDC Core Team',
+    'EDC Acropolis leadership',
+    'Acropolis E-Cell Core Team',
+    'Advisors EDC Acropolis',
     'Student coordinators EDC Indore',
     'AIIH Foundation mentors',
   ],
@@ -43,7 +43,7 @@ export default async function TeamPage() {
       <BreadcrumbStructuredData
         items={[
           { name: 'Home', path: '/' },
-          { name: 'EDC Anchors', path: '/team' },
+          { name: 'EDC Core Team', path: '/team' },
         ]}
       />
 
@@ -51,11 +51,11 @@ export default async function TeamPage() {
       <section className="rounded-2xl border border-border/60 bg-card p-6 sm:p-10 lg:p-12 shadow-xs relative">
         <div className="relative z-10 max-w-3xl space-y-3">
           <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground leading-[1.12] m-0">
-            EDC Anchors
+            EDC Core Team
           </h1>
 
           <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-[54ch] m-0">
-            The executive directorate, academic advisors, and student operators who power the venture ecosystem, summit productions, and startup incubation at Acropolis Institute of Technology and Research.
+            The strategic advisors and student operators who power the venture ecosystem, summit productions, and startup incubation at Acropolis Group of Institutions, Indore.
           </p>
         </div>
       </section>

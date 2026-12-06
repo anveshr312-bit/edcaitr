@@ -229,7 +229,7 @@ export default function ProfilePage() {
         <span className="font-semibold text-[var(--color-2-mood)]">Edit Profile</span>
       </div>
 
-      {/* Header Card with Quick Public Dossier & Anchors Links */}
+      {/* Header Card with Quick Public Dossier & Core Team Links */}
       <div className="mb-5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-7 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="min-w-0">
@@ -242,7 +242,7 @@ export default function ProfilePage() {
               Edit Profile &amp; LinkedIn
             </h1>
             <p className="mt-1 max-w-xl text-xs sm:text-sm leading-relaxed text-[var(--text-secondary)]">
-              Connect your LinkedIn profile and bio to sync with EDC Anchors and your verified Member Stats Dossier.
+              Connect your LinkedIn profile and bio to sync with EDC Core Team and your verified Member Stats Dossier.
             </p>
           </div>
 
@@ -290,7 +290,7 @@ export default function ProfilePage() {
               href="/team"
               className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--color-2-mood)] hover:border-[var(--border-strong)]"
             >
-              <span>EDC Anchors</span>
+              <span>EDC Core Team</span>
               <ExternalLink className="h-3 w-3 opacity-70" />
             </Link>
           </div>
@@ -366,7 +366,7 @@ export default function ProfilePage() {
                 maxLength={200}
                 value={profile.college}
                 onChange={field('college')}
-                placeholder="e.g. Acropolis Institute of Technology & Research"
+                placeholder="e.g. Acropolis Group of Institutions, Indore"
                 wrapperClassName="bg-[var(--surface-subtle)] border-[var(--border-hairline)]"
               />
             </div>
@@ -405,7 +405,7 @@ export default function ProfilePage() {
                   </div>
                 </div>
                 <p className="mt-1.5 text-[11px] text-[var(--text-muted)] leading-relaxed">
-                  Choose your primary operating pillar within the EDC AITR Core Team structure. You can update this whenever your responsibilities rotate.
+                  Choose your primary operating pillar within the EDC Acropolis Core Team structure. You can update this whenever your responsibilities rotate.
                 </p>
               </div>
             )}
@@ -524,7 +524,7 @@ export default function ProfilePage() {
                 rows={4}
                 value={profile.bio}
                 onChange={field('bio')}
-                placeholder="A brief introduction highlighting your domain experience, startup focus, or involvement with EDC AITR…"
+                placeholder="A brief introduction highlighting your domain experience, startup focus, or involvement with EDC Acropolis…"
                 className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--color-2-mood)] transition-all placeholder:text-[var(--text-muted)] focus:border-[#C01E30] focus:bg-[var(--surface)] focus:ring-1 focus:ring-[#C01E30] focus:outline-none resize-y"
               />
             </div>
@@ -543,7 +543,7 @@ export default function ProfilePage() {
                       Publish to official Team page
                     </span>
                     <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                      When enabled, your profile card, photo, designation, and bio will appear on the public EDC AITR Team Directory.
+                      When enabled, your profile card, photo, designation, and bio will appear on the public EDC Acropolis Core Team Directory.
                     </p>
                   </div>
                 </label>

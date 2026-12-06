@@ -41,7 +41,7 @@ export async function sendTicketEmail(
 ): Promise<{ sent: boolean; reason?: string }> {
   const apiKey = process.env.BREVO_API_KEY;
   const senderEmail = process.env.BREVO_SENDER_EMAIL;
-  const senderName = process.env.BREVO_SENDER_NAME || 'EDC AITR';
+  const senderName = process.env.BREVO_SENDER_NAME || 'EDC Acropolis';
 
   if (!apiKey || !senderEmail || apiKey.includes('your-brevo')) {
     return { sent: false, reason: 'Brevo transactional email is not configured yet.' };
@@ -72,7 +72,7 @@ export async function sendTicketEmail(
               ENTREPRENEURSHIP DEVELOPMENT CELL (EDC)
             </div>
             <div style="font-size:10px;color:#A0A6B2;letter-spacing:0.06em;margin-top:2px;text-transform:uppercase;">
-              Acropolis Institute of Technology &amp; Research
+              Acropolis Group of Institutions, Indore
             </div>
             <div style="display:inline-block;background:#C01E30;color:#FFFFFF;font-size:10px;font-weight:700;letter-spacing:0.14em;padding:4px 12px;border-radius:4px;margin-top:12px;text-transform:uppercase;">
               ★ OFFICIAL ADMISSION PASS ★
@@ -134,7 +134,7 @@ export async function sendTicketEmail(
             <p style="margin:16px 0 0;font-size:11px;color:#686D7A;text-align:center;line-height:1.4;">
               Present this email or the attached <strong>ticket-qr.png</strong> at the gate.
               <br />
-              Valid with college photo ID · Acropolis Institute of Technology &amp; Research
+              Valid with college photo ID · Acropolis Group of Institutions, Indore
             </p>
           </div>
         </div>

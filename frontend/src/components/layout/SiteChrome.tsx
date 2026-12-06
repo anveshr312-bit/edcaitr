@@ -23,7 +23,7 @@ import {
 const PUBLIC_NAV_ITEMS: GooeyNavItem[] = [
   { label: 'Home', href: '/' },
   { label: 'Events', href: '/events' },
-  { label: 'Anchors', href: '/team' },
+  { label: 'Core Team', href: '/team' },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
 ];
@@ -165,7 +165,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
       items = items.filter((item) => item.label !== 'Calendar' && item.href !== '/workspace/calendar');
     }
     if (navConfig.hideTeam || visibility.team === false) {
-      items = items.filter((item) => item.label !== 'EDC Anchors' && item.label !== 'Anchors' && item.href !== '/team');
+      items = items.filter((item) => item.label !== 'EDC Anchors' && item.label !== 'Anchors' && item.label !== 'EDC Core Team' && item.label !== 'Core Team' && item.href !== '/team');
     }
     if (navConfig.hideAbout || visibility.about === false) {
       items = items.filter((item) => item.label !== 'About' && item.href !== '/about');
@@ -207,7 +207,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   const searchItems: SearchResultItem[] = [
     { id: '1', title: 'PitchBiz 5.0 Conclave', category: 'Events', url: '/events' },
     { id: '2', title: 'E-Summit (Most Awaited Event)', category: 'Events', url: '/#summit' },
-    { id: '3', title: 'EDC Anchors & Leadership', category: 'Directory', url: '/team' },
+    { id: '3', title: 'EDC Core Team & Advisors', category: 'Directory', url: '/team' },
     { id: '4', title: 'AIIH Incubation Hub', category: 'Incubation', url: '/about' },
     { id: '5', title: 'Contact & Official Desks', category: 'Contact', url: '/contact' },
     { id: '6', title: 'Kriyeta National Hackathon', category: 'Events', url: '/events' },
@@ -248,7 +248,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
           <Link
             href="/"
             className="flex shrink-0 items-center rounded-lg focus-visible:outline-2"
-            aria-label="EDC AITR Home"
+            aria-label="EDC Acropolis Home"
           >
             <EdcLogo variant="auto" className="h-7 w-auto sm:h-9 md:h-10" />
           </Link>
@@ -378,7 +378,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
                 autoFocus
                 value={mobileSearchQuery}
                 onChange={(e) => setMobileSearchQuery(e.target.value)}
-                placeholder="Search events, anchors, desks…"
+                placeholder="Search events, core team, desks…"
                 className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] py-1.5 pl-8 pr-3 text-xs text-[var(--color-2-mood)] focus:border-[#C01E30] focus:outline-none"
               />
             </div>
@@ -445,7 +445,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
                 </span>
               )}
               <h2 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
-                {siteContent.footer.customPoster.headline || 'EDC AITR · Acropolis Indore'}
+                {siteContent.footer.customPoster.headline || 'EDC Acropolis · Indore'}
               </h2>
               <p className="text-sm sm:text-base opacity-85 max-w-xl mx-auto leading-relaxed">
                 {siteContent.footer.customPoster.subline || 'Where student founders take flight.'}
@@ -463,18 +463,14 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
                 </div>
               )}
               <div className="pt-6 border-t border-white/10 flex flex-wrap items-center justify-between text-xs text-white/70 gap-3">
-                <span>{siteContent.footer?.address || 'Acropolis Institute of Technology & Research, Indore'}</span>
+                <span>{siteContent.footer?.address || 'Acropolis Group of Institutions, Indore'}</span>
                 <div className="flex items-center gap-4">
-                  {siteContent.footer?.instagram && (
-                    <a href={siteContent.footer.instagram} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
-                      Instagram ↗
-                    </a>
-                  )}
-                  {siteContent.footer?.linkedin && (
-                    <a href={siteContent.footer.linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
-                      LinkedIn ↗
-                    </a>
-                  )}
+                  <a href={siteContent.footer?.instagram || 'https://instagram.com/edc_acropolis'} target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
+                    Instagram ↗
+                  </a>
+                  <a href="https://www.linkedin.com/company/edc-acropolis" target="_blank" rel="noopener noreferrer" className="hover:text-white transition-colors">
+                    LinkedIn ↗
+                  </a>
                   {siteContent.footer?.email && (
                     <a href={`mailto:${siteContent.footer.email}`} className="hover:text-white transition-colors">
                       {siteContent.footer.email}
@@ -510,7 +506,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
               </svg>
             </div>
             <div className="relative z-10 flex justify-center pt-8 pb-2 sm:pt-10 sm:pb-3">
-              <Link href="/" aria-label="EDC AITR Home" className="rounded-2xl p-2 overflow-visible">
+              <Link href="/" aria-label="EDC Acropolis Home" className="rounded-2xl p-2 overflow-visible">
                 <FooterParticleLogo className="h-auto w-20 sm:w-24" />
               </Link>
             </div>
@@ -518,9 +514,9 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
               <div className="grid grid-cols-1 items-end gap-10 lg:grid-cols-12 lg:gap-6">
                 <div className="flex flex-col items-center text-center lg:order-2 lg:col-span-4">
                   <h2 className="font-display text-3xl font-semibold leading-[1.04] tracking-tight text-white sm:text-[2.35rem]">
-                    EDC AITR
-                    <span className="mt-0.5 block text-2xl font-semibold text-white/90 sm:text-[1.85rem]">
-                      Acropolis Indore
+                    EDC Acropolis
+                    <span className="mt-0.5 block text-lg font-medium text-white/85 sm:text-xl">
+                      Acropolis Group of Institutions, Indore
                     </span>
                   </h2>
                   <p className="mt-2.5 font-serif text-sm italic tracking-wide text-white/70 sm:text-[15px]">
@@ -556,14 +552,24 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
                       </div>
                     </div>
                     <div className="space-y-1.5 pt-1 text-xs sm:pt-7">
-                      <a
-                        href="https://instagram.com/edc_acropolis"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center gap-1.5 text-white/80 hover:text-white"
-                      >
-                        Instagram <ArrowUpRight className="h-3.5 w-3.5 text-[#E11D48]" />
-                      </a>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                        <a
+                          href="https://instagram.com/edc_acropolis"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center gap-1.5 text-white/80 hover:text-white"
+                        >
+                          Instagram <ArrowUpRight className="h-3.5 w-3.5 text-[#E11D48]" />
+                        </a>
+                        <a
+                          href="https://www.linkedin.com/company/edc-acropolis"
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center gap-1.5 text-white/80 hover:text-white"
+                        >
+                          LinkedIn <ArrowUpRight className="h-3.5 w-3.5 text-[#E11D48]" />
+                        </a>
+                      </div>
                       <Link
                         href="/#summit-2026"
                         className="flex items-center gap-1.5 text-white/80 hover:text-white"
@@ -587,14 +593,14 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
                       <Link href="/events">Live Events</Link>
                       <Link href="/about">About EDC</Link>
                       <Link href="/portal">Participant Portal</Link>
-                      <Link href="/team">EDC Anchors</Link>
+                      <Link href="/team">EDC Core Team</Link>
                       <Link href="/contact">Contact Desks</Link>
                     </div>
                   </div>
                   <div className="inline-flex flex-wrap items-center gap-x-4 gap-y-1 self-start rounded-lg bg-[#F4F5F7] px-3.5 py-2 text-xs font-medium text-[#111318] dark:border dark:border-[#303032] dark:bg-[#202022] dark:text-[#F1F0ED] lg:self-end [&_a]:text-[#111318] dark:[&_a]:text-[#F1F0ED] [&_a:hover]:underline">
                     <Link href="/contact">Contact</Link>
                     <Link href="/workspace">Workspace</Link>
-                    <span className="text-[#343435] dark:text-[#A4A4A8] tabular-nums">©2026 EDC AITR</span>
+                    <span className="text-[#343435] dark:text-[#A4A4A8] tabular-nums">©2026 EDC Acropolis</span>
                   </div>
                 </div>
               </div>

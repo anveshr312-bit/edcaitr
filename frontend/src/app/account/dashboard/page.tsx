@@ -296,7 +296,7 @@ export default async function DashboardPage() {
             </div>
           </article>
 
-          {/* Module 2: EDC Anchors & Institutional Leadership */}
+          {/* Module 2: EDC Core Team & Institutional Advisors */}
           <article className="card" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
             <div>
               <div style={{ width: 36, height: 36, borderRadius: 'var(--radius-control)', background: 'var(--surface-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 14 }}>
@@ -308,15 +308,15 @@ export default async function DashboardPage() {
                 </svg>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>EDC Anchors Roster</h3>
+                <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 700 }}>EDC Core Team Roster</h3>
               </div>
               <p className="card-meta" style={{ margin: 0, lineHeight: 1.5 }}>
-                Meet the Directorate, Strategic Faculty Advisors, and Student Coordinators driving our entrepreneurship initiatives.
+                Meet the Strategic Advisors and Student Coordinators driving our entrepreneurship initiatives.
               </p>
             </div>
             <div style={{ marginTop: 20, paddingTop: 14, borderTop: '1px solid var(--border-hairline)' }}>
               <Link href="/team" className="btn" style={{ width: '100%', textAlign: 'center' }}>
-                View Anchors &amp; Connect →
+                View Core Team &amp; Connect →
               </Link>
             </div>
           </article>
@@ -485,7 +485,7 @@ export default async function DashboardPage() {
                   Cell Notices &amp; Broadcasts
                 </h3>
                 <p className="card-meta" style={{ margin: 0, lineHeight: 1.5 }}>
-                  Read official circulars, event announcements, and incubation deadlines published by EDC AITR.
+                  Read official circulars, event announcements, and incubation deadlines published by EDC Acropolis.
                 </p>
               </div>
               <div style={{ marginTop: 20, paddingTop: 14, borderTop: '1px solid var(--border-hairline)' }}>
@@ -501,7 +501,7 @@ export default async function DashboardPage() {
         {!isDirector && !membership && (
           <div style={{ marginTop: 28, padding: '16px 20px', borderRadius: 'var(--radius-control)', background: 'var(--surface-subtle)', border: '1px solid var(--border-hairline)', textAlign: 'center' }}>
             <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-              Are you an active EDC Core Team coordinator, faculty advisor, or past alumnus?{' '}
+              Are you an active EDC Core Team coordinator, advisor, or past alumnus?{' '}
               <Link href="/account/apply" style={{ color: 'var(--color-3-accent-personality)', fontWeight: 600, textDecoration: 'none' }}>
                 Verify or update your cell affiliation here →
               </Link>

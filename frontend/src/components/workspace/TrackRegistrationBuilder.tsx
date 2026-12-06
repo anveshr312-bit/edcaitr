@@ -806,7 +806,7 @@ export const TrackRegistrationBuilder: React.FC<TrackRegistrationBuilderProps> =
                             <div className="flex items-center gap-3 p-3 rounded-[8px] bg-[var(--surface)] border border-[var(--border-hairline)]">
                               <QrCodeSvg
                                 value={`upi://pay?pa=${track.pricing.upiId || defaultUpiId}&pn=${encodeURIComponent(
-                                  `${eventTitle || 'EDC AITR'} - ${track.name}`
+                                  `${eventTitle || 'EDC Acropolis'} - ${track.name}`
                                 )}&am=${track.pricing.amountInr}&cu=INR`}
                                 size={74}
                               />

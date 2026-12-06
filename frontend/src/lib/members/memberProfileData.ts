@@ -90,7 +90,7 @@ export const getMemberProfileSummary = cache(
         role: (match.role as MemberProfileSummary['role']) || 'core_team',
         designation: match.designation || null,
         domain: null,
-        college: 'Acropolis Institute of Technology & Research',
+        college: 'Acropolis Group of Institutions, Indore',
         bio: match.bio || null,
         linkedinUrl: match.linkedin_url || match.linkedin || null,
         avatarUrl: getImageKitUrl(match.avatar_ref || match.image || null),

@@ -133,7 +133,7 @@ export default function WorkspaceContentCMSPage() {
       designation: type === 'speaker' ? 'Keynote Speaker' : 'Angel Investor',
       organization: 'Ecosystem Partner',
       image: '/Past Speakers/Piyush Mishra.jpg',
-      alt: 'Dignitary at EDC AITR',
+      alt: 'Dignitary at EDC Acropolis',
       edition: type === 'speaker' ? 'E-Summit Keynote' : 'PitchBiz Jury',
       category: type,
       offsetY: 0,
@@ -469,7 +469,7 @@ export default function WorkspaceContentCMSPage() {
                   type="text"
                   value={summit.subtitle}
                   onChange={(e) => setSummit({ ...summit, subtitle: e.target.value })}
-                  placeholder="The Most Awaited Event of EDC AITR"
+                  placeholder="The Most Awaited Event of EDC Acropolis"
                   className="w-full px-3.5 py-2.5 rounded-lg bg-black/40 border border-white/15 text-sm text-white focus:outline-none focus:border-[#C01E30]"
                 />
               </div>
@@ -504,7 +504,7 @@ export default function WorkspaceContentCMSPage() {
                   type="text"
                   value={summit.venue}
                   onChange={(e) => setSummit({ ...summit, venue: e.target.value })}
-                  placeholder="AITR Main Auditorium, Indore"
+                  placeholder="Acropolis Main Auditorium, Indore"
                   className="w-full px-3.5 py-2.5 rounded-lg bg-black/40 border border-white/15 text-sm text-white focus:outline-none focus:border-[#C01E30]"
                 />
               </div>
@@ -571,9 +571,9 @@ export default function WorkspaceContentCMSPage() {
         {/* ── TAB 5: LEGACY HANDOVER GUIDE ── */}
         {activeTab === 'guide' && (
           <div className="p-6 sm:p-8 rounded-2xl border border-white/10 bg-white/5 max-w-3xl prose prose-invert prose-sm">
-            <h2 className="text-xl font-bold text-white mb-3">EDC AITR — Legacy Handover &amp; Content Maintenance</h2>
+            <h2 className="text-xl font-bold text-white mb-3">EDC Acropolis — Legacy Handover &amp; Content Maintenance</h2>
             <p className="text-sm text-white/70 leading-relaxed mb-4">
-              This system is built so that anyone stepping into leadership or digital media at EDC AITR can manage the website completely independently, without needing coding skills or a developer.
+              This system is built so that anyone stepping into leadership or digital media at EDC Acropolis can manage the website completely independently, without needing coding skills or a developer.
             </p>
 
             <h3 className="text-base font-bold text-[#C01E30] mt-6 mb-2">1. Visual Management (Recommended)</h3>

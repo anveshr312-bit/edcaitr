@@ -27,7 +27,7 @@ export interface EdcMarkProps {
 export const EdcMark: React.FC<EdcMarkProps> = ({
   className = 'h-8 w-auto',
   color = EDC_CRIMSON,
-  title = 'EDC AITR',
+  title = 'EDC Acropolis',
   ariaHidden = false,
 }) => (
   <svg

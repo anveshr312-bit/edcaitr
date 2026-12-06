@@ -334,7 +334,7 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
       }
       role="tablist"
       aria-orientation={vertical ? 'vertical' : 'horizontal'}
-      aria-label="EDC AITR Initiatives Accordion Gallery"
+      aria-label="EDC Acropolis Initiatives Accordion Gallery"
     >
       {items.map((item, i) => {
         const isActive = i === active;

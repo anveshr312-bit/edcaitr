@@ -49,14 +49,12 @@ export function MemberProfileModal({ member, onClose }: Props) {
     : null;
 
   const roleLabel =
-    member.tier === "director"
-      ? "Director · Executive Leadership"
-      : member.tier === "advisor"
-      ? "Faculty & Strategic Advisor"
+    member.tier === "advisor"
+      ? "Advisor · Strategic Guidance"
       : "Core Team Member";
 
   const contactEmail = member.email || "edc@acropolis.in";
-  const subject = encodeURIComponent(`Connecting with ${member.name} via EDC AITR`);
+  const subject = encodeURIComponent(`Connecting with ${member.name} via EDC Acropolis`);
   const mailtoUrl = `mailto:${contactEmail}?subject=${subject}`;
 
   const handleConnectAction = () => {

@@ -52,7 +52,7 @@ export default function Account() {
       } else {
         const { data: enrollData, error: enrollErr } = await supabase.auth.mfa.enroll({
           factorType: 'totp',
-          issuer: 'EDC AITR',
+          issuer: 'EDC Acropolis',
           friendlyName: 'Director Authenticator',
         });
         if (enrollErr) throw enrollErr;
@@ -423,7 +423,7 @@ export default function Account() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/edc-logo-light.webp"
-            alt="EDC AITR"
+            alt="EDC Acropolis"
             style={{ height: 44, width: 'auto', margin: '0 auto', display: 'block' }}
           />
         </div>
@@ -442,14 +442,14 @@ export default function Account() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/edc-logo-light.webp"
-            alt="EDC AITR Logo"
+            alt="EDC Acropolis Logo"
             style={{ height: 40, width: 'auto', margin: '0 auto 12px', display: 'block' }}
           />
           <h1 style={{ fontSize: '1.35rem', fontWeight: 700, margin: '0 0 6px', color: 'var(--text-primary)' }}>
-            EDC AITR Portal
+            EDC Acropolis Portal
           </h1>
           <p style={{ fontSize: '0.875rem', color: 'var(--text-secondary)', margin: 0 }}>
-            Entrepreneurship Development Cell · AITR
+            Entrepreneurship Development Cell · Acropolis Group of Institutions
           </p>
         </div>
 

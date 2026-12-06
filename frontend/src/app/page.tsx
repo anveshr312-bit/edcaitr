@@ -12,7 +12,7 @@ export const metadata: Metadata = createPageMetadata({
   description: SITE_CONFIG.shortDescription,
   path: '/',
   keywords: [
-    'EDC AITR Homepage',
+    'EDC Acropolis Homepage',
     'Acropolis Entrepreneurship Development Cell',
     'Student startups Indore',
     'Central India E-Summit',

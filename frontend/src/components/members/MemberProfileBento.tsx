@@ -29,9 +29,9 @@ interface Props {
 }
 
 const ROLE_LABELS: Record<MemberProfileSummary['role'], string> = {
-  director: 'Executive Director',
-  advisor: 'Faculty Advisor',
-  core_team: 'Core Team Anchor',
+  director: 'Executive Leadership',
+  advisor: 'Advisor',
+  core_team: 'Core Team Member',
   participant: 'Community Member',
 };
 
@@ -76,8 +76,8 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
     try {
       if (navigator.share) {
         await navigator.share({
-          title: `${member.fullName} · EDC AITR`,
-          text: `${member.fullName} (${ROLE_LABELS[member.role]}) at EDC AITR`,
+          title: `${member.fullName} · EDC Acropolis`,
+          text: `${member.fullName} (${ROLE_LABELS[member.role]}) at EDC Acropolis`,
           url,
         });
         return;
@@ -100,7 +100,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
             className="inline-flex items-center gap-1.5 font-semibold text-[var(--text-secondary)] hover:text-[#C01E30] transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>EDC Anchors</span>
+            <span>EDC Core Team</span>
           </Link>
           <span>/</span>
           <span className="truncate max-w-[180px] sm:max-w-xs font-medium text-[var(--color-2-mood)]">
@@ -267,7 +267,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
                   className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] py-2.5 text-[10px] font-semibold text-[var(--color-2-mood)]"
                 >
                   <Users className="h-4 w-4 text-[#C01E30]" />
-                  <span>Anchors</span>
+                  <span>Core Team</span>
                 </Link>
               )}
 
@@ -348,7 +348,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
               </p>
             ) : (
               <p className="text-xs text-[var(--text-muted)] m-0">
-                Verified member of Entrepreneurship Development Cell, Acropolis Institute of Technology &amp; Research.
+                Verified member of Entrepreneurship Development Cell of Acropolis Group of Institutions, Indore.
               </p>
             )}
             <div className="grid grid-cols-1 gap-2 pt-2 border-t border-[var(--border-hairline)] text-xs">
@@ -610,7 +610,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
                     href="/team"
                     className="shrink-0 rounded-full bg-white/15 backdrop-blur-md border border-white/25 px-3 py-1.5 text-xs font-semibold text-white"
                   >
-                    Anchors
+                    Core Team
                   </Link>
                 )}
               </div>
@@ -721,22 +721,22 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
                   icon: Briefcase,
                   title: 'Role & Operating Domain',
                   body: `${ROLE_LABELS[member.role]}${member.domain ? ` — ${member.domain}` : ''}. ${
-                    member.bio || 'Active member of EDC AITR startup ecosystem.'
+                    member.bio || 'Active member of EDC Acropolis startup ecosystem.'
                   }`,
                 },
                 {
                   id: 'connect' as const,
                   icon: Layers,
-                  title: 'LinkedIn & Anchors',
+                  title: 'LinkedIn & Core Team',
                   body: member.linkedinUrl
                     ? `Connected LinkedIn: ${member.linkedinUrl}`
-                    : 'Featured inside EDC AITR Institutional Anchors Roster.',
+                    : 'Featured inside EDC Acropolis Core Team Roster.',
                 },
                 {
                   id: 'affiliation' as const,
                   icon: GraduationCap,
                   title: 'Institution & Tenure',
-                  body: `${member.college || 'Acropolis Institute of Technology & Research'} · ${
+                  body: `${member.college || 'Acropolis Group of Institutions, Indore'} · ${
                     member.stats.tenureMonths
                   } months active.`,
                 },
@@ -869,7 +869,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
             )}
 
             <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] text-white/70">
-              <span>Interconnected with EDC Anchors</span>
+              <span>Interconnected with EDC Core Team</span>
               <Link href="/team" className="font-semibold text-white hover:text-[#E67C87]">
                 Roster →
               </Link>

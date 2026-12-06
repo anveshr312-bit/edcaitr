@@ -168,7 +168,7 @@ export function GooeySearch({
     "Kriyeta Hackathon",
     "AIIH Incubation Hub",
     "AIIH Pre-Incubation Bay",
-    "EDC Anchors & Mentors",
+    "EDC Core Team & Advisors",
   ],
   onSearch,
   placeholder = "Search events, startups…",

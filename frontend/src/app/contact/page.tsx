@@ -45,7 +45,7 @@ export default function ContactPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? 'Failed to send inquiry.');
 
-      setStatus('Thank you. Your message has been received by the EDC AITR Secretariat.');
+      setStatus('Thank you. Your message has been received by the EDC Acropolis Secretariat.');
       setName('');
       setEmail('');
       setSubject('');
@@ -67,7 +67,7 @@ export default function ContactPage() {
             {contactData.title || 'Contact & Partnerships'}
           </h1>
           <p className="m-0 text-xs sm:text-[15px] leading-relaxed text-[var(--text-secondary)] max-w-[64ch]">
-            {contactData.description || 'Partner with E-Summit 2026, sponsor an event track, inquire about startup pitching, or connect with the EDC AITR Secretariat and AIIH Foundation.'}
+            {contactData.description || 'Partner with E-Summit 2026, sponsor an event track, inquire about startup pitching, or connect with the EDC Acropolis Secretariat and AIIH Foundation.'}
           </p>
         </div>
       </section>
@@ -233,25 +233,35 @@ export default function ContactPage() {
             </p>
           </div>
 
-          {/* Official Instagram Card */}
+          {/* Official Instagram & LinkedIn Card */}
           <div className="card p-5 sm:p-6">
             <div className="flex items-center gap-2.5 mb-2">
               <Camera className="h-4 w-4 text-[#C01E30] shrink-0" strokeWidth={1.5} />
               <h3 className="m-0 text-sm font-semibold text-[var(--text-primary)]">
-                {instagram.title || 'Official Instagram'}
+                Official Channels
               </h3>
             </div>
             <p className="mb-3 text-[13px] text-[var(--text-secondary)] leading-relaxed">
               {instagram.description || 'Live conclave broadcasts, speaker announcements, and event highlights.'}
             </p>
-            <a
-              href={instagram.url || 'https://www.instagram.com/edc_acropolis'}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="btn btn-primary text-xs px-3.5 py-1.5 w-fit"
-            >
-              {instagram.handle || '@edc_acropolis'} →
-            </a>
+            <div className="flex flex-wrap items-center gap-2">
+              <a
+                href={instagram.url || 'https://www.instagram.com/edc_acropolis'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn btn-primary text-xs px-3.5 py-1.5 w-fit"
+              >
+                {instagram.handle || '@edc_acropolis'} →
+              </a>
+              <a
+                href={contactData.linkedin?.url || 'https://www.linkedin.com/company/edc-acropolis'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn text-xs px-3.5 py-1.5 w-fit"
+              >
+                LinkedIn →
+              </a>
+            </div>
           </div>
 
           {/* Campus Location Card */}
@@ -263,7 +273,7 @@ export default function ContactPage() {
               </h3>
             </div>
             <p className="mb-1 text-[13px] font-semibold text-[var(--text-primary)]">
-              {venue.institution || 'Acropolis Institute of Technology & Research (AITR)'}
+              {venue.institution || 'Acropolis Group of Institutions, Indore'}
             </p>
             <p className="m-0 text-[12.5px] text-[var(--text-secondary)] leading-relaxed">
               {venue.address || 'Bypass Road, Manglia Square, Indore, Madhya Pradesh 453771'}

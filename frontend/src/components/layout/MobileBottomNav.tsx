@@ -71,7 +71,7 @@ export function MobileBottomNav({
     items = [
       { label: 'Home', href: '/', icon: Home },
       { label: 'Events', href: '/events', icon: Calendar, matchPrefix: '/events' },
-      { label: 'Anchors', href: '/team', icon: Users, matchPrefix: '/members' },
+      { label: 'Core Team', href: '/team', icon: Users, matchPrefix: '/members' },
       { label: 'About', href: '/about', icon: Info },
       { label: 'Contact', href: '/contact', icon: Mail },
     ];

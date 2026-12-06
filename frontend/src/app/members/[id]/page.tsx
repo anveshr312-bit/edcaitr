@@ -17,10 +17,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   if (!member) notFound();
   const baseUrl = getBaseUrl();
-  const title = `${member.fullName} (${member.designation ?? member.role.replace('_', ' ')}) | EDC AITR Member`;
+  const title = `${member.fullName} (${member.designation ?? member.role.replace('_', ' ')}) | EDC Acropolis Member`;
   const description =
     member.bio ||
-    `Verified member dossier, event contributions, and credentials at Entrepreneurship Development Cell, Acropolis Institute (AITR), Indore.`;
+    `Verified member dossier, event contributions, and credentials at Entrepreneurship Development Cell of Acropolis Group of Institutions, Indore.`;
 
   return {
     title,

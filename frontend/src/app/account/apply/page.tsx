@@ -40,11 +40,11 @@ const ROLE_OPTIONS: RoleOption[] = [
   },
   {
     type: 'advisor_application',
-    title: 'Faculty / Executive Advisor',
+    title: 'Advisor',
     badge: 'Governance & Strategy',
     description:
       'Guide institutional entrepreneurship policy, mentor student founders, approve cell recruitments, and oversee official conclave governance.',
-    eligibility: 'Faculty & Industry Mentors · Reviewed by the Director',
+    eligibility: 'Mentors & Industry Advisors · Reviewed by Executive Board',
     icon: ShieldCheck,
   },
 ];
@@ -201,7 +201,7 @@ export default function ApplyPage() {
             Sign In Required
           </h1>
           <p className="mt-2 text-sm text-[var(--text-secondary)]">
-            You must be signed in to your EDC AITR account to submit role applications or request verification.
+            You must be signed in to your EDC Acropolis account to submit role applications or request verification.
           </p>
           <div className="mt-6">
             <Link

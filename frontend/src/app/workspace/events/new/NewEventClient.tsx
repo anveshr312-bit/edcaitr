@@ -208,7 +208,7 @@ export default function NewEventClient({
                 type="text"
                 value={venue}
                 onChange={(e) => setVenue(e.target.value)}
-                placeholder="e.g. Central Auditorium, AITR Campus, Indore"
+                placeholder="e.g. Central Auditorium, Acropolis Campus, Indore"
                 className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5 text-sm text-[var(--color-2-mood)] transition-all placeholder:text-[var(--text-muted)] focus:border-[#C01E30] focus:bg-[var(--surface)] focus:ring-1 focus:ring-[#C01E30] focus:outline-none"
               />
             </div>

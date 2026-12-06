@@ -214,7 +214,7 @@ export function NotificationsDrawer() {
       setShowAskToast(false);
       if (result === 'granted') {
         await showSystemAlert(
-          'EDC AITR Notifications Enabled',
+          'EDC Acropolis Notifications Enabled',
           'You will receive live announcements and pass updates directly on your device.',
           '/portal/announcements'
         );

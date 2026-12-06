@@ -262,7 +262,7 @@ export function createEditorialCrestDataUrl(params: {
     .map((p) => p[0]?.toUpperCase() ?? '')
     .join('');
 
-  const safeBatch = (params.batch ? `BATCH ${params.batch}` : 'EDC AITR').replace(
+  const safeBatch = (params.batch ? `BATCH ${params.batch}` : 'EDC ACROPOLIS').replace(
     /[<>&'"]/g,
     ''
   );

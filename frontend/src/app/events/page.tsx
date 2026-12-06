@@ -15,10 +15,10 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = createPageMetadata({
   title: 'Events & Summits — Live Conclaves, Hackathons & Masterclasses',
   description:
-    'Explore upcoming entrepreneurship summits, Kriyeta hackathons, PitchBiz investor arenas, and masterclasses hosted by EDC AITR in Indore.',
+    'Explore upcoming entrepreneurship summits, Kriyeta hackathons, PitchBiz investor arenas, and masterclasses hosted by EDC Acropolis in Indore.',
   path: '/events',
   keywords: [
-    'EDC AITR events',
+    'EDC Acropolis events',
     'Startup events in Indore',
     'Entrepreneurship workshops in Indore',
     'E-Summit Conclave',
@@ -143,7 +143,7 @@ export default async function EventsPage() {
           </h1>
 
           <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-[54ch] m-0 line-clamp-2 sm:line-clamp-none">
-            Discover upcoming student founder summits, Kriyeta hackathons, PitchBiz investor discovery sessions, and hands-on workshops hosted by the Entrepreneurship Development Cell (EDC AITR) and AIIH Foundation.
+            Discover upcoming student founder summits, Kriyeta hackathons, PitchBiz investor discovery sessions, and hands-on workshops hosted by the Entrepreneurship Development Cell (EDC Acropolis) and AIIH Foundation.
           </p>
         </div>
       </section>

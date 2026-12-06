@@ -1,23 +1,24 @@
 import type { Metadata } from 'next';
 
 /**
- * EDC AITR — Centralized SEO Configuration
+ * EDC Acropolis — Centralized SEO Configuration
  * Handles environment-aware canonical URLs, metadata generation, and robots directives.
  */
 
 export const SITE_CONFIG = {
-  name: 'EDC AITR',
-  legalName: 'Entrepreneurship Development Cell, Acropolis Institute of Technology and Research, Indore',
-  shortDescription: 'Discover entrepreneurship, startup opportunities, innovation, mentorship and upcoming events at the Entrepreneurship Development Cell of Acropolis Institute of Technology and Research, Indore.',
-  defaultTitle: 'EDC AITR | Entrepreneurship Development Cell, Indore',
-  titleTemplate: '%s | EDC AITR',
+  name: 'EDC Acropolis',
+  legalName: 'Entrepreneurship Development Cell of Acropolis Group of Institutions, Indore',
+  shortDescription: 'Discover entrepreneurship, startup opportunities, innovation, mentorship and upcoming events at the Entrepreneurship Development Cell of Acropolis Group of Institutions, Indore.',
+  defaultTitle: 'EDC Acropolis | Entrepreneurship Development Cell, Indore',
+  titleTemplate: '%s | EDC Acropolis',
   productionUrl: 'https://edcaitr.vercel.app',
   social: {
     instagram: 'https://www.instagram.com/edc_acropolis',
     instagramHandle: '@edc_acropolis',
+    linkedin: 'https://www.linkedin.com/company/edc-acropolis',
   },
   institution: {
-    name: 'Acropolis Institute of Technology and Research (AITR)',
+    name: 'Acropolis Group of Institutions, Indore',
     incubationPartner: 'AIIH Foundation (Acropolis Institutional Incubation Hub)',
     city: 'Indore',
     state: 'Madhya Pradesh',
@@ -26,12 +27,12 @@ export const SITE_CONFIG = {
     address: 'Bypass Road, Manglia Square, Indore, Madhya Pradesh 453771',
   },
   keywords: [
-    'EDC AITR',
-    'E-Cell AITR',
+    'EDC Acropolis',
+    'E-Cell Acropolis',
     'Acropolis E-Cell',
     'EDC Acropolis Indore',
-    'Entrepreneurship Development Cell AITR',
-    'Acropolis entrepreneurship cell',
+    'Entrepreneurship Development Cell Acropolis',
+    'Acropolis Group of Institutions entrepreneurship cell',
     'Student entrepreneurship in Indore',
     'Startup events in Indore',
     'Entrepreneurship workshops in Indore',
@@ -167,7 +168,7 @@ export function createPageMetadata({
  */
 export function createPrivateMetadata(title: string): Metadata {
   return {
-    title: `${title} | EDC AITR`,
+    title: `${title} | EDC Acropolis`,
     robots: {
       index: false,
       follow: false,

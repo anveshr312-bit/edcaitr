@@ -98,7 +98,7 @@ export function OnboardingDialog({ role }: Props) {
                 Select your operating domain (or choose later)
               </h3>
               <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mt-1">
-                Every core member belongs to one of three operational pillars under the EDC AITR team structure:
+                Every core member belongs to one of three operational pillars under the EDC Acropolis team structure:
               </p>
             </div>
 
@@ -195,7 +195,7 @@ export function OnboardingDialog({ role }: Props) {
             <div className="flex items-center justify-between">
               <div className="inline-flex items-center gap-2 px-3 py-0.5 rounded-full text-xs font-medium border border-border/80 bg-secondary/60 text-muted-foreground">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#C01E30]" />
-                EDC AITR Affiliation Onboarding
+                EDC Acropolis Affiliation Onboarding
               </div>
               <button
                 type="button"
@@ -209,10 +209,10 @@ export function OnboardingDialog({ role }: Props) {
 
             <div>
               <h3 className="text-base sm:text-lg font-bold text-foreground tracking-tight">
-                Select your official EDC AITR role
+                Select your official EDC Acropolis role
               </h3>
               <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed mt-1">
-                You indicated that you are part of EDC AITR. Please select your role to configure your verified profile and workspace access:
+                You indicated that you are part of EDC Acropolis. Please select your role to configure your verified profile and workspace access:
               </p>
             </div>
 
@@ -238,7 +238,7 @@ export function OnboardingDialog({ role }: Props) {
                     Advisory Board &amp; Guidance
                   </div>
                   <p className="text-xs text-muted-foreground leading-relaxed mt-2">
-                    Advisory board members, executive entrepreneurs, and faculty mentors guiding institutional policy and ecosystem initiatives.
+                    Advisory board members and executive mentors guiding institutional policy and ecosystem initiatives.
                   </p>
                 </div>
                 <div className="pt-3 mt-3 border-t border-border/30 text-xs font-semibold text-[#C01E30] inline-flex items-center gap-1">

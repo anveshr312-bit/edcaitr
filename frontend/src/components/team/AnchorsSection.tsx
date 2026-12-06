@@ -12,19 +12,20 @@ interface Props {
 
 export function AnchorsSection({ members }: Props) {
   const [selectedProfile, setSelectedProfile] = useState<ModalMemberProfile | null>(null);
-  const [tierFilter, setTierFilter] = useState<"all" | "director" | "advisor" | "core_team">("all");
+  const [tierFilter, setTierFilter] = useState<"all" | "advisor" | "core_team">("all");
 
-  const directorMembers = members.filter((m) => m.role === "director");
   const advisorMembers = members.filter((m) => m.role === "advisor");
   const coreTeamMembers = members.filter((m) => m.role === "core_team");
+  const visibleMembers = [...advisorMembers, ...coreTeamMembers];
 
   const mapToReveal = (m: PublicTeamMember, isStudent = false): TeamRevealMember => {
     const imgUrl = m.avatar_ref ? getImageKitUrl(m.avatar_ref) || m.avatar_ref : undefined;
+    const rawDesignation = m.designation?.replace(/\bFaculty\s+/gi, "") || "Advisor";
     return {
       id: m.id,
       name: m.full_name,
-      role: isStudent ? "Core Team Member" : m.role === "director" ? "Director" : m.designation || "Faculty Advisor",
-      expertise: m.bio || (isStudent ? "Student Coordinator · Core Team" : "Strategic & Institutional Leadership"),
+      role: isStudent ? "Core Team Member" : rawDesignation,
+      expertise: m.bio || (isStudent ? "Student Coordinator · Core Team" : "Strategic & Institutional Advisory"),
       bio: m.bio || undefined,
       image: imgUrl,
       accent: "#C01E30",
@@ -47,10 +48,7 @@ export function AnchorsSection({ members }: Props) {
   };
 
   const filterPills = [
-    { id: "all" as const, label: `All (${members.length})` },
-    ...(directorMembers.length > 0
-      ? [{ id: "director" as const, label: `Directorate (${directorMembers.length})` }]
-      : []),
+    { id: "all" as const, label: `All (${visibleMembers.length})` },
     ...(advisorMembers.length > 0
       ? [{ id: "advisor" as const, label: `Advisors (${advisorMembers.length})` }]
       : []),
@@ -82,23 +80,12 @@ export function AnchorsSection({ members }: Props) {
         })}
       </div>
 
-      {/* Directorate & Leadership */}
-      {(tierFilter === "all" || tierFilter === "director") && directorMembers.length > 0 && (
-        <TeamRevealGrid
-          eyebrow="Executive Directorate"
-          title="Directorate"
-          description="Institutional oversight, governance, and foundational leadership of the Entrepreneurship Development Cell."
-          members={directorMembers.map((m) => mapToReveal(m, false))}
-          onMemberClick={handleMemberClick}
-        />
-      )}
-
       {/* Advisory Council */}
       {(tierFilter === "all" || tierFilter === "advisor") && advisorMembers.length > 0 && (
         <TeamRevealGrid
           eyebrow="Strategic Advisory Council"
-          title="Faculty Advisors"
-          description="Distinguished professors, institutional mentors, and incubation advisors guiding student venture builders."
+          title="Advisors"
+          description="Distinguished mentors and incubation advisors guiding student venture builders."
           members={advisorMembers.map((m) => mapToReveal(m, false))}
           onMemberClick={handleMemberClick}
         />

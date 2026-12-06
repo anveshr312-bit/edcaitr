@@ -199,10 +199,10 @@ export function createTrackFromTemplate(
           upiId: defaultUpi,
         },
         capacity: 40,
-        eligibility: 'Students from AITR or partner colleges with a live project, prototype, or product demo.',
+        eligibility: 'Students from Acropolis or partner colleges with a live project, prototype, or product demo.',
         registrationFields: [
           makeField('institution', 'Institution / College Name', 'institution', true, {
-            placeholder: 'Acropolis Institute of Technology & Research, Indore',
+            placeholder: 'Acropolis Group of Institutions, Indore',
           }),
           makeField('department_year', 'Department & Year', 'text', true, {
             placeholder: 'B.Tech CSE · 3rd Year',
@@ -291,7 +291,7 @@ export function createTrackFromTemplate(
         eligibility: 'All undergraduate and postgraduate students with a valid institutional ID.',
         registrationFields: [
           makeField('institution', 'College / Institution', 'institution', true, {
-            placeholder: 'Acropolis Institute of Technology & Research',
+            placeholder: 'Acropolis Group of Institutions, Indore',
           }),
           makeField('branch_year', 'Branch & Semester / Year', 'text', true, {
             placeholder: 'B.Tech CSE · 6th Sem',

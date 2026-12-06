@@ -10,7 +10,7 @@ export function GlobalStructuredData() {
     '@context': 'https://schema.org',
     '@type': 'EducationalOrganization',
     name: SITE_CONFIG.legalName,
-    alternateName: ['EDC AITR', 'E-Cell AITR', 'Acropolis E-Cell', 'EDC Acropolis'],
+    alternateName: ['EDC Acropolis', 'E-Cell Acropolis', 'Acropolis E-Cell', 'Entrepreneurship Development Cell Acropolis'],
     url: baseUrl,
     logo: `${baseUrl}/edc-emblem-clean.png`,
     image: `${baseUrl}/og-image.png`,
@@ -34,6 +34,7 @@ export function GlobalStructuredData() {
     },
     sameAs: [
       SITE_CONFIG.social.instagram,
+      SITE_CONFIG.social.linkedin,
     ],
   };
 
@@ -41,7 +42,7 @@ export function GlobalStructuredData() {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: SITE_CONFIG.name,
-    alternateName: 'Entrepreneurship Development Cell AITR',
+    alternateName: 'Entrepreneurship Development Cell of Acropolis Group of Institutions, Indore',
     url: baseUrl,
     description: SITE_CONFIG.shortDescription,
     publisher: {

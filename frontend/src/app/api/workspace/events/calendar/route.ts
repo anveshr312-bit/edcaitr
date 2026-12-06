@@ -118,7 +118,7 @@ export async function POST(request: Request) {
         summary: summary?.trim() || null,
         starts_at: starts_at || null,
         ends_at: ends_at || null,
-        venue: venue?.trim() || 'AITR Main Auditorium, Indore',
+        venue: venue?.trim() || 'Acropolis Main Auditorium, Indore',
         status: 'draft',
         planning_stage,
         planning_progress: Math.min(100, Math.max(0, Number(planning_progress) || 0)),

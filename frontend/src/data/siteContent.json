@@ -22,15 +22,15 @@
     },
     "team": {
       "eyebrow": "Leadership & Operational Cells",
-      "title": "EDC Anchors & Mentors",
-      "subtitle": "Faculty patrons, advisory heads, and student leads architecting Central India's premier collegiate entrepreneurship cell."
+      "title": "EDC Core Team & Advisors",
+      "subtitle": "Strategic advisors and student leads architecting Central India's premier collegiate entrepreneurship cell."
     }
   },
   "hero": {
-    "eyebrow": "Entrepreneurship Development Cell · Acropolis Indore",
+    "eyebrow": "Entrepreneurship Development Cell · Acropolis Group of Institutions, Indore",
     "headline": "Empowering the Next Wave of",
     "headlineAccent": "Student Founders",
-    "description": "Operating in partnership with the AIIH Foundation (Acropolis Institutional Incubation Hub), EDC AITR guides student builders from first hardware prototype to DPIIT recognition, pre-incubation grants, and angel investment across Central India.",
+    "description": "Operating in partnership with the AIIH Foundation (Acropolis Institutional Incubation Hub), EDC Acropolis guides student builders from first hardware prototype to DPIIT recognition, pre-incubation grants, and angel investment across Central India.",
     "primaryBtn": {
       "label": "Explore Live Events",
       "link": "/events",
@@ -44,10 +44,10 @@
   },
   "summit": {
     "title": "E-Summit",
-    "subtitle": "The Most Awaited Event of EDC AITR",
+    "subtitle": "The Most Awaited Event of EDC Acropolis",
     "badge": "Flagship Annual Conclave · The Most Awaited Event",
     "datesText": "Dates to be Announced · Announcing Soon",
-    "venue": "AITR Main Auditorium, Indore",
+    "venue": "Acropolis Main Auditorium, Indore",
     "summary": "Central India’s premier flagship entrepreneurship conclave uniting eminent unicorn founders, visionary keynote speakers, angel investors, and collegiate innovators across the nation.",
     "slug": "fokus-x-e-summit-2026"
   },
@@ -58,7 +58,7 @@
       "designation": "Poet, Lyricist, Actor & Singer",
       "organization": "Cultural & Cinema Icon",
       "image": "/Past Speakers/Piyush Mishra.jpg",
-      "alt": "Piyush Mishra — Keynote Speaker at EDC AITR",
+      "alt": "Piyush Mishra — Keynote Speaker at EDC Acropolis",
       "edition": "TEDx & Cultural Keynote",
       "category": "speaker",
       "offsetY": 0
@@ -91,7 +91,7 @@
       "designation": "Actor (Film, Television & Theatre)",
       "organization": "Cinema & OTT Artist",
       "image": "/Past Speakers/Sunita rajwar.avif",
-      "alt": "Sunita Rajwar — Disruptive Dialogues at EDC AITR",
+      "alt": "Sunita Rajwar — Disruptive Dialogues at EDC Acropolis",
       "edition": "Disruptive Dialogues",
       "category": "speaker",
       "offsetY": 0
@@ -212,7 +212,7 @@
       "designation": "Founder",
       "organization": "OLL",
       "image": "/Past Speakers/Shreyaan Daga.jpg",
-      "alt": "Shreyaan Daga — Young Founders Roundtable at EDC AITR",
+      "alt": "Shreyaan Daga — Young Founders Roundtable at EDC Acropolis",
       "edition": "Young Founders Roundtable",
       "category": "speaker",
       "offsetY": 0
@@ -223,7 +223,7 @@
       "designation": "Author, Activist & Public Speaker",
       "organization": "Human Rights Activist",
       "image": "/Past Speakers/Laxmi Narayana tripathi.jpg",
-      "alt": "Laxmi Narayan Tripathi — Author & Activist at EDC AITR",
+      "alt": "Laxmi Narayan Tripathi — Author & Activist at EDC Acropolis",
       "edition": "TEDx Acropolis Keynote",
       "category": "speaker",
       "offsetY": 0
@@ -387,22 +387,11 @@
   ],
   "team": [
     {
-      "id": "director-1",
-      "name": "Dr. S. C. Sharma",
-      "role": "director",
-      "designation": "Director & Patron",
-      "domain": "Institutional Directorate",
-      "bio": "Steering academic excellence and venture creation at Acropolis Institute of Technology and Research.",
-      "image": "/Images/events/edc-event-01.jpg",
-      "linkedin": "https://linkedin.com",
-      "email": "director@acropolis.in"
-    },
-    {
       "id": "advisor-1",
       "name": "Prof. Nitin Kulkarni",
       "role": "advisor",
-      "designation": "Faculty Advisor & Head of Incubation",
-      "domain": "Academic Advisory",
+      "designation": "Advisor & Head of Incubation",
+      "domain": "Strategic Advisory",
       "bio": "Guiding student startups from ideation to seed grants through AIIH Foundation.",
       "image": "/Images/events/edc-event-06.jpg",
       "linkedin": "https://linkedin.com",
@@ -412,7 +401,7 @@
       "id": "advisor-2",
       "name": "Dr. Shilpa Bhati",
       "role": "advisor",
-      "designation": "Associate Faculty Advisor",
+      "designation": "Advisor",
       "domain": "Student Affairs & Mentorship",
       "bio": "Mentoring student leads and coordinating inter-collegiate entrepreneurship summits.",
       "image": "",
@@ -425,7 +414,7 @@
       "role": "core_team",
       "designation": "Student President",
       "domain": "Executive Council",
-      "bio": "Leading the overall vision, execution, and external alliances for EDC AITR.",
+      "bio": "Leading the overall vision, execution, and external alliances for EDC Acropolis.",
       "image": "",
       "linkedin": "https://linkedin.com",
       "email": "edc@acropolis.in"
@@ -507,9 +496,9 @@
     "tagline": "Empowering Student Founders Across Central India",
     "email": "edc@acropolis.in",
     "phone": "+91 731 473 0000",
-    "address": "Acropolis Institute of Technology & Research, Bypass Road, Manglia Square, Indore, MP 453771",
+    "address": "Acropolis Group of Institutions, Bypass Road, Manglia Square, Indore, MP 453771",
     "instagram": "https://instagram.com/edc_acropolis",
-    "linkedin": "https://linkedin.com/company/edc-aitr",
+    "linkedin": "https://www.linkedin.com/company/edc-acropolis",
     "youtube": "https://youtube.com/@edc_aitr",
     "customPoster": {
       "enabled": false,
@@ -529,7 +518,7 @@
   },
   "theme": {
     "accentColor": "#C01E30",
-    "brandName": "EDC AITR"
+    "brandName": "EDC Acropolis"
   },
   "customPosters": [
     {
@@ -558,7 +547,7 @@
     "milestones": [
       {
         "year": "2020",
-        "title": "Inception of EDC AITR",
+        "title": "Inception of EDC Acropolis",
         "desc": "Founded as the premier student entrepreneurship body."
       },
       {
@@ -597,7 +586,7 @@
   },
   "eventsPage": {
     "headline": "Live Conclaves, Hackathons & Challenges",
-    "subline": "Discover flagship summits, venture pitching platforms, and inter-collegiate hackathons organized by EDC AITR.",
+    "subline": "Discover flagship summits, venture pitching platforms, and inter-collegiate hackathons organized by EDC Acropolis.",
     "badge": "Active Season 2026",
     "categories": [
       "All Events",
@@ -608,7 +597,7 @@
     ]
   },
   "workspaceSettings": {
-    "motd": "Welcome to the EDC AITR Team Workspace. Check your operational squad assignments and gate status.",
+    "motd": "Welcome to the EDC Acropolis Team Workspace. Check your operational squad assignments and gate status.",
     "gateScannerGuideline": "Ensure adequate lighting when scanning tickets. Always check the participant category badge before issuing entry kits.",
     "allowOfflineCheckin": true
   },
@@ -634,7 +623,7 @@
   "contact": {
     "badge": "Institutional Inquiries",
     "title": "Contact & Partnerships",
-    "description": "Partner with E-Summit 2026, sponsor an event track, inquire about startup pitching, or connect with the EDC AITR Secretariat and AIIH Foundation.",
+    "description": "Partner with E-Summit 2026, sponsor an event track, inquire about startup pitching, or connect with the EDC Acropolis Secretariat and AIIH Foundation.",
     "channels": [
       {
         "id": "secretariat",
@@ -666,9 +655,15 @@
       "url": "https://www.instagram.com/edc_acropolis",
       "description": "Live conclave broadcasts, speaker announcements, and event highlights."
     },
+    "linkedin": {
+      "title": "Official LinkedIn",
+      "handle": "edc-acropolis",
+      "url": "https://www.linkedin.com/company/edc-acropolis",
+      "description": "Official campus founder stories, partner updates, and summit highlights."
+    },
     "venue": {
       "title": "Campus Venue & Secretariat",
-      "institution": "Acropolis Institute of Technology & Research (AITR)",
+      "institution": "Acropolis Group of Institutions, Indore",
       "address": "Bypass Road, Manglia Square, Indore, Madhya Pradesh 453771",
       "transit": "Transit: Direct Acropolis institutional transit active from Indore, Dewas, Ujjain, and Maksi."
     }
