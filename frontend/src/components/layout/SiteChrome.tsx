@@ -154,7 +154,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
       }
     }
 
-    // Filter based on Developer Studio section visibility & navigation settings
+    // Filter based on section visibility & navigation settings
     if (navConfig.hideEventsDesk || visibility.eventsDesk === false) {
       items = items.filter((item) => item.label !== 'Events Desk' && item.href !== '/workspace/events');
     }
@@ -212,11 +212,6 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
     { id: '5', title: 'Contact & Official Desks', category: 'Contact', url: '/contact' },
     { id: '6', title: 'Kriyeta National Hackathon', category: 'Events', url: '/events' },
   ];
-
-  // If navigating Developer Studio, don't wrap with public website header & footer
-  if (pathname.startsWith('/developer')) {
-    return <main className="h-screen w-screen overflow-hidden">{children}</main>;
-  }
 
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-clip bg-[var(--color-1-mood)] text-[var(--color-2-mood)] transition-colors duration-200">
@@ -412,7 +407,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
       {/* Footer */}
       <footer className="relative z-10 mt-16 px-3 pb-24 sm:mt-24 sm:px-6 md:pb-7">
         {siteContent?.footer?.customPoster?.enabled ? (
-          /* USER-DESIGNED GRAPHIC POSTER FOOTER (Configured in OpenPencil Developer Studio) */
+          /* USER-DESIGNED GRAPHIC POSTER FOOTER */
           <div
             style={{
               backgroundColor: siteContent.footer.customPoster.bgColor || '#121316',
@@ -510,98 +505,83 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
                 <FooterParticleLogo className="h-auto w-20 sm:w-24" />
               </Link>
             </div>
-            <div className="relative z-10 px-6 pb-9 sm:px-10 sm:pb-12 lg:px-14">
-              <div className="grid grid-cols-1 items-end gap-10 lg:grid-cols-12 lg:gap-6">
-                <div className="flex flex-col items-center text-center lg:order-2 lg:col-span-4">
-                  <h2 className="font-display text-3xl font-semibold leading-[1.04] tracking-tight text-white sm:text-[2.35rem]">
-                    EDC Acropolis
-                    <span className="mt-0.5 block text-lg font-medium text-white/85 sm:text-xl">
-                      Acropolis Group of Institutions, Indore
+            <div className="relative z-10 px-6 pb-8 sm:px-10 sm:pb-10 lg:px-14">
+              {/* Centered Brand Crest & Primary CTA */}
+              <div className="flex flex-col items-center text-center">
+                <h2 className="font-display text-3xl font-semibold leading-[1.04] tracking-tight text-white sm:text-[2.35rem]">
+                  EDC Acropolis
+                  <span className="mt-1 block text-base font-medium text-white/85 sm:text-lg">
+                    Acropolis Group of Institutions, Indore
+                  </span>
+                </h2>
+                <p className="mt-2.5 font-serif text-sm italic tracking-wide text-white/70 sm:text-[15px]">
+                  Where student founders take flight
+                </p>
+                <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+                  <Link
+                    href="/events"
+                    className="inline-flex items-center gap-2.5 rounded-full bg-[#C01E30] py-2 pl-4 pr-2 text-xs font-semibold text-white transition-colors hover:bg-[#9E1625]"
+                  >
+                    Explore Events
+                    <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black/25">
+                      <ArrowRight className="h-3.5 w-3.5" />
                     </span>
-                  </h2>
-                  <p className="mt-2.5 font-serif text-sm italic tracking-wide text-white/70 sm:text-[15px]">
-                    Where student founders take flight
+                  </Link>
+                </div>
+              </div>
+
+              {/* Balanced Campus Contact & Social Connect Row */}
+              <div className="mt-8 grid grid-cols-1 gap-6 border-t border-white/10 pt-7 sm:grid-cols-2 sm:items-start">
+                <div className="space-y-1.5">
+                  <h3 className="font-display text-sm font-semibold tracking-wide text-white">Contact</h3>
+                  <p className="text-xs leading-relaxed text-white/70">
+                    Bypass Road, Manglia Square, Indore, MP 453771
                   </p>
-                  <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5">
-                    <Link
-                      href="/events"
-                      className="inline-flex items-center gap-2.5 rounded-full bg-[#C01E30] py-2 pl-4 pr-2 text-xs font-semibold text-white hover:bg-[#9E1625]"
+                  <p className="pt-0.5 text-xs">
+                    <a
+                      href="mailto:edc@acropolis.in"
+                      className="text-white/90 underline underline-offset-4 hover:text-[#F87171]"
                     >
-                      Explore Events
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-black/25">
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </span>
+                      edc@acropolis.in
+                    </a>
+                  </p>
+                </div>
+
+                <div className="space-y-2 sm:text-right">
+                  <h3 className="font-display text-sm font-semibold tracking-wide text-white">Connect</h3>
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs sm:justify-end">
+                    <a
+                      href="https://instagram.com/edc_acropolis"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 text-white/85 transition-colors hover:text-white"
+                    >
+                      Instagram <ArrowUpRight className="h-3.5 w-3.5 text-[#E11D48]" />
+                    </a>
+                    <a
+                      href="https://www.linkedin.com/company/edc-acropolis"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 text-white/85 transition-colors hover:text-white"
+                    >
+                      LinkedIn <ArrowUpRight className="h-3.5 w-3.5 text-[#E11D48]" />
+                    </a>
+                    <Link
+                      href="/#summit"
+                      className="inline-flex items-center gap-1.5 text-white/85 transition-colors hover:text-white"
+                    >
+                      E-Summit 2026 <ArrowUpRight className="h-3.5 w-3.5 text-[#E11D48]" />
                     </Link>
                   </div>
                 </div>
-                <div className="space-y-6 lg:order-1 lg:col-span-4">
-                  <div className="grid grid-cols-2 items-start gap-4">
-                    <div className="space-y-2">
-                      <h3 className="font-display text-base font-semibold text-white">Contact</h3>
-                      <div className="space-y-0.5 text-xs leading-relaxed text-white/70">
-                        <p>Bypass Road, Manglia Square,</p>
-                        <p>Indore, MP 453771</p>
-                        <p className="pt-1">
-                          <a
-                            href="mailto:edc@acropolis.in"
-                            className="text-white/90 underline underline-offset-4 hover:text-[#F87171]"
-                          >
-                            edc@acropolis.in
-                          </a>
-                        </p>
-                      </div>
-                    </div>
-                    <div className="space-y-1.5 pt-1 text-xs sm:pt-7">
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-                        <a
-                          href="https://instagram.com/edc_acropolis"
-                          target="_blank"
-                          rel="noreferrer"
-                          className="flex items-center gap-1.5 text-white/80 hover:text-white"
-                        >
-                          Instagram <ArrowUpRight className="h-3.5 w-3.5 text-[#E11D48]" />
-                        </a>
-                        <a
-                          href="https://www.linkedin.com/company/edc-acropolis"
-                          target="_blank"
-                          rel="noreferrer"
-                          className="flex items-center gap-1.5 text-white/80 hover:text-white"
-                        >
-                          LinkedIn <ArrowUpRight className="h-3.5 w-3.5 text-[#E11D48]" />
-                        </a>
-                      </div>
-                      <Link
-                        href="/#summit-2026"
-                        className="flex items-center gap-1.5 text-white/80 hover:text-white"
-                      >
-                        E-Summit 2026 <ArrowUpRight className="h-3.5 w-3.5 text-[#E11D48]" />
-                      </Link>
-                    </div>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2.5 text-xs text-white/75">
-                    <span className="rounded-full bg-[#C01E30] px-2 py-0.5 text-[11px] font-semibold text-white">
-                      AIIH
-                    </span>
-                    <span>Backed by AIIH Foundation · IIC (MoE Innovation Cell)</span>
-                  </div>
-                </div>
-                <div className="flex flex-col justify-between space-y-6 lg:order-3 lg:col-span-4 lg:items-end">
-                  <div className="w-full space-y-2.5 lg:max-w-[290px]">
-                    <h3 className="font-display text-base font-semibold text-white">Quick Links</h3>
-                    <div className="grid grid-cols-2 gap-x-6 gap-y-1.5 text-xs [&_a]:text-white/85 [&_a:hover]:text-white [&_a]:transition-colors">
-                      <Link href="/">Home</Link>
-                      <Link href="/events">Live Events</Link>
-                      <Link href="/about">About EDC</Link>
-                      <Link href="/portal">Participant Portal</Link>
-                      <Link href="/team">EDC Core Team</Link>
-                      <Link href="/contact">Contact Desks</Link>
-                    </div>
-                  </div>
-                  <div className="inline-flex flex-wrap items-center gap-x-4 gap-y-1 self-start rounded-lg bg-[#F4F5F7] px-3.5 py-2 text-xs font-medium text-[#111318] dark:border dark:border-[#303032] dark:bg-[#202022] dark:text-[#F1F0ED] lg:self-end [&_a]:text-[#111318] dark:[&_a]:text-[#F1F0ED] [&_a:hover]:underline">
-                    <Link href="/contact">Contact</Link>
-                    <Link href="/workspace">Workspace</Link>
-                    <span className="text-[#343435] dark:text-[#A4A4A8] tabular-nums">©2026 EDC Acropolis</span>
-                  </div>
+              </div>
+
+              {/* Clean Bottom Utility & Copyright Bar */}
+              <div className="mt-7 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5">
+                <span className="text-xs text-white/60 tabular-nums">© 2026 EDC Acropolis</span>
+                <div className="inline-flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg bg-[#F4F5F7] px-3.5 py-2 text-xs font-medium text-[#111318] dark:border dark:border-[#303032] dark:bg-[#202022] dark:text-[#F1F0ED] [&_a]:text-[#111318] dark:[&_a]:text-[#F1F0ED] [&_a:hover]:underline">
+                  <Link href="/contact">Contact</Link>
+                  <Link href="/workspace">Workspace</Link>
                 </div>
               </div>
             </div>

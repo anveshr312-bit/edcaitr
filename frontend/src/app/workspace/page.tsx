@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   FileEdit,
   HelpCircle,
-  Paintbrush,
   Plus,
   QrCode,
   Settings,
@@ -94,7 +93,7 @@ export default async function WorkspaceHomePage() {
             </h1>
           </div>
 
-          {/* 1-Tap Quick Action Grid (Mobile 2x2, Desktop inline) */}
+          {/* 1-Tap Quick Action Grid */}
           <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
             {primaryQrEvent ? (
               <Link
@@ -124,18 +123,10 @@ export default async function WorkspaceHomePage() {
 
             <Link
               href="/workspace/events?status=draft"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-3 py-2.5 text-xs sm:text-sm font-semibold text-[var(--text-primary)] hover:border-amber-500/50 transition-all min-h-[40px]"
+              className="col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-3 py-2.5 text-xs sm:text-sm font-semibold text-[var(--text-primary)] hover:border-amber-500/50 transition-all min-h-[40px]"
             >
               <FileEdit className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
               <span>Drafts ({draftEvents.length})</span>
-            </Link>
-
-            <Link
-              href="/developer"
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-2.5 text-xs sm:text-sm font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-all min-h-[40px]"
-            >
-              <Paintbrush className="h-3.5 w-3.5 shrink-0" />
-              <span>CMS Studio</span>
             </Link>
           </div>
         </div>

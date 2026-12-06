@@ -139,6 +139,7 @@ function __OriginkitBase_Smooth3DSlideshow(props: Smooth3DSlideshowProps) {
     const loop = true
     const [active, setActive] = useState(0)
     const [viewportWidth, setViewportWidth] = useState<number>(1024)
+    const [isHovered, setIsHovered] = useState(false)
 
     useEffect(() => {
         if (typeof window === "undefined") return
@@ -204,11 +205,11 @@ function __OriginkitBase_Smooth3DSlideshow(props: Smooth3DSlideshowProps) {
 
     const handleCardClick = useCallback(
         (i: number) => {
-            if (isStatic || autoplay || lockRef.current) return
+            if (isStatic || lockRef.current) return
             lock()
             setActive((a) => (i === a ? (a + 1) % n : i))
         },
-        [isStatic, autoplay, n, lock]
+        [isStatic, n, lock]
     )
 
     // Autoplay — the transition's Delay drives the time each card holds.
@@ -217,12 +218,12 @@ function __OriginkitBase_Smooth3DSlideshow(props: Smooth3DSlideshowProps) {
             ? transition.delay
             : 2.5
     useEffect(() => {
-        if (isStatic || !autoplay || n < 2) return
+        if (isStatic || !autoplay || isHovered || n < 2) return
         const ms = Math.max(0.3, delay) * 1000
         const dir = autoplayDirection === "leftToRight" ? -1 : 1
         const id = window.setInterval(() => step(dir), ms)
         return () => window.clearInterval(id)
-    }, [isStatic, autoplay, autoplayDirection, delay, n, step])
+    }, [isStatic, autoplay, isHovered, autoplayDirection, delay, n, step])
 
     const onKeyDown = useCallback(
         (e: React.KeyboardEvent) => {
@@ -269,6 +270,8 @@ function __OriginkitBase_Smooth3DSlideshow(props: Smooth3DSlideshowProps) {
             tabIndex={0}
             role="group"
             aria-roledescription="carousel"
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
             onKeyDown={isStatic ? undefined : onKeyDown}
             onTouchStart={isStatic ? undefined : onTouchStart}
             onTouchEnd={isStatic ? undefined : onTouchEnd}
@@ -311,9 +314,9 @@ function __OriginkitBase_Smooth3DSlideshow(props: Smooth3DSlideshowProps) {
                         transform: `translate(-50%, -50%) translateX(${tx}px) translateZ(${tz}px) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${sc})`,
                         transition: transitionCss,
                         opacity: visible ? 1 : 0,
-                        cursor: autoplay || isActive ? "default" : "pointer",
+                        cursor: isActive ? "default" : "pointer",
                         pointerEvents:
-                            visible && !isStatic && !autoplay ? "auto" : "none",
+                            visible && !isStatic ? "auto" : "none",
                         backgroundColor: "#1a1a1a",
                         boxShadow: isActive ? "0 14px 28px rgba(0,0,0,0.35)" : "none",
                     }

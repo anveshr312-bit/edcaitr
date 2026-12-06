@@ -12,7 +12,7 @@
     },
     "initiatives": {
       "eyebrow": "Action Platforms",
-      "title": "Initiatives & Hackathons",
+      "title": "Our Initiatives",
       "calendarLinkText": "View Full Event Calendar"
     },
     "metrics": {
@@ -373,16 +373,6 @@
       "value": "45+",
       "label": "Marquee Speakers Hosted",
       "detail": "Unicorn founders, operators, venture investors, and cultural icons"
-    },
-    {
-      "value": "12 Teams",
-      "label": "Operational Divisions",
-      "detail": "Student-led execution architecture powering year-round conclaves"
-    },
-    {
-      "value": "4 Cities",
-      "label": "Regional Transit Coverage",
-      "detail": "Dedicated Acropolis campus transit connecting Indore, Dewas, Ujjain, Maksi"
     }
   ],
   "team": [

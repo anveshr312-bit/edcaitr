@@ -68,16 +68,6 @@ export const IMPACT_METRICS = [
     label: 'Marquee Speakers Hosted',
     detail: 'Unicorn founders, operators, venture investors, and cultural icons',
   },
-  {
-    value: '12 Teams',
-    label: 'Operational Divisions',
-    detail: 'Student-led execution architecture powering year-round conclaves',
-  },
-  {
-    value: '4 Cities',
-    label: 'Regional Transit Coverage',
-    detail: 'Dedicated Acropolis campus transit connecting Indore, Dewas, Ujjain, Maksi',
-  },
 ];
 
 export const INITIATIVES = [
@@ -404,31 +394,37 @@ export const PARTNER_ORGANIZATIONS = [
     name: 'AIIH Foundation',
     role: 'Acropolis Institutional Incubation Hub',
     focus: 'Pre-incubation, prototyping lab & grant facilitation',
+    logo: '/company logo/aiih logo (2).png',
   },
   {
     name: 'TiE MP',
     role: 'Regional Entrepreneur Network',
     focus: 'Founder mentorship & PitchBiz jury',
+    logo: '/company logo/tie logo.png',
   },
   {
     name: 'Lead Angels Network',
     role: 'Early-Stage Investor Syndicate',
     focus: 'Seed capital & investment readiness',
+    logo: '/company logo/Lead angels.webp',
   },
   {
     name: 'MP Angel Network',
     role: 'State Angel Collective',
     focus: 'Central India startup deal-flow',
+    logo: '/company logo/mp angel logo.jpg',
   },
   {
     name: 'IIC (MoE Innovation Cell)',
     role: 'Ministry of Education Initiative',
     focus: 'National innovation framework & IP clinics',
+    logo: '/company logo/iiclogo.png',
   },
   {
     name: 'Headstart',
     role: 'Grassroots Startup Community',
     focus: 'Founder meetups & ecosystem outreach',
+    logo: '/company logo/headstart.png',
   },
 ];
 

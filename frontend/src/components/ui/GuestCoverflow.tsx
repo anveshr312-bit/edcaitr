@@ -9,6 +9,8 @@ import { useMotionSystem } from '../../context/MotionContext';
 export interface GuestCoverflowProps {
   guests: Guest[];
   initialIndex?: number;
+  autoplay?: boolean;
+  autoplayIntervalMs?: number;
   className?: string;
 }
 
@@ -42,6 +44,8 @@ function getCircularOffset(index: number, active: number, count: number): number
 export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
   guests,
   initialIndex = 0,
+  autoplay = true,
+  autoplayIntervalMs = 3500,
   className = '',
 }) => {
   const { reducedMotion } = useMotionSystem();
@@ -52,6 +56,8 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
   const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
   const [dragDeltaX, setDragDeltaX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const [isFocused, setIsFocused] = useState(false);
 
   const [viewport, setViewport] = useState<ViewportTier>('desktop');
 
@@ -132,6 +138,16 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
     },
     [count]
   );
+
+  useEffect(() => {
+    if (!autoplay || reducedMotion || count <= 1 || isHovered || isFocused || isDragging) {
+      return;
+    }
+    const id = window.setInterval(() => {
+      stepBy(1);
+    }, Math.max(1200, autoplayIntervalMs));
+    return () => window.clearInterval(id);
+  }, [autoplay, reducedMotion, count, isHovered, isFocused, isDragging, autoplayIntervalMs, stepBy]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -242,7 +258,13 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
   const activeGuest = guests[active];
 
   return (
-    <div className={className}>
+    <div
+      className={className}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
+      onFocus={() => setIsFocused(true)}
+      onBlur={() => setIsFocused(false)}
+    >
       {/* Interactive Coverflow Stage */}
       <div
         ref={stageRef}
