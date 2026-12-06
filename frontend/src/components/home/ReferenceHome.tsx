@@ -50,9 +50,11 @@ export default function ReferenceHome({
   const mobileInvestorsRef = useRef<HTMLDivElement | null>(null);
   const mobileInvestorIndexRef = useRef(0);
   const viewport = useHomeViewport();
+  const [hydrated, setHydrated] = useState(false);
   const [content, setContent] = useState(initialContent || defaultSiteContent);
 
   useEffect(() => {
+    setHydrated(true);
     let active = true;
     void fetchSiteContentCached().then((data) => {
       if (active && data && data.summit) setContent(data);
@@ -527,10 +529,12 @@ export default function ReferenceHome({
           </div>
         </div>
 
-        {/* Tablet & Desktop Coverflow */}
-        <div className="hidden sm:block">
-          <GuestCoverflow guests={speakersList} autoplay={!reducedMotion} continuousSpeed={0.38} />
-        </div>
+        {/* Tablet & Desktop Coverflow (mounted only outside mobile viewports after hydration) */}
+        {hydrated && viewport !== 'mobile' && (
+          <div className="hidden sm:block">
+            <GuestCoverflow guests={speakersList} autoplay={!reducedMotion} continuousSpeed={0.38} />
+          </div>
+        )}
       </section>
       )}
 
@@ -585,23 +589,25 @@ export default function ReferenceHome({
           ))}
         </div>
 
-        {/* Tablet & Desktop 3D Slideshow */}
-        <div className="hidden sm:flex w-full sm:h-[540px] md:h-[580px] relative items-center justify-center">
-          <Smooth3DSlideshow
-            slides={investorSlides}
-            cardWidth={viewport === 'tablet' ? 360 : 420}
-            cardHeight={viewport === 'tablet' ? 440 : 490}
-            radius={4}
-            tilt={12}
-            sideTilt={7}
-            gap={7}
-            opacity={65}
-            autoplay={!reducedMotion}
-            transition={{ type: 'tween', duration: 0.48, delay: 1.5, ease: [0.22, 1, 0.36, 1] }}
-            showTitle={true}
-            titleColor="#ffffff"
-          />
-        </div>
+        {/* Tablet & Desktop 3D Slideshow (mounted only outside mobile viewports after hydration) */}
+        {hydrated && viewport !== 'mobile' && (
+          <div className="hidden sm:flex w-full sm:h-[540px] md:h-[580px] relative items-center justify-center">
+            <Smooth3DSlideshow
+              slides={investorSlides}
+              cardWidth={viewport === 'tablet' ? 360 : 420}
+              cardHeight={viewport === 'tablet' ? 440 : 490}
+              radius={4}
+              tilt={12}
+              sideTilt={7}
+              gap={7}
+              opacity={65}
+              autoplay={!reducedMotion}
+              transition={{ type: 'tween', duration: 0.48, delay: 1.5, ease: [0.22, 1, 0.36, 1] }}
+              showTitle={true}
+              titleColor="#ffffff"
+            />
+          </div>
+        )}
       </section>
       )}
 
@@ -668,9 +674,9 @@ export default function ReferenceHome({
                   </div>
                 ))}
               </div>
-            ) : (
-              <LogoLoop logos={partnerLogos} speed={36} gap={40} logoHeight={88} hoverSpeed={0} fadeOut={false} scaleOnHover={false} draggable ariaLabel="Institutional and investor partner organizations" />
-            )}
+              ) : hydrated && viewport !== 'mobile' ? (
+                <LogoLoop logos={partnerLogos} speed={36} gap={40} logoHeight={88} hoverSpeed={0} fadeOut={false} scaleOnHover={false} draggable ariaLabel="Institutional and investor partner organizations" />
+              ) : null}
           </div>
         </div>
       </section>

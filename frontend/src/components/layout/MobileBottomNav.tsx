@@ -58,7 +58,7 @@ export function MobileBottomNav({
       <div className="fixed bottom-3.5 inset-x-3.5 z-40 md:hidden flex items-center gap-2.5 pb-[env(safe-area-inset-bottom)] print-hide pointer-events-none">
         <nav
           aria-label="Workspace mobile navigation"
-          className="pointer-events-auto flex-1 grid grid-cols-5 items-center rounded-full border border-black/[0.07] dark:border-white/[0.1] bg-[#FCFBF8]/90 dark:bg-[#1E1D1B]/90 backdrop-blur-xl px-2 py-1.5 shadow-[0_14px_38px_-10px_rgba(20,20,20,0.22)]"
+          className="pointer-events-auto flex-1 grid grid-cols-5 items-center rounded-full border border-black/[0.07] dark:border-white/[0.1] bg-[#FCFBF8]/95 dark:bg-[#1E1D1B]/95 backdrop-blur-sm px-2 py-1.5 shadow-[0_14px_38px_-10px_rgba(20,20,20,0.22)]"
         >
           {dockItems.map((item) => {
             const Icon = item.icon;
@@ -144,7 +144,7 @@ export function MobileBottomNav({
   return (
     <nav
       aria-label="Mobile bottom navigation"
-      className="fixed bottom-0 inset-x-0 z-40 md:hidden border-t border-[var(--border-hairline)] bg-[var(--surface)]/95 backdrop-blur-md pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_-6px_rgba(0,0,0,0.08)] print-hide"
+      className="fixed bottom-0 inset-x-0 z-40 md:hidden border-t border-[var(--border-hairline)] bg-[var(--surface)]/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_-6px_rgba(0,0,0,0.08)] print-hide"
     >
       <div
         className="mx-auto grid max-w-md px-1"

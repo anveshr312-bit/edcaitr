@@ -114,7 +114,7 @@ export function HomeHeroDrift({ initialContent }: { initialContent?: any }) {
           }}
         >
           {introReady && <DriftWall
-            items={DRIFT_WALL_TILES}
+            items={viewport === 'mobile' ? DRIFT_WALL_TILES.slice(0, 9) : DRIFT_WALL_TILES}
             {...wall}
             direction="up"
             overlayColor={isDark ? '#101011' : '#fafafc'}

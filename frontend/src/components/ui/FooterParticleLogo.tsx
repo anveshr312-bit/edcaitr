@@ -220,10 +220,22 @@ export function FooterParticleLogo({
     const canvas = canvasRef.current;
     if (!container || !canvas) return;
 
+    // Skip expensive pixel-sampling canvas setup on touch/mobile viewports
+    const isTouchOnly =
+      window.matchMedia('(hover: none)').matches || window.innerWidth < 640;
+    if (isTouchOnly) return;
+
+    let lastW = 0;
+    let lastH = 0;
+
     const updateSize = () => {
       const rect = container.getBoundingClientRect();
       const logoW = Math.round(rect.width) || 96;
       const logoH = Math.round(rect.height) || 76;
+      if (logoW === lastW && logoH === lastH) return;
+      lastW = logoW;
+      lastH = logoH;
+
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
       const fullW = logoW + CANVAS_PADDING * 2;

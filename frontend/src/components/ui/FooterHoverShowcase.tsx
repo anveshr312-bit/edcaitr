@@ -115,6 +115,17 @@ export function FooterHoverShowcase({
 
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [badgeVisible, setBadgeVisible] = useState(false);
+  const [isCompactMobile, setIsCompactMobile] = useState(false);
+  const isPointerGestureRef = useRef(false);
+  const pointerDownInactiveRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const sync = () => setIsCompactMobile(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   const headingId = useId();
 
@@ -198,6 +209,10 @@ export function FooterHoverShowcase({
 
   const handleTileFocus = useCallback(
     (index: number) => {
+      if (isPointerGestureRef.current) {
+        isPointerGestureRef.current = false;
+        return;
+      }
       setActiveIndex(index);
       setBadgeVisible(true);
       updateBadgeToTile(index);
@@ -214,6 +229,10 @@ export function FooterHoverShowcase({
 
   const handleTileClick = useCallback(
     (index: number, e: React.MouseEvent<HTMLAnchorElement>) => {
+      const startedInactive = pointerDownInactiveRef.current === index;
+      pointerDownInactiveRef.current = null;
+      isPointerGestureRef.current = false;
+
       // On touch devices / non-hover viewports, first tap expands & previews;
       // second tap follows the link naturally. Keyboard Enter/Space always follows immediately.
       const hasFineHover =
@@ -221,16 +240,16 @@ export function FooterHoverShowcase({
         window.matchMedia('(hover: hover) and (pointer: fine)').matches;
       const isTouchPreviewMode =
         lastPointerTypeRef.current !== 'keyboard' &&
-        (lastPointerTypeRef.current === 'touch' || !hasFineHover);
+        (lastPointerTypeRef.current === 'touch' || !hasFineHover || isCompactMobile);
 
-      if (isTouchPreviewMode && activeIndex !== index) {
+      if (isTouchPreviewMode && (startedInactive || activeIndex !== index)) {
         e.preventDefault();
         setActiveIndex(index);
         setBadgeVisible(true);
         window.requestAnimationFrame(() => updateBadgeToTile(index));
       }
     },
-    [activeIndex, updateBadgeToTile]
+    [activeIndex, isCompactMobile, updateBadgeToTile]
   );
 
   const activeItem = activeIndex !== null ? items[activeIndex] ?? null : null;
@@ -289,20 +308,24 @@ export function FooterHoverShowcase({
                 onPointerEnter={(e) => handleTilePointerEnter(idx, e)}
                 onPointerDown={(e) => {
                   lastPointerTypeRef.current = e.pointerType;
+                  isPointerGestureRef.current = true;
+                  pointerDownInactiveRef.current = activeIndex !== idx ? idx : null;
                 }}
                 onKeyDown={() => {
                   lastPointerTypeRef.current = 'keyboard';
+                  isPointerGestureRef.current = false;
+                  pointerDownInactiveRef.current = null;
                 }}
                 onFocus={() => handleTileFocus(idx)}
                 onBlur={handleTileBlur}
                 onClick={(e) => handleTileClick(idx, e)}
-                className="group relative block shrink-0 rounded-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C01E30] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F5F8] dark:focus-visible:ring-[#FB3748] dark:focus-visible:ring-offset-[#121316]"
+                className="group relative block shrink-0 touch-manipulation rounded-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C01E30] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F5F8] dark:focus-visible:ring-[#FB3748] dark:focus-visible:ring-offset-[#121316]"
               >
                 <div
                   className={cn(
-                    'relative overflow-hidden rounded-[10px] border transition-[width,height,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.34,1.3,0.64,1)] motion-reduce:transition-none',
+                    'relative overflow-hidden rounded-[10px] border transition-[width,height,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
                     isActive
-                      ? 'h-[80px] w-[80px] border-[#C01E30]/75 shadow-[0_14px_30px_-10px_rgba(192,30,48,0.45)] sm:h-[108px] sm:w-[108px] dark:border-[#FB3748]/80'
+                      ? 'h-[72px] w-[72px] border-[#C01E30]/75 shadow-[0_10px_24px_-8px_rgba(192,30,48,0.4)] sm:h-[108px] sm:w-[108px] dark:border-[#FB3748]/80'
                       : 'h-[44px] w-[44px] border-black/10 bg-black/5 sm:h-[52px] sm:w-[52px] dark:border-white/15 dark:bg-white/5'
                   )}
                 >
@@ -334,50 +357,46 @@ export function FooterHoverShowcase({
             {activeItem ? `${activeItem.label} — ${activeItem.title}` : defaultTitle}
           </span>
 
-          <AnimatePresence mode="popLayout" initial={false}>
+          <AnimatePresence mode={isCompactMobile || prefersReducedMotion ? 'wait' : 'popLayout'} initial={false}>
             <motion.span
               key={wordKey}
               aria-hidden="true"
+              initial={
+                isCompactMobile || prefersReducedMotion ? { opacity: 0.4, y: 6 } : undefined
+              }
+              animate={
+                isCompactMobile || prefersReducedMotion ? { opacity: 1, y: 0 } : undefined
+              }
+              exit={
+                isCompactMobile || prefersReducedMotion ? { opacity: 0.2, y: -6 } : undefined
+              }
+              transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
               className={cn(
-                'inline-flex flex-nowrap items-center justify-center whitespace-nowrap transition-colors duration-200',
+                'inline-flex flex-nowrap items-center justify-center whitespace-nowrap transition-colors duration-150',
                 activeItem
                   ? 'text-[#C01E30] dark:text-[#F43F5E]'
                   : 'text-[#111318] dark:text-[#F8F8FA]'
               )}
             >
-              {characters.map((char, i) => (
-                <span key={`${wordKey}-${i}`} className="inline-block overflow-hidden py-[0.04em]">
-                  <motion.span
-                    className="inline-block will-change-transform"
-                    initial={
-                      prefersReducedMotion
-                        ? { opacity: 0 }
-                        : { y: '58%', opacity: 0 }
-                    }
-                    animate={
-                      prefersReducedMotion
-                        ? { opacity: 1 }
-                        : { y: '0%', opacity: 1 }
-                    }
-                    exit={
-                      prefersReducedMotion
-                        ? { opacity: 0 }
-                        : { y: '-58%', opacity: 0 }
-                    }
-                    transition={
-                      prefersReducedMotion
-                        ? { duration: 0.1 }
-                        : {
-                            duration: 0.32,
-                            delay: i * 0.02,
-                            ease: [0.22, 1, 0.36, 1],
-                          }
-                    }
-                  >
-                    {char === ' ' ? '\u00A0' : char}
-                  </motion.span>
-                </span>
-              ))}
+              {isCompactMobile || prefersReducedMotion
+                ? displayWord
+                : characters.map((char, i) => (
+                    <span key={`${wordKey}-${i}`} className="inline-block overflow-hidden py-[0.04em]">
+                      <motion.span
+                        className="inline-block will-change-transform"
+                        initial={{ y: '55%', opacity: 0 }}
+                        animate={{ y: '0%', opacity: 1 }}
+                        exit={{ y: '-55%', opacity: 0 }}
+                        transition={{
+                          duration: 0.26,
+                          delay: i * 0.016,
+                          ease: [0.22, 1, 0.36, 1],
+                        }}
+                      >
+                        {char === ' ' ? '\u00A0' : char}
+                      </motion.span>
+                    </span>
+                  ))}
             </motion.span>
           </AnimatePresence>
         </h2>

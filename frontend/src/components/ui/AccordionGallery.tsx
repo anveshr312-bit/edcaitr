@@ -73,6 +73,9 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
   const tlRef = useRef<gsap.core.Timeline | null>(null);
   const firstRunRef = useRef(true);
   const mediaSizeRef = useRef(320);
+  // Tracks whether pointerDown began on a collapsed panel so focus doesn't cause accidental 1-tap navigation
+  const pointerDownInactiveRef = useRef<number | null>(null);
+  const isPointerGestureRef = useRef(false);
 
   const count = items.length;
   const [isCompactMobile, setIsCompactMobile] = useState(false);
@@ -103,18 +106,44 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
     }
   }, [count, active]);
 
-  const vertical = orientation === 'vertical' || isCompactMobile;
+  const vertical = orientation === 'vertical';
 
   const applyLayout = useCallback(
     (animate: boolean) => {
       const panels = panelRefs.current.slice(0, count);
       if (!panels.length) return;
 
+      tlRef.current?.kill();
+
+      // Mobile (< 640px) uses fast hardware-friendly CSS height transitions instead of GSAP 3D/filter tweens
+      if (isCompactMobile) {
+        panels.forEach((panel, i) => {
+          if (panel) {
+            panel.style.flexGrow = '';
+            panel.style.transform = '';
+          }
+          const media = mediaRefs.current[i];
+          if (media) {
+            media.style.transform = '';
+          }
+          const bar = barRefs.current[i];
+          const text = textRefs.current[i];
+          if (bar) {
+            bar.style.opacity = '';
+            bar.style.transform = '';
+          }
+          if (text) {
+            text.style.opacity = '';
+            text.style.transform = '';
+          }
+        });
+        return;
+      }
+
       const r = Math.min(Math.max(expandRatio, 0.2), 0.9);
       const grow = count > 1 ? (r * (count - 1)) / (1 - r) : 1;
       const mediaSize = mediaSizeRef.current;
 
-      tlRef.current?.kill();
       const dur = animate && !prefersReduced ? duration : 0;
       const tl = gsap.timeline();
 
@@ -125,8 +154,7 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
         const bar = barRefs.current[i];
         const text = textRefs.current[i];
 
-        const effectiveTilt = isCompactMobile ? 0 : tilt;
-        const rot = isActive ? 0 : i < active ? effectiveTilt : -effectiveTilt;
+        const rot = isActive ? 0 : i < active ? tilt : -tilt;
         const rotProp = vertical ? { rotateX: -rot, rotateY: 0 } : { rotateY: rot, rotateX: 0 };
 
         tl.to(panel, { flexGrow: isActive ? grow : 1, ...rotProp, duration: dur, ease }, 0);
@@ -188,6 +216,10 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
     if (!el || count === 0) return;
 
     const measure = () => {
+      if (isCompactMobile) {
+        applyLayout(false);
+        return;
+      }
       const rect = el.getBoundingClientRect();
       const total = vertical ? rect.height : rect.width;
       const usable = Math.max(total - gap * (count - 1), 120);
@@ -201,7 +233,7 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [applyLayout, gap, count, expandRatio, vertical]);
+  }, [applyLayout, gap, count, expandRatio, vertical, isCompactMobile]);
 
   useEffect(() => {
     applyLayout(!firstRunRef.current);
@@ -217,12 +249,30 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
 
   if (count === 0) return null;
 
-  const handleEnter = (i: number) => {
-    if (trigger === 'hover' && !isCompactMobile) setActive(i);
+  const handleEnter = (i: number, e: React.PointerEvent) => {
+    if (e.pointerType === 'touch' || isCompactMobile) return;
+    if (trigger === 'hover') setActive(i);
+  };
+
+  const handlePointerDown = (i: number) => {
+    isPointerGestureRef.current = true;
+    pointerDownInactiveRef.current = i !== active ? i : null;
+  };
+
+  const handleFocus = (i: number) => {
+    // Only auto-expand on focus for keyboard navigation; taps handle expansion in onClick
+    if (!isPointerGestureRef.current) {
+      setActive(i);
+    }
+    isPointerGestureRef.current = false;
   };
 
   const handleClick = (i: number, e: React.MouseEvent) => {
-    if (i !== active) {
+    const startedInactive = pointerDownInactiveRef.current === i;
+    pointerDownInactiveRef.current = null;
+    isPointerGestureRef.current = false;
+
+    if (startedInactive || i !== active) {
       e.preventDefault();
       setActive(i);
     }
@@ -296,6 +346,7 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
                   <span className="ag-panel__text">{item.label}</span>
                   {item.sublabel && <span className="ag-panel__subtext">{item.sublabel}</span>}
                 </span>
+                {item.link && <span className="ag-panel__hint">Open ↗</span>}
               </span>
             )}
           </>
@@ -311,9 +362,10 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
               href={item.link}
               className={panelClass}
               style={panelStyle}
+              onPointerDown={() => handlePointerDown(i)}
+              onPointerEnter={(e) => handleEnter(i, e)}
+              onFocus={() => handleFocus(i)}
               onClick={(e) => handleClick(i, e)}
-              onMouseEnter={() => handleEnter(i)}
-              onFocus={() => setActive(i)}
               onKeyDown={(e) => handleKeyDown(i, e)}
               role="listitem"
               aria-current={isActive ? 'true' : undefined}
@@ -334,9 +386,10 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
               href={item.link}
               className={panelClass}
               style={panelStyle}
+              onPointerDown={() => handlePointerDown(i)}
+              onPointerEnter={(e) => handleEnter(i, e)}
+              onFocus={() => handleFocus(i)}
               onClick={(e) => handleClick(i, e)}
-              onMouseEnter={() => handleEnter(i)}
-              onFocus={() => setActive(i)}
               onKeyDown={(e) => handleKeyDown(i, e)}
               role="listitem"
               aria-current={isActive ? 'true' : undefined}
@@ -355,9 +408,10 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
             }}
             className={panelClass}
             style={panelStyle}
+            onPointerDown={() => handlePointerDown(i)}
+            onPointerEnter={(e) => handleEnter(i, e)}
+            onFocus={() => handleFocus(i)}
             onClick={(e) => handleClick(i, e)}
-            onMouseEnter={() => handleEnter(i)}
-            onFocus={() => setActive(i)}
             onKeyDown={(e) => handleKeyDown(i, e)}
             role="listitem"
             tabIndex={0}

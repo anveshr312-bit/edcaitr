@@ -180,7 +180,25 @@ export const DriftWall: React.FC<DriftWallProps> = ({
   );
 
   useEffect(() => {
+    let isVisible = true;
+    const stop = () => {
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      lastTsRef.current = null;
+    };
+
+    const start = () => {
+      if (!isVisible || document.hidden || rafRef.current) return;
+      rafRef.current = requestAnimationFrame(animate);
+    };
+
     const animate = (ts: number) => {
+      if (!isVisible || document.hidden) {
+        stop();
+        return;
+      }
       if (lastTsRef.current === null) lastTsRef.current = ts;
       const dt = Math.min(0.05, Math.max(0, ts - lastTsRef.current) / 1000);
       lastTsRef.current = ts;
@@ -228,11 +246,31 @@ export const DriftWall: React.FC<DriftWallProps> = ({
       rafRef.current = requestAnimationFrame(animate);
     };
 
-    rafRef.current = requestAnimationFrame(animate);
+    const el = containerRef.current;
+    let io: IntersectionObserver | null = null;
+    if (el && typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver(
+        ([entry]) => {
+          isVisible = Boolean(entry?.isIntersecting);
+          if (isVisible) start();
+          else stop();
+        },
+        { rootMargin: '120px 0px' }
+      );
+      io.observe(el);
+    }
+
+    const onVisibility = () => {
+      if (document.hidden) stop();
+      else start();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    start();
     return () => {
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-      lastTsRef.current = null;
+      io?.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
+      stop();
     };
   }, [
     baseVelocities,
@@ -258,6 +296,7 @@ export const DriftWall: React.FC<DriftWallProps> = ({
   const lastCheckRef = useRef(0);
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
+      if (e.pointerType === 'touch') return;
       const now = performance.now();
       // Throttle pointer move math to at most once per 16ms
       if (now - lastCheckRef.current < 16) return;
