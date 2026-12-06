@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { createAdminClient, getUserContext, requireRole } from '../../../lib/auth/authorization';
 import { encodeEventFoodConfig, type EventFoodConfig } from '../../../lib/events/foodCoupons';
 
@@ -79,14 +80,24 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
-  if (body.food_coupon_config && eventId) {
+  if (eventId) {
     try {
-      const encoded = encodeEventFoodConfig(body.food_coupon_config, []);
-      await admin.from('events').update({ published_social_links: encoded }).eq('id', eventId);
+      const updatePayload: Record<string, unknown> = {
+        planning_stage: body.status === 'draft' ? 'concept' : 'marketing_ready',
+        planning_progress: body.status === 'draft' ? 20 : 60,
+      };
+      if (body.food_coupon_config) {
+        updatePayload.published_social_links = encodeEventFoodConfig(body.food_coupon_config, []);
+      }
+      await admin.from('events').update(updatePayload).eq('id', eventId);
     } catch (saveErr) {
-      console.warn('Failed to save food coupon config:', saveErr);
+      console.warn('Failed to initialize event calendar/coupon config:', saveErr);
     }
   }
+
+  revalidatePath('/workspace');
+  revalidatePath('/workspace/events');
+  revalidatePath('/workspace/calendar');
 
   return NextResponse.json({ ok: true, id: eventId, slug });
 }

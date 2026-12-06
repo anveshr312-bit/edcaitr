@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, type FormEvent } from 'react';
+import { useEffect, useState, useMemo, type FormEvent } from 'react';
 
 interface TeamDef {
   code: string;
@@ -60,6 +60,93 @@ export default function EventTeamsClient({
   const [inlineOpCode, setInlineOpCode] = useState<string | null>(null);
   const [inlineUserId, setInlineUserId] = useState('');
   const [inlineIsCoord, setInlineIsCoord] = useState(false);
+
+  // Team Attendance state wired to /api/events/[id]/staff-attendance
+  const [staffAttendance, setStaffAttendance] = useState<
+    Record<string, 'present' | 'excused' | 'absent'>
+  >({});
+  const [attendanceSavingId, setAttendanceSavingId] = useState<string | null>(null);
+  const [attendanceNotice, setAttendanceNotice] = useState<string>('');
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/events/${eventId}/staff-attendance`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!active || !data) return;
+        const map: Record<string, 'present' | 'excused' | 'absent'> = {};
+        for (const rec of data.records ?? []) {
+          if (rec.user_id && rec.status) {
+            map[String(rec.user_id)] = rec.status;
+          }
+        }
+        setStaffAttendance(map);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [eventId]);
+
+  const uniqueAssignedStaff = useMemo(() => {
+    const byId = new Map<
+      string,
+      { user_id: string; full_name: string; roles: string[] }
+    >();
+    for (const s of spocs) {
+      const existing = byId.get(s.user_id);
+      const label = s.is_primary ? 'Primary SPOC' : 'SPOC';
+      if (existing) {
+        existing.roles.push(label);
+      } else {
+        byId.set(s.user_id, {
+          user_id: s.user_id,
+          full_name: s.full_name,
+          roles: [label],
+        });
+      }
+    }
+    for (const m of members) {
+      const existing = byId.get(m.user_id);
+      const label = m.is_coordinator ? `${m.team_code} Coord` : m.team_code;
+      if (existing) {
+        if (!existing.roles.includes(label)) existing.roles.push(label);
+      } else {
+        byId.set(m.user_id, {
+          user_id: m.user_id,
+          full_name: m.full_name,
+          roles: [label],
+        });
+      }
+    }
+    return Array.from(byId.values()).sort((a, b) =>
+      a.full_name.localeCompare(b.full_name)
+    );
+  }, [spocs, members]);
+
+  async function markStaffAttendance(
+    userId: string,
+    status: 'present' | 'excused' | 'absent'
+  ) {
+    setAttendanceSavingId(userId);
+    setAttendanceNotice('');
+    try {
+      const res = await fetch(`/api/events/${eventId}/staff-attendance`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ user_id: userId, status }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? 'Failed to record attendance.');
+      setStaffAttendance((prev) => ({ ...prev, [userId]: status }));
+    } catch (err) {
+      setAttendanceNotice(
+        err instanceof Error ? err.message : 'Could not update team attendance.'
+      );
+    } finally {
+      setAttendanceSavingId(null);
+    }
+  }
 
   const filteredCandidates = useMemo(() => {
     return candidates.filter(
@@ -242,6 +329,86 @@ export default function EventTeamsClient({
 
   return (
     <div style={{ display: 'grid', gap: 32 }}>
+      {/* 0. Team Event Attendance Mapping Card */}
+      {uniqueAssignedStaff.length > 0 && (
+        <section className="rounded-[22px] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-5 sm:p-6 shadow-[0_14px_34px_-18px_rgba(32,32,32,0.12)] border border-black/[0.04] dark:border-white/[0.06] space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="m-0 font-display text-[17px] font-medium text-[#202020] dark:text-[#F4F3EF]">
+                Core Team &amp; Squad Attendance
+              </h2>
+              <p className="m-0 mt-0.5 text-xs text-[#777570] dark:text-[#A39E96]">
+                {canManage
+                  ? 'Mark assigned Anchors as Present, Excused, or Absent — automatically maps into personal Attendance Rate stats.'
+                  : 'Verified attendance status recorded by Event SPOCs or Advisors.'}
+              </p>
+            </div>
+            <span className="rounded-full bg-[#EAE7E0] dark:bg-[#2A2825] px-3 py-1 text-[11px] font-medium text-[#202020] dark:text-[#F4F3EF] tabular-nums">
+              {Object.values(staffAttendance).filter((s) => s === 'present').length}/{uniqueAssignedStaff.length} Present
+            </span>
+          </div>
+
+          {attendanceNotice && (
+            <div className="rounded-[12px] bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
+              {attendanceNotice}
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            {uniqueAssignedStaff.map((person) => {
+              const currentStatus = staffAttendance[person.user_id];
+              const isSaving = attendanceSavingId === person.user_id;
+              return (
+                <div
+                  key={person.user_id}
+                  className="flex flex-col justify-between gap-2.5 rounded-[16px] bg-[#F4F3EF] dark:bg-[#171614] p-3.5 border border-black/[0.04] dark:border-white/[0.06]"
+                >
+                  <div className="min-w-0">
+                    <div className="text-xs font-medium text-[#202020] dark:text-[#F4F3EF] truncate">
+                      {person.full_name}
+                    </div>
+                    <div className="mt-0.5 text-[10px] text-[#777570] truncate">
+                      {person.roles.join(' · ')}
+                    </div>
+                  </div>
+
+                  {canManage ? (
+                    <div className="flex items-center gap-1">
+                      {(['present', 'excused', 'absent'] as const).map((st) => {
+                        const active = currentStatus === st;
+                        return (
+                          <button
+                            key={st}
+                            type="button"
+                            disabled={isSaving}
+                            onClick={() => void markStaffAttendance(person.user_id, st)}
+                            className={`m-0 border-0 flex-1 rounded-full py-1 text-[10px] font-medium capitalize cursor-pointer transition-colors disabled:opacity-50 ${
+                              active
+                                ? st === 'present'
+                                  ? 'bg-emerald-600 text-white'
+                                  : st === 'excused'
+                                    ? 'bg-[#242424] text-white dark:bg-[#F4F3EF] dark:text-[#202020]'
+                                    : 'bg-[#C51E2E] text-white'
+                                : 'bg-[#FCFBF8] dark:bg-[#242320] text-[#777570] hover:text-[#202020]'
+                            }`}
+                          >
+                            {st}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <span className="inline-block w-fit rounded-full bg-[#EAE7E0] dark:bg-[#2A2825] px-2.5 py-0.5 text-[10px] font-medium capitalize text-[#202020] dark:text-[#F4F3EF]">
+                      {currentStatus ? currentStatus : 'Not recorded'}
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* 1. Official Task Allocation Matrix Section */}
       <section
         style={{

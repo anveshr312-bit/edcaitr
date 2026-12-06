@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '../../../lib/supabase/server';
-import { getUserRole } from '../../../lib/auth/authorization';
+import { createAdminClient, getUserRole } from '../../../lib/auth/authorization';
 
 export const dynamic = 'force-dynamic';
 
@@ -8,10 +8,41 @@ export interface NotificationItem {
   id: string;
   title: string;
   description: string;
-  category: 'system' | 'recruitment' | 'task' | 'message' | 'event';
+  category: 'system' | 'recruitment' | 'task' | 'message' | 'event' | 'birthday';
   href: string;
   timestamp: string;
   unread: boolean;
+}
+
+function daysUntilNextBirthday(dobIso: string): { days: number; displayDate: string } | null {
+  const parts = dobIso.slice(0, 10).split('-').map(Number);
+  if (parts.length !== 3 || !parts[1] || !parts[2]) return null;
+  const [, month, day] = parts;
+
+  const istNowStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+  const [ny, nm, nd] = istNowStr.split('-').map(Number);
+  const todayUtc = Date.UTC(ny, nm - 1, nd);
+
+  const safeTarget = (year: number) => {
+    // Handle Feb 29 in non-leap years gracefully as Feb 28
+    const d = new Date(Date.UTC(year, month - 1, day));
+    if (month === 2 && day === 29 && d.getUTCMonth() !== 1) {
+      return Date.UTC(year, 1, 28);
+    }
+    return d.getTime();
+  };
+
+  let target = safeTarget(ny);
+  if (target < todayUtc) {
+    target = safeTarget(ny + 1);
+  }
+  const days = Math.round((target - todayUtc) / 86_400_000);
+  const displayDate = new Date(target).toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
+  return { days, displayDate };
 }
 
 export async function GET() {
@@ -75,6 +106,56 @@ export async function GET() {
             unread: true,
           });
         });
+      }
+
+      // Upcoming & Today Team Birthdays (visible to Core Team, Advisors & Directors)
+      try {
+        const admin = createAdminClient();
+        const { data: memberDobs } = await admin
+          .from('org_memberships')
+          .select('user_id, role, profiles!user_id(full_name, designation, date_of_birth)')
+          .in('role', ['core_team', 'advisor', 'director'])
+          .eq('status', 'approved')
+          .is('effective_until', null);
+
+        const istYear = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).slice(0, 4);
+
+        for (const m of memberDobs ?? []) {
+          const prof = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
+          const dob = prof?.date_of_birth ? String(prof.date_of_birth) : null;
+          if (!dob) continue;
+          const info = daysUntilNextBirthday(dob);
+          if (!info || info.days > 7) continue;
+
+          const name = prof?.full_name ? String(prof.full_name) : 'A teammate';
+          const roleText = prof?.designation
+            ? String(prof.designation)
+            : String(m.role).replace('_', ' ');
+
+          if (info.days === 0) {
+            notifications.push({
+              id: `bday-${m.user_id}-${istYear}`,
+              title: `Today is ${name}'s Birthday!`,
+              description: `${roleText} · Celebrate with them and send your wishes today (${info.displayDate}).`,
+              category: 'birthday',
+              href: m.role === 'director' ? '/workspace' : '/workspace/team',
+              timestamp: new Date().toISOString(),
+              unread: true,
+            });
+          } else {
+            notifications.push({
+              id: `bday-up-${m.user_id}-${istYear}`,
+              title: `Upcoming Birthday: ${name}`,
+              description: `${info.displayDate} (${info.days === 1 ? 'Tomorrow' : `in ${info.days} days`}) · ${roleText}`,
+              category: 'birthday',
+              href: m.role === 'director' ? '/workspace' : '/workspace/team',
+              timestamp: new Date().toISOString(),
+              unread: info.days <= 2,
+            });
+          }
+        }
+      } catch {
+        // Non-fatal if date_of_birth column is not migrated yet
       }
     }
 
@@ -143,6 +224,56 @@ export async function GET() {
             });
           }
         });
+      }
+
+      // Upcoming & Today Team Birthdays (visible to Core Team, Advisors & Directors)
+      try {
+        const admin = createAdminClient();
+        const { data: memberDobs } = await admin
+          .from('org_memberships')
+          .select('user_id, role, profiles!user_id(full_name, designation, date_of_birth)')
+          .in('role', ['core_team', 'advisor', 'director'])
+          .eq('status', 'approved')
+          .is('effective_until', null);
+
+        const istYear = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' }).slice(0, 4);
+
+        for (const m of memberDobs ?? []) {
+          const prof = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
+          const dob = prof?.date_of_birth ? String(prof.date_of_birth) : null;
+          if (!dob) continue;
+          const info = daysUntilNextBirthday(dob);
+          if (!info || info.days > 7) continue;
+
+          const name = prof?.full_name ? String(prof.full_name) : 'A teammate';
+          const roleText = prof?.designation
+            ? String(prof.designation)
+            : String(m.role).replace('_', ' ');
+
+          if (info.days === 0) {
+            notifications.push({
+              id: `bday-${m.user_id}-${istYear}`,
+              title: `Today is ${name}'s Birthday!`,
+              description: `${roleText} · Celebrate with them and send your wishes today (${info.displayDate}).`,
+              category: 'birthday',
+              href: m.role === 'director' ? '/workspace' : '/workspace/team',
+              timestamp: new Date().toISOString(),
+              unread: true,
+            });
+          } else {
+            notifications.push({
+              id: `bday-up-${m.user_id}-${istYear}`,
+              title: `Upcoming Birthday: ${name}`,
+              description: `${info.displayDate} (${info.days === 1 ? 'Tomorrow' : `in ${info.days} days`}) · ${roleText}`,
+              category: 'birthday',
+              href: m.role === 'director' ? '/workspace' : '/workspace/team',
+              timestamp: new Date().toISOString(),
+              unread: info.days <= 2,
+            });
+          }
+        }
+      } catch {
+        // Non-fatal if date_of_birth column is not migrated yet
       }
     }
 

@@ -15,6 +15,7 @@ import {
 import type { AcademicYearOption } from '../../lib/analytics/serverAnalytics';
 import { ThemeToggleButton } from '../ui/ThemeToggle';
 import { SpotlightNavbar } from '../ui/spotlight-navbar';
+import { NotificationsDrawer } from '../ui/NotificationsDrawer';
 
 export const WORKSPACE_NAV_LINKS = [
   { label: 'Hub', href: '/workspace', exact: true },
@@ -232,10 +233,15 @@ export function AcademicYearSelector({
       </button>
 
       {open && (
-        <div
-          role="listbox"
-          className="absolute right-0 mt-2 w-60 rounded-2xl border border-black/[0.07] dark:border-white/[0.1] bg-[#FCFBF8] dark:bg-[#242321] p-1.5 shadow-[0_20px_50px_-14px_rgba(24,20,16,0.22)] z-50 transition-all duration-150"
-        >
+        <>
+          <div
+            className="fixed inset-0 z-[70] bg-black/25 sm:hidden"
+            onClick={() => setOpen(false)}
+          />
+          <div
+            role="listbox"
+            className="fixed inset-x-4 top-16 sm:inset-auto sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-64 rounded-2xl border border-black/[0.08] dark:border-white/[0.1] bg-[#FCFBF8] dark:bg-[#242321] p-2 shadow-[0_24px_56px_-14px_rgba(24,20,16,0.3)] z-[80] transition-all duration-150"
+          >
           <div className="px-2.5 py-1.5 text-[10px] font-medium uppercase tracking-wider text-[#777570] dark:text-[#9E9A93]">
             Reporting Window
           </div>
@@ -304,123 +310,13 @@ export function AcademicYearSelector({
               ))}
             </>
           )}
-        </div>
+          </div>
+        </>
       )}
     </div>
   );
-}
-
-export interface WorkspacePopoverNotification {
-  id: string;
-  title: string;
-  description: string;
-  category: string;
-  href: string;
-  timestamp: string;
-  unread: boolean;
 }
 
 export function WorkspaceNotificationPopover() {
-  const [open, setOpen] = useState(false);
-  const [items, setItems] = useState<WorkspacePopoverNotification[]>([]);
-  const [loaded, setLoaded] = useState(false);
-  const wrapRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    fetch('/api/notifications')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!active || !data) return;
-        const list = Array.isArray(data.notifications) ? data.notifications : [];
-        setItems(list);
-        setLoaded(true);
-      })
-      .catch(() => {
-        if (active) setLoaded(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    const onDocClick = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', onDocClick);
-    return () => document.removeEventListener('mousedown', onDocClick);
-  }, []);
-
-  const unreadCount = items.filter((n) => n.unread).length;
-
-  return (
-    <div ref={wrapRef} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((o) => !o)}
-        aria-label="Workspace notifications"
-        aria-expanded={open}
-        className="relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-[#FCFBF8] dark:bg-[#242321] p-0 text-[#55534E] dark:text-[#B5B0A8] shadow-[0_2px_10px_-4px_rgba(0,0,0,0.06)] hover:text-[#202020] dark:hover:text-[#F4F3EF] hover:border-black/20 transition-all duration-150 cursor-pointer"
-      >
-        <Bell className="h-4 w-4" strokeWidth={1.6} />
-        {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#C51E2E] px-1 text-[10px] font-medium text-white tabular-nums">
-            {unreadCount}
-          </span>
-        )}
-      </button>
-
-      {open && (
-        <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-black/[0.07] dark:border-white/[0.1] bg-[#FCFBF8] dark:bg-[#242321] p-3.5 shadow-[0_22px_54px_-16px_rgba(24,20,16,0.28)] z-50 transition-all duration-150">
-          <div className="flex items-center justify-between border-b border-black/[0.06] dark:border-white/[0.08] pb-2.5 mb-2">
-            <div>
-              <h3 className="m-0 text-sm font-medium text-[#202020] dark:text-[#F4F3EF]">
-                Notifications
-              </h3>
-              <p className="m-0 text-[11px] text-[#777570] dark:text-[#9E9A93]">
-                Tasks, mentions &amp; event alerts
-              </p>
-            </div>
-            <span className="rounded-full bg-[#EAE7E0] dark:bg-white/[0.08] px-2 py-0.5 text-[10px] font-medium text-[#C51E2E] tabular-nums">
-              {unreadCount} unread
-            </span>
-          </div>
-
-          {!loaded ? (
-            <div className="py-6 text-center text-xs text-[#777570]">Loading notifications…</div>
-          ) : items.length === 0 ? (
-            <div className="py-6 text-center text-xs text-[#777570] dark:text-[#9E9A93]">
-              All caught up — no pending alerts.
-            </div>
-          ) : (
-            <div className="max-h-72 space-y-1 overflow-y-auto pr-0.5">
-              {items.slice(0, 8).map((item) => (
-                <Link
-                  key={item.id}
-                  href={item.href || '/workspace'}
-                  onClick={() => setOpen(false)}
-                  className="block rounded-xl p-2.5 no-underline transition-colors hover:bg-[#EAE7E0]/60 dark:hover:bg-white/[0.06]"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-medium text-[#202020] dark:text-[#F4F3EF] truncate">
-                      {item.title}
-                    </span>
-                    {item.unread && (
-                      <span className="h-1.5 w-1.5 rounded-full bg-[#C51E2E] shrink-0" />
-                    )}
-                  </div>
-                  <p className="mt-0.5 mb-0 text-[11px] leading-snug text-[#777570] dark:text-[#9E9A93] line-clamp-2">
-                    {item.description}
-                  </p>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
+  return <NotificationsDrawer variant="workspace" />;
 }

@@ -8,6 +8,7 @@ import {
   Bell,
   BellOff,
   BellRing,
+  Cake,
   Calendar,
   CheckCheck,
   CheckCircle2,
@@ -22,7 +23,7 @@ interface NotificationItem {
   id: string;
   title: string;
   description: string;
-  category: 'system' | 'recruitment' | 'task' | 'message' | 'event';
+  category: 'system' | 'recruitment' | 'task' | 'message' | 'event' | 'birthday';
   href: string;
   timestamp: string;
   unread: boolean;
@@ -62,7 +63,11 @@ function formatRelativeAgo(iso: string): string {
   return new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 }
 
-export function NotificationsDrawer() {
+export function NotificationsDrawer({
+  variant = 'default',
+}: {
+  variant?: 'default' | 'workspace';
+} = {}) {
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const [showPrefs, setShowPrefs] = useState(false);
@@ -482,7 +487,7 @@ export function NotificationsDrawer() {
                 ) : (
                   combinedFeed.map((item) => {
                     const iconColor =
-                      item.category === 'notice'
+                      item.category === 'notice' || item.category === 'birthday'
                         ? 'bg-[#C01E30]/10 text-[#C01E30]'
                         : item.category === 'recruitment'
                           ? 'bg-amber-500/12 text-amber-700 dark:text-amber-300'
@@ -501,6 +506,7 @@ export function NotificationsDrawer() {
                             className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-hairline)] ${iconColor}`}
                           >
                             {item.category === 'notice' && <Megaphone className="h-4 w-4" />}
+                            {item.category === 'birthday' && <Cake className="h-4 w-4" />}
                             {item.category === 'recruitment' && <AlertCircle className="h-4 w-4" />}
                             {item.category === 'task' && <CheckCircle2 className="h-4 w-4" />}
                             {item.category === 'message' && <MessageSquare className="h-4 w-4" />}
@@ -603,12 +609,22 @@ export function NotificationsDrawer() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="relative flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-0 text-[var(--color-2-mood)] hover:border-[var(--border-strong)] hover:text-[#C01E30] transition-colors cursor-pointer shrink-0"
+        className={
+          variant === 'workspace'
+            ? 'relative inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-[#FCFBF8]/90 dark:bg-[#242321]/90 p-0 text-[#55534E] dark:text-[#B5B0A8] shadow-[0_2px_10px_-4px_rgba(0,0,0,0.06)] hover:text-[#202020] dark:hover:text-[#F4F3EF] hover:border-black/20 transition-all duration-150 cursor-pointer shrink-0'
+            : 'relative flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-0 text-[var(--color-2-mood)] hover:border-[var(--border-strong)] hover:text-[#C01E30] transition-colors cursor-pointer shrink-0'
+        }
         aria-label="View notifications and announcements"
       >
         <Bell className="h-4 w-4 shrink-0" strokeWidth={1.6} />
         {totalUnread > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-[#C01E30] text-[9px] font-bold text-white">
+          <span
+            className={
+              variant === 'workspace'
+                ? 'absolute -top-0.5 -right-0.5 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-[#C51E2E] text-[10px] font-medium text-white tabular-nums'
+                : 'absolute -top-1 -right-1 flex h-4 min-w-4 px-1 items-center justify-center rounded-full bg-[#C01E30] text-[9px] font-bold text-white'
+            }
+          >
             {totalUnread > 9 ? '9+' : totalUnread}
           </span>
         )}

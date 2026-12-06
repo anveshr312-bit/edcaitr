@@ -9,6 +9,7 @@ import {
   Award,
   Briefcase,
   Building2,
+  Cake,
   Check,
   CheckCircle2,
   Clock,
@@ -47,6 +48,7 @@ interface EditableProfile {
   enrollment_no: string;
   is_public: boolean;
   domain: string | null;
+  date_of_birth: string;
 }
 
 const DOMAIN_NAMES: Record<string, string> = {
@@ -174,6 +176,7 @@ export function WorkspaceProfileClient({
         avatar_ref: form.avatar_ref.trim() || null,
         college: form.college.trim() || null,
         enrollment_no: form.enrollment_no.trim() || null,
+        ...(form.date_of_birth ? { date_of_birth: form.date_of_birth } : {}),
       };
 
       if (canManageDisplay) {
@@ -386,6 +389,19 @@ export function WorkspaceProfileClient({
                     </span>
                     <span className="font-medium text-[#202020] dark:text-[#F4F3EF] tabular-nums">
                       {form.phone}
+                    </span>
+                  </div>
+                )}
+                {form.date_of_birth && (
+                  <div className="flex items-center justify-between gap-2 rounded-[12px] bg-[#F4F3EF] dark:bg-[#171614] px-3 py-2.5">
+                    <span className="text-[#777570] inline-flex items-center gap-1.5">
+                      <Cake className="h-3.5 w-3.5 text-[#C51E2E]" /> Birthday
+                    </span>
+                    <span className="font-medium text-[#202020] dark:text-[#F4F3EF]">
+                      {new Date(`${form.date_of_birth}T00:00:00`).toLocaleDateString('en-IN', {
+                        day: 'numeric',
+                        month: 'long',
+                      })}
                     </span>
                   </div>
                 )}
@@ -834,6 +850,21 @@ export function WorkspaceProfileClient({
                     placeholder="https://linkedin.com/in/..."
                     wrapperClassName="bg-[#F4F3EF] dark:bg-[#171614] border-black/[0.08] dark:border-white/[0.1]"
                   />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1.5">
+                    Date of Birth
+                  </label>
+                  <SmoothInput
+                    type="date"
+                    value={form.date_of_birth}
+                    onChange={field('date_of_birth')}
+                    wrapperClassName="bg-[#F4F3EF] dark:bg-[#171614] border-black/[0.08] dark:border-white/[0.1]"
+                  />
+                  <p className="mt-1 mb-0 text-[10px] text-[#777570]">
+                    Day &amp; month used to send birthday wishes across the Workspace team
+                  </p>
                 </div>
               </div>
             </section>

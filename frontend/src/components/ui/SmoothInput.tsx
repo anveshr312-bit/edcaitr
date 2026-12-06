@@ -22,7 +22,7 @@ const inputWrapperClassName = cn(
 const inputClassName =
   "w-full bg-transparent outline-none placeholder:text-muted-foreground/50 text-foreground font-medium";
 
-export type SmoothInputType = "text" | "password" | "email" | "url" | "tel";
+export type SmoothInputType = "text" | "password" | "email" | "url" | "tel" | "date";
 
 export interface SmoothInputProps extends Omit<ComponentPropsWithoutRef<"input">, "type"> {
   type?: SmoothInputType;

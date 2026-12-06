@@ -108,7 +108,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
   const [currentMonth, setCurrentMonth] = useState(() => new Date());
   const [selectedDayKey, setSelectedDayKey] = useState<string>(() => toDateKey(new Date()));
   const [mobileCalendarExpanded, setMobileCalendarExpanded] = useState(false);
-  const [agendaScope, setAgendaScope] = useState<'month' | 'day'>('month');
+  const [agendaScope, setAgendaScope] = useState<'all' | 'month' | 'day'>('all');
   const [showFiltersMenu, setShowFiltersMenu] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [stageFilter, setStageFilter] = useState<string>('all');
@@ -358,7 +358,12 @@ export function EventCalendar({ userRole, userDomain }: Props) {
     [filteredEvents]
   );
 
-  const visibleAgendaEvents = agendaScope === 'day' ? selectedDayEvents : monthEvents;
+  const visibleAgendaEvents =
+    agendaScope === 'day'
+      ? selectedDayEvents
+      : agendaScope === 'month'
+        ? monthEvents
+        : filteredEvents;
 
   // Pick highlighted item index (matching Reference 3's vertical dark pill row #2 or focused/live event)
   const highlightedEventId = useMemo(() => {
@@ -454,7 +459,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
               <span className="truncate max-w-[180px] sm:max-w-[260px]">
                 {ev.venue || 'Venue TBA'}
               </span>
-              {agendaScope === 'month' && (
+              {agendaScope !== 'day' && (
                 <>
                   <span>·</span>
                   <span className="font-medium text-[#202020] dark:text-[#F4F3EF]">{dateLabel}</span>
@@ -670,15 +675,30 @@ export function EventCalendar({ userRole, userDomain }: Props) {
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-black/[0.05] dark:border-white/[0.06]">
             <div>
               <h2 className="m-0 font-display text-[16px] font-medium text-[#202020] dark:text-[#F4F3EF]">
-                {agendaScope === 'day' ? selectedDayLabel : `${shortMonthOnly} Schedule`}
+                {agendaScope === 'day'
+                  ? selectedDayLabel
+                  : agendaScope === 'month'
+                    ? `${shortMonthOnly} Schedule`
+                    : 'All Scheduled Events'}
               </h2>
               <p className="m-0 text-[11px] text-[#777570] dark:text-[#A39E96]">
-                {visibleAgendaEvents.length} scheduled item(s)
+                {visibleAgendaEvents.length} item(s) synced with Events Desk
               </p>
             </div>
 
             <div className="flex items-center gap-1.5">
               <div className="inline-flex rounded-full bg-[#EAE7E0] dark:bg-[#2A2825] p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setAgendaScope('all')}
+                  className={`m-0 border-0 rounded-full px-2.5 py-1 text-[11px] font-medium cursor-pointer ${
+                    agendaScope === 'all'
+                      ? 'bg-[#242424] text-white dark:bg-[#F4F3EF] dark:text-[#202020]'
+                      : 'bg-transparent text-[#777570]'
+                  }`}
+                >
+                  All
+                </button>
                 <button
                   type="button"
                   onClick={() => setAgendaScope('day')}
@@ -942,15 +962,30 @@ export function EventCalendar({ userRole, userDomain }: Props) {
             <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-black/[0.05] dark:border-white/[0.06]">
               <div>
                 <h2 className="m-0 font-display text-[19px] font-medium tracking-[-0.015em] text-[#202020] dark:text-[#F4F3EF]">
-                  {agendaScope === 'day' ? `Agenda · ${selectedDayLabel}` : `${shortMonthOnly} Schedule`}
+                  {agendaScope === 'day'
+                    ? `Agenda · ${selectedDayLabel}`
+                    : agendaScope === 'month'
+                      ? `${shortMonthOnly} Schedule`
+                      : 'All Scheduled Events'}
                 </h2>
                 <p className="mt-0.5 mb-0 text-xs text-[#777570] dark:text-[#A39E96]">
-                  Click any event to inspect or update planning readiness
+                  Auto-synced with Events Desk · Click any event to inspect or update readiness
                 </p>
               </div>
 
               <div className="flex items-center gap-2">
                 <div className="inline-flex rounded-full bg-[#EAE7E0] dark:bg-[#2A2825] p-1">
+                  <button
+                    type="button"
+                    onClick={() => setAgendaScope('all')}
+                    className={`m-0 border-0 rounded-full px-3.5 py-1 text-xs font-medium cursor-pointer transition-colors ${
+                      agendaScope === 'all'
+                        ? 'bg-[#242424] text-[#FCFBF8] dark:bg-[#F4F3EF] dark:text-[#202020]'
+                        : 'bg-transparent text-[#777570]'
+                    }`}
+                  >
+                    All ({filteredEvents.length})
+                  </button>
                   <button
                     type="button"
                     onClick={() => setAgendaScope('month')}
@@ -971,7 +1006,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
                         : 'bg-transparent text-[#777570]'
                     }`}
                   >
-                    Selected Day ({selectedDayEvents.length})
+                    Day ({selectedDayEvents.length})
                   </button>
                 </div>
               </div>

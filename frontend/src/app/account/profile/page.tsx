@@ -36,6 +36,7 @@ interface Profile {
   enrollment_no: string;
   is_public: boolean;
   domain?: string | null;
+  date_of_birth: string;
 }
 
 const EMPTY: Profile = {
@@ -49,6 +50,7 @@ const EMPTY: Profile = {
   enrollment_no: '',
   is_public: false,
   domain: null,
+  date_of_birth: '',
 };
 
 export default function ProfilePage() {
@@ -79,14 +81,24 @@ export default function ProfilePage() {
       setUserId(data.user.id);
       setUserEmail(data.user.email ?? null);
 
-      const [{ data: p }, { data: roleData }] = await Promise.all([
+      const [profileRes, { data: roleData }] = await Promise.all([
         supabase
           .from('profiles')
-          .select('full_name,phone,bio,designation,linkedin_url,avatar_ref,college,enrollment_no,is_public,domain')
+          .select('full_name,phone,bio,designation,linkedin_url,avatar_ref,college,enrollment_no,is_public,domain,date_of_birth')
           .eq('id', data.user.id)
           .single(),
         supabase.rpc('get_user_role', { user_uuid: data.user.id }),
       ]);
+
+      let p: Record<string, any> | null = profileRes.data;
+      if (profileRes.error && profileRes.error.message?.toLowerCase().includes('date_of_birth')) {
+        const fb = await supabase
+          .from('profiles')
+          .select('full_name,phone,bio,designation,linkedin_url,avatar_ref,college,enrollment_no,is_public,domain')
+          .eq('id', data.user.id)
+          .single();
+        p = fb.data;
+      }
 
       if (roleData) {
         const resolvedRole = String(roleData);
@@ -160,6 +172,7 @@ export default function ProfilePage() {
         avatar_ref: profile.avatar_ref.trim() || null,
         college: profile.college.trim() || null,
         enrollment_no: profile.enrollment_no.trim() || null,
+        ...(profile.date_of_birth ? { date_of_birth: profile.date_of_birth } : {}),
       };
 
       if (canManageDisplay) {
@@ -388,6 +401,18 @@ export default function ProfilePage() {
                 value={profile.enrollment_no}
                 onChange={field('enrollment_no')}
                 placeholder="Optional — for Acropolis students"
+                wrapperClassName="bg-[var(--surface-subtle)] border-[var(--border-hairline)]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[var(--color-2-mood)] mb-1.5">
+                Date of birth
+              </label>
+              <SmoothInput
+                type="date"
+                value={profile.date_of_birth}
+                onChange={field('date_of_birth')}
                 wrapperClassName="bg-[var(--surface-subtle)] border-[var(--border-hairline)]"
               />
             </div>
