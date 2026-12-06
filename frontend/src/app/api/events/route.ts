@@ -95,6 +95,8 @@ export async function POST(request: Request) {
     }
   }
 
+  revalidatePath('/');
+  revalidatePath('/events');
   revalidatePath('/workspace');
   revalidatePath('/workspace/events');
   revalidatePath('/workspace/calendar');

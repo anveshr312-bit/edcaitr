@@ -1024,6 +1024,7 @@ export const GooeyNav: React.FC<GooeyNavProps> = ({
           {item.href ? (
             <Link
               href={item.href}
+              prefetch
               className="gooey-nav__link"
               aria-current={index === current ? 'page' : undefined}
               onClick={() => select(index)}

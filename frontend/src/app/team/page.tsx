@@ -5,7 +5,7 @@ import { BreadcrumbStructuredData } from '../../components/StructuredData';
 import { AnchorsSection } from '../../components/team/AnchorsSection';
 import defaultSiteContent from '../../data/siteContent.json';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 
 export const metadata: Metadata = createPageMetadata({
   title: 'EDC Core Team — Advisors & Student Core Team',
