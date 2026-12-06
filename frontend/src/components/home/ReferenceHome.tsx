@@ -376,8 +376,11 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
           </Link>
         </div>
 
-        {/* Staggered Bento Initiatives Grid (Mobile 2-col masonry + Desktop HoverExpand Staggered) */}
-        <StaggeredGrid items={galleryItems} />
+        {/* Staggered Bento Initiatives Grid (Mobile 3-col + Desktop 7-col GSAP Scroll Stagger) */}
+        <StaggeredGrid
+          items={galleryItems}
+          centerText={content.sectionHeaders?.initiatives?.title || 'Initiatives'}
+        />
       </section>
       )}
 
