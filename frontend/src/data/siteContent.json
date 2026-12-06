@@ -20,6 +20,10 @@
       "title": "Our Audited Numbers",
       "subtitle": "Audited ecosystem outcomes across Acropolis Indore, AIIH Foundation cohorts, and state-backed innovation pipelines."
     },
+    "partners": {
+      "eyebrow": "Ecosystem Backers",
+      "title": "Organisations That Back Us"
+    },
     "team": {
       "eyebrow": "Leadership & Operational Cells",
       "title": "EDC Core Team & Advisors",
@@ -375,6 +379,44 @@
       "detail": "Unicorn founders, operators, venture investors, and cultural icons"
     }
   ],
+  "partners": [
+    {
+      "name": "AIIH Foundation",
+      "role": "Acropolis Institutional Incubation Hub",
+      "focus": "Pre-incubation, prototyping lab & grant facilitation",
+      "logo": "/company logo/aiih logo (2).png"
+    },
+    {
+      "name": "TiE MP",
+      "role": "Regional Entrepreneur Network",
+      "focus": "Founder mentorship & PitchBiz jury",
+      "logo": "/company logo/tie logo.png"
+    },
+    {
+      "name": "Lead Angels Network",
+      "role": "Early-Stage Investor Syndicate",
+      "focus": "Seed capital & investment readiness",
+      "logo": "/company logo/Lead angels.webp"
+    },
+    {
+      "name": "MP Angel Network",
+      "role": "State Angel Collective",
+      "focus": "Central India startup deal-flow",
+      "logo": "/company logo/mp angel logo.jpg"
+    },
+    {
+      "name": "IIC (MoE Innovation Cell)",
+      "role": "Ministry of Education Initiative",
+      "focus": "National innovation framework & IP clinics",
+      "logo": "/company logo/iiclogo.png"
+    },
+    {
+      "name": "Headstart",
+      "role": "Grassroots Startup Community",
+      "focus": "Founder meetups & ecosystem outreach",
+      "logo": "/company logo/headstart.png"
+    }
+  ],
   "team": [
     {
       "id": "advisor-1",
@@ -490,6 +532,71 @@
     "instagram": "https://instagram.com/edc_acropolis",
     "linkedin": "https://www.linkedin.com/company/edc-acropolis",
     "youtube": "https://youtube.com/@edc_aitr",
+    "showcaseItems": [
+      {
+        "id": "summit",
+        "label": "SUMMIT",
+        "title": "E-Summit Flagship Conclave",
+        "image": "/Images/events/edc-event-22.webp",
+        "href": "/events"
+      },
+      {
+        "id": "pitchbiz",
+        "label": "PITCHBIZ",
+        "title": "PitchBiz Investment Arena",
+        "image": "/Images/events/edc-event-07.jpg",
+        "href": "/events"
+      },
+      {
+        "id": "kriyeta",
+        "label": "KRIYETA",
+        "title": "Kriyeta National Hackathon",
+        "image": "/Images/events/edc-event-17.jpg",
+        "href": "/events"
+      },
+      {
+        "id": "aiih-lab",
+        "label": "AIIH LAB",
+        "title": "AIIH Foundation Incubation",
+        "image": "/Images/events/edc-event-16.jpg",
+        "href": "/about"
+      },
+      {
+        "id": "virani",
+        "label": "BALAJI",
+        "title": "Chandubhai Virani Masterclass",
+        "image": "/Past Speakers/chandu bhai virani.webp",
+        "href": "/#speakers"
+      },
+      {
+        "id": "piyush",
+        "label": "PIYUSH",
+        "title": "Piyush Mishra Cultural Keynote",
+        "image": "/Past Speakers/Piyush Mishra.jpg",
+        "href": "/#speakers"
+      },
+      {
+        "id": "entalks",
+        "label": "ENTALKS",
+        "title": "enTALKS Founder Dialogues",
+        "image": "/Images/events/edc-event-26.webp",
+        "href": "/events"
+      },
+      {
+        "id": "anchors",
+        "label": "ANCHORS",
+        "title": "EDC Core Team & Anchors",
+        "image": "/Images/events/edc-event-27.webp",
+        "href": "/team"
+      },
+      {
+        "id": "founders",
+        "label": "FOUNDERS",
+        "title": "Campus Startup Community",
+        "image": "/Images/events/edc-event-12.jpg",
+        "href": "/contact"
+      }
+    ],
     "customPoster": {
       "enabled": false,
       "headline": "Where Student Founders Take Flight",

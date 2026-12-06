@@ -18,7 +18,7 @@ import {
   type Guest,
 } from '../../data/seedData';
 import type { PublicEvent } from '../../lib/events/events';
-import { StaggeredGrid } from '../ui/staggered-grid';
+import AccordionGallery from '../ui/AccordionGallery';
 import { useHomeViewport } from './HomeHeroDrift';
 import { GuestCoverflow } from '../ui/GuestCoverflow';
 import Smooth3DSlideshow, { type Slide } from '../ui/Smooth3DSlideshow';
@@ -36,7 +36,13 @@ function getInitials(name: string) {
   return `${parts[0][0] ?? ''}${parts[parts.length - 1][0] ?? ''}`.toUpperCase();
 }
 
-export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
+export default function ReferenceHome({
+  events,
+  initialContent,
+}: {
+  events: PublicEvent[];
+  initialContent?: any;
+}) {
   const { reducedMotion } = useMotionSystem();
   const [mobileSpeakerIndex, setMobileSpeakerIndex] = useState(0);
   const [mobileSpeakerPaused, setMobileSpeakerPaused] = useState(false);
@@ -44,7 +50,7 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
   const mobileInvestorsRef = useRef<HTMLDivElement | null>(null);
   const mobileInvestorIndexRef = useRef(0);
   const viewport = useHomeViewport();
-  const [content, setContent] = useState(defaultSiteContent);
+  const [content, setContent] = useState(initialContent || defaultSiteContent);
 
   useEffect(() => {
     let active = true;
@@ -60,6 +66,12 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
   const investorsList = (content.investors || PAST_INVESTORS) as Guest[];
   const initiativesList = (content.initiatives || INITIATIVES) as any[];
   const metricsList = (content.metrics || IMPACT_METRICS) as any[];
+  const partnersList = ((content as any).partners || PARTNER_ORGANIZATIONS) as Array<{
+    name: string;
+    role: string;
+    focus?: string;
+    logo?: string;
+  }>;
 
   const fokusEvent = events.find((event) => event.slug === (summitConfig.slug || 'fokus-x-e-summit-2026'));
   const [partnersPaused, setPartnersPaused] = useState(false);
@@ -94,7 +106,7 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
 
   const partnerLogos: LogoNodeItem[] = useMemo(
     () =>
-      PARTNER_ORGANIZATIONS.map((partner) => ({
+      partnersList.map((partner) => ({
         title: partner.name,
         ariaLabel: `${partner.name} — ${partner.role}`,
         hoverColor: '#C01E30',
@@ -122,18 +134,20 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
           </div>
         ),
       })),
-    []
+    [partnersList]
   );
 
   const galleryItems = useMemo(
     () =>
-      initiativesList.slice(0, 6).map((item: any) => ({
+      initiativesList.map((item: any) => ({
         image: item.image,
         label: item.title,
-        subtitle: item.cadence,
-        code: item.code,
-        summary: item.summary,
-        link: item.link || (events.some(event => event.slug === item.linkedSlug) ? `/events/${item.linkedSlug}` : undefined),
+        sublabel: item.cadence,
+        link:
+          item.link ||
+          (events.some((event) => event.slug === item.linkedSlug)
+            ? `/events/${item.linkedSlug}`
+            : '/events'),
         alt: `${item.title} — EDC Acropolis`,
       })),
     [initiativesList, events]
@@ -376,10 +390,18 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
           </Link>
         </div>
 
-        {/* Staggered Bento Initiatives Grid (Mobile 3-col + Desktop 7-col GSAP Scroll Stagger) */}
-        <StaggeredGrid
+        {/* React Bits AccordionGallery (Responsive Horizontal Desktop / Vertical Mobile) */}
+        <AccordionGallery
           items={galleryItems}
-          centerText={content.sectionHeaders?.initiatives?.title || 'Initiatives'}
+          defaultIndex={1}
+          expandRatio={0.52}
+          height={460}
+          gap={10}
+          radius={16}
+          accentColor="#C01E30"
+          overlayColor="#060010"
+          textColor="#ffffff"
+          trigger="hover"
         />
       </section>
       )}
@@ -586,12 +608,12 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
       {visibility.partners !== false && (
       <section className="mb-4 border-y border-[var(--border-hairline)] bg-[var(--surface)] sm:mb-16">
         <div className="mx-auto max-w-[1200px] px-5 py-9 sm:px-6 sm:py-16 lg:py-20">
-          <div className="mb-5 flex flex-col justify-between gap-2 border-b border-[var(--border-hairline)] pb-4 sm:mb-8 sm:flex-row sm:items-end sm:gap-3 sm:pb-6"><h2 className="font-display m-0 text-[1.65rem] sm:text-[clamp(1.5rem,3vw,2.35rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--color-2-mood)]">Organisations That Back Us</h2>{!reducedMotion && <p className="hidden sm:block m-0 text-xs text-[var(--ink-muted)]">Drag or swipe · <button type="button" className="px-1.5 py-0.5 underline" aria-pressed={partnersPaused} onClick={() => setPartnersPaused(value => !value)}>{partnersPaused ? 'Resume motion' : 'Pause motion'}</button></p>}</div>
+          <div className="mb-5 flex flex-col justify-between gap-2 border-b border-[var(--border-hairline)] pb-4 sm:mb-8 sm:flex-row sm:items-end sm:gap-3 sm:pb-6"><h2 className="font-display m-0 text-[1.65rem] sm:text-[clamp(1.5rem,3vw,2.35rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--color-2-mood)]">{(content.sectionHeaders as any)?.partners?.title || 'Organisations That Back Us'}</h2>{!reducedMotion && <p className="hidden sm:block m-0 text-xs text-[var(--ink-muted)]">Drag or swipe · <button type="button" className="px-1.5 py-0.5 underline" aria-pressed={partnersPaused} onClick={() => setPartnersPaused(value => !value)}>{partnersPaused ? 'Resume motion' : 'Pause motion'}</button></p>}</div>
 
           {/* Mobile Horizontally Scrollable Architectural Logo Showcase */}
           <div className="sm:hidden">
             <div className="-mx-5 flex items-center gap-6 overflow-x-auto snap-x snap-mandatory px-5 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="region" aria-label="Institutional and investor partner organizations">
-              {PARTNER_ORGANIZATIONS.map((partner) => (
+              {partnersList.map((partner) => (
                 <div
                   key={partner.name}
                   className="flex shrink-0 snap-start items-center gap-3.5 pr-6 border-r border-[var(--border-hairline)] last:border-r-0"
@@ -625,7 +647,7 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
           <div className="hidden sm:block">
             {reducedMotion || partnersPaused ? (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-6 lg:grid-cols-3">
-                {PARTNER_ORGANIZATIONS.map((partner) => (
+                {partnersList.map((partner) => (
                   <div key={partner.name} className="flex items-center gap-4 border-l border-[var(--border-hairline)] py-1.5 pl-4 sm:pl-5">
                     {partner.logo && (
                       <div className="flex h-16 w-36 shrink-0 items-center justify-center rounded-xl border border-black/[0.08] bg-white p-2.5 shadow-xs">

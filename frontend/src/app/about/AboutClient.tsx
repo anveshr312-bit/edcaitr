@@ -22,12 +22,16 @@ export default function AboutClient() {
   const objectives = about.objectives || defaultSiteContent.about.objectives;
   const milestones = about.milestones || defaultSiteContent.about.milestones;
 
-  const IMPACT_STATS = [
-    { label: 'Audience Reach', value: '2 Lakh+' },
-    { label: 'Community Following', value: '5,000+' },
-    { label: 'Operational Teams', value: '12' },
-    { label: 'VC & Angel Partners', value: '15+' },
-  ];
+  const IMPACT_STATS =
+    (about.impactStats as Array<{ label: string; value: string }> | undefined) ??
+    (Array.isArray(content.metrics) && content.metrics.length > 0
+      ? content.metrics.slice(0, 4).map((m: any) => ({ label: m.label, value: m.value }))
+      : [
+          { label: 'Audience Reach', value: '2 Lakh+' },
+          { label: 'Community Following', value: '5,000+' },
+          { label: 'Operational Teams', value: '12' },
+          { label: 'VC & Angel Partners', value: '15+' },
+        ]);
 
   return (
     <div className="mx-auto w-full max-w-[1160px] px-3.5 py-4 sm:px-6 sm:py-10 space-y-5 sm:space-y-12">

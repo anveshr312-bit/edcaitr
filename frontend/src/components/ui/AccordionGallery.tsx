@@ -1,25 +1,21 @@
 'use client';
 
-import React, {
-  type CSSProperties,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from 'react';
+import React, { useRef, useEffect, useState, useCallback, type CSSProperties } from 'react';
+import Link from 'next/link';
 import { gsap } from 'gsap';
+
+import './AccordionGallery.css';
 
 export interface AccordionGalleryItem {
   image: string;
   label?: string;
-  subtitle?: string;
-  code?: string;
+  sublabel?: string;
   link?: string;
   alt?: string;
 }
 
 export interface AccordionGalleryProps {
-  items: AccordionGalleryItem[];
+  items?: AccordionGalleryItem[];
   defaultIndex?: number;
   accentColor?: string;
   overlayColor?: string;
@@ -37,153 +33,120 @@ export interface AccordionGalleryProps {
   trigger?: 'hover' | 'click';
   showLabels?: boolean;
   grayscale?: boolean;
-  /** Optional strength of grayscale on inactive panels (0..1). Defaults to restrained 0.35. */
-  inactiveGrayscale?: number;
-  /** Optional dimming opacity on inactive panels (0..1). Defaults to restrained 0.28. */
-  inactiveDim?: number;
-  onActiveChange?: (index: number, item: AccordionGalleryItem) => void;
-  onItemClick?: (item: AccordionGalleryItem, index: number) => void;
   className?: string;
 }
 
+const DEFAULT_ITEMS: AccordionGalleryItem[] = [
+  { image: 'https://picsum.photos/id/1015/900/1200', label: 'Canyon', link: '#' },
+  { image: 'https://picsum.photos/id/1018/900/1200', label: 'Ridgeline', link: '#' },
+  { image: 'https://picsum.photos/id/1039/900/1200', label: 'Falls', link: '#' },
+  { image: 'https://picsum.photos/id/1043/900/1200', label: 'Harbour', link: '#' },
+  { image: 'https://picsum.photos/id/1044/900/1200', label: 'Skyline', link: '#' },
+];
+
 export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
-  items,
-  defaultIndex = 0,
-  accentColor = '#C01E30',
-  overlayColor = '#101011',
+  items = DEFAULT_ITEMS,
+  defaultIndex = 2,
+  accentColor = '#ffffff',
+  overlayColor = '#060010',
   textColor = '#ffffff',
-  height = 440,
+  height = 460,
   gap = 10,
-  radius = 8,
+  radius = 16,
   expandRatio = 0.52,
   orientation = 'horizontal',
-  duration = 0.58,
+  duration = 0.6,
   ease = 'power3.out',
-  parallax = 0.32,
-  tilt = 0,
-  stagger = 0.05,
+  parallax = 0.5,
+  tilt = 8,
+  stagger = 0.06,
   trigger = 'hover',
   showLabels = true,
   grayscale = true,
-  inactiveGrayscale = 0.35,
-  inactiveDim = 0.28,
-  onActiveChange,
-  onItemClick,
   className = '',
 }) => {
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const panelRefs = useRef<(HTMLElement | null)[]>([]);
-  const mediaRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  const dimRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  const barRefs = useRef<(HTMLSpanElement | null)[]>([]);
-  const textRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const panelRefs = useRef<Array<HTMLElement | null>>([]);
+  const mediaRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const barRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const textRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const tlRef = useRef<gsap.core.Timeline | null>(null);
-  const hoverTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const firstRunRef = useRef(true);
-  const mediaSizeRef = useRef(560);
+  const mediaSizeRef = useRef(320);
 
-  const vertical = orientation === 'vertical';
   const count = items.length;
-  const [active, setActive] = useState(
-    Math.min(Math.max(defaultIndex, 0), Math.max(0, count - 1))
+  const [isCompactMobile, setIsCompactMobile] = useState(false);
+  const [prefersReduced, setPrefersReduced] = useState(false);
+  const [active, setActive] = useState(() =>
+    count > 0 ? Math.min(Math.max(defaultIndex, 0), count - 1) : 0
   );
-  const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
-  const [reduced, setReduced] = useState(false);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return;
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const sync = () => setReduced(mq.matches);
+    const mobileMq = window.matchMedia('(max-width: 639px)');
+    const motionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => {
+      setIsCompactMobile(mobileMq.matches);
+      setPrefersReduced(motionMq.matches);
+    };
     sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
+    mobileMq.addEventListener('change', sync);
+    motionMq.addEventListener('change', sync);
+    return () => {
+      mobileMq.removeEventListener('change', sync);
+      motionMq.removeEventListener('change', sync);
+    };
   }, []);
 
-  const setActiveSafe = useCallback(
-    (nextIndex: number) => {
-      if (nextIndex < 0 || nextIndex >= count) return;
-      setActive(nextIndex);
-      if (items[nextIndex]) {
-        onActiveChange?.(nextIndex, items[nextIndex]);
-      }
-    },
-    [count, items, onActiveChange]
-  );
+  useEffect(() => {
+    if (count > 0 && active >= count) {
+      setActive(count - 1);
+    }
+  }, [count, active]);
+
+  const vertical = orientation === 'vertical' || isCompactMobile;
 
   const applyLayout = useCallback(
     (animate: boolean) => {
-      const panels = panelRefs.current;
+      const panels = panelRefs.current.slice(0, count);
       if (!panels.length) return;
 
-      const r = Math.min(Math.max(expandRatio, 0.25), 0.85);
+      const r = Math.min(Math.max(expandRatio, 0.2), 0.9);
       const grow = count > 1 ? (r * (count - 1)) / (1 - r) : 1;
       const mediaSize = mediaSizeRef.current;
-      // Keep parallax strictly within half of the 14% oversized media bleed so edges are never exposed
-      const maxShift = Math.min(18, Math.max(6, mediaSize * 0.032));
 
       tlRef.current?.kill();
-      const dur = animate && !reduced ? duration : 0;
+      const dur = animate && !prefersReduced ? duration : 0;
       const tl = gsap.timeline();
 
       panels.forEach((panel, i) => {
         if (!panel) return;
         const isActive = i === active;
         const media = mediaRefs.current[i];
-        const dimEl = dimRefs.current[i];
         const bar = barRefs.current[i];
         const text = textRefs.current[i];
 
-        const rot = tilt > 0 ? (isActive ? 0 : i < active ? tilt : -tilt) : 0;
-        const rotProp = vertical
-          ? { rotateX: -rot, rotateY: 0 }
-          : { rotateY: rot, rotateX: 0 };
+        const effectiveTilt = isCompactMobile ? 0 : tilt;
+        const rot = isActive ? 0 : i < active ? effectiveTilt : -effectiveTilt;
+        const rotProp = vertical ? { rotateX: -rot, rotateY: 0 } : { rotateY: rot, rotateX: 0 };
 
-        tl.to(
-          panel,
-          { flexGrow: isActive ? grow : 1, ...rotProp, duration: dur, ease },
-          0
-        );
+        tl.to(panel, { flexGrow: isActive ? grow : 1, ...rotProp, duration: dur, ease }, 0);
 
         if (media) {
-          const drift = Math.max(-1, Math.min(1, active - i));
-          const shift = drift * parallax * maxShift;
-          const gray = grayscale ? (isActive ? 0 : inactiveGrayscale) : 0;
-
-          if (firstRunRef.current || dur === 0) {
-            gsap.set(media, {
+          const drift = Math.max(-1.5, Math.min(1.5, active - i));
+          const shift = drift * parallax * mediaSize * 0.06;
+          const gray = grayscale ? (isActive ? 0 : 1) : 0;
+          tl.to(
+            media,
+            {
               xPercent: -50,
               yPercent: -50,
               x: vertical ? 0 : isActive ? 0 : shift,
               y: vertical ? (isActive ? 0 : shift) : 0,
-              scale: isActive ? 1 : 1.03,
               '--ag-gray': gray,
-            });
-          } else {
-            tl.to(
-              media,
-              {
-                xPercent: -50,
-                yPercent: -50,
-                x: vertical ? 0 : isActive ? 0 : shift,
-                y: vertical ? (isActive ? 0 : shift) : 0,
-                scale: isActive ? 1 : 1.03,
-                '--ag-gray': gray,
-                duration: dur,
-                ease,
-              },
-              0
-            );
-          }
-        }
-
-        if (dimEl) {
-          tl.to(
-            dimEl,
-            {
-              opacity: isActive ? 0 : inactiveDim,
+              '--ag-dim': isActive ? 0 : 0.35,
               duration: dur,
               ease,
-            },
+            } as gsap.TweenVars,
             0
           );
         }
@@ -192,21 +155,11 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
           if (isActive) {
             tl.to(
               [bar, text],
-              {
-                opacity: 1,
-                x: 0,
-                duration: dur,
-                ease,
-                stagger: reduced ? 0 : stagger,
-              },
+              { opacity: 1, x: 0, duration: dur, ease, stagger: prefersReduced ? 0 : stagger },
               0
             );
           } else {
-            tl.to(
-              [bar, text],
-              { opacity: 0, x: -10, duration: dur * 0.55, ease },
-              0
-            );
+            tl.to([bar, text], { opacity: 0, x: -14, duration: dur * 0.6, ease }, 0);
           }
         }
       });
@@ -220,28 +173,25 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
       duration,
       ease,
       vertical,
+      isCompactMobile,
       tilt,
       parallax,
       grayscale,
-      inactiveGrayscale,
-      inactiveDim,
       showLabels,
       stagger,
-      reduced,
+      prefersReduced,
     ]
   );
 
   useEffect(() => {
     const el = rootRef.current;
-    if (!el) return;
+    if (!el || count === 0) return;
 
     const measure = () => {
       const rect = el.getBoundingClientRect();
       const total = vertical ? rect.height : rect.width;
-      const usable = Math.max(total - gap * Math.max(0, count - 1), 160);
-      const r = Math.min(Math.max(expandRatio, 0.25), 0.85);
-      // Size media cleanly to 114% of the active expanded dimension so curtain reveal never exposes gaps
-      const size = Math.max(220, Math.ceil(usable * r * 1.14));
+      const usable = Math.max(total - gap * (count - 1), 120);
+      const size = Math.max(140, usable * Math.min(Math.max(expandRatio, 0.2), 0.9) * 1.22);
       mediaSizeRef.current = size;
       el.style.setProperty('--ag-media-size', `${size}px`);
       applyLayout(!firstRunRef.current);
@@ -260,28 +210,21 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
 
   useEffect(
     () => () => {
-      clearTimeout(hoverTimer.current);
       tlRef.current?.kill();
     },
     []
   );
 
-  const handlePointerEnter = (i: number, e: React.PointerEvent) => {
-    if (trigger === 'hover' && e.pointerType === 'mouse') {
-      clearTimeout(hoverTimer.current);
-      hoverTimer.current = setTimeout(() => setActiveSafe(i), 180);
-    }
+  if (count === 0) return null;
+
+  const handleEnter = (i: number) => {
+    if (trigger === 'hover' && !isCompactMobile) setActive(i);
   };
 
   const handleClick = (i: number, e: React.MouseEvent) => {
     if (i !== active) {
       e.preventDefault();
-      setActiveSafe(i);
-      return;
-    }
-    if (onItemClick && items[i]) {
-      e.preventDefault();
-      onItemClick(items[i], i);
+      setActive(i);
     }
   };
 
@@ -289,76 +232,41 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
       e.preventDefault();
       const next = (i + 1) % count;
-      setActiveSafe(next);
+      setActive(next);
       panelRefs.current[next]?.focus();
     } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
       e.preventDefault();
       const prev = (i - 1 + count) % count;
-      setActiveSafe(prev);
+      setActive(prev);
       panelRefs.current[prev]?.focus();
-    } else if (e.key === 'Home') {
-      e.preventDefault();
-      setActiveSafe(0);
-      panelRefs.current[0]?.focus();
-    } else if (e.key === 'End') {
-      e.preventDefault();
-      const last = count - 1;
-      setActiveSafe(last);
-      panelRefs.current[last]?.focus();
-    } else if (e.key === ' ') {
-      e.preventDefault();
-      setActiveSafe(i);
-    } else if (e.key === 'Enter') {
-      e.preventDefault();
-      if (i !== active) {
-        setActiveSafe(i);
-      } else if (onItemClick && items[i]) {
-        onItemClick(items[i], i);
-      }
     }
   };
+
+  const rootStyle = {
+    '--ag-accent': accentColor,
+    '--ag-overlay': overlayColor,
+    '--ag-text': textColor,
+    '--ag-gap': `${gap}px`,
+    '--ag-radius': `${radius}px`,
+    height: orientation === 'vertical' ? `${Math.round(height * 1.6)}px` : `${height}px`,
+  } as CSSProperties;
 
   return (
     <div
       ref={rootRef}
       className={`accordion-gallery${vertical ? ' accordion-gallery--vertical' : ''}${className ? ` ${className}` : ''}`}
-      style={
-        {
-          '--ag-accent': accentColor,
-          '--ag-overlay': overlayColor,
-          '--ag-text': textColor,
-          '--ag-gap': `${gap}px`,
-          '--ag-radius': `${radius}px`,
-          height: `${height}px`,
-        } as CSSProperties
-      }
-      role="tablist"
-      aria-orientation={vertical ? 'vertical' : 'horizontal'}
-      aria-label="EDC Acropolis Initiatives Accordion Gallery"
+      style={rootStyle}
+      role="list"
+      aria-label="Initiatives image accordion gallery"
     >
       {items.map((item, i) => {
         const isActive = i === active;
-        const hasFailed = Boolean(failedImages[i]);
-        const indexLabel = String(i + 1).padStart(2, '0');
+        const panelClass = `ag-panel${isActive ? ' ag-panel--active' : ''}`;
+        const panelStyle = { borderRadius: `${radius}px` };
+        const isInternal = Boolean(item.link && item.link.startsWith('/'));
 
-        return (
-          <div
-            key={`${item.label ?? i}-${i}`}
-            ref={(el) => {
-              panelRefs.current[i] = el;
-            }}
-            className={`ag-panel${isActive ? ' ag-panel--active' : ''}`}
-            style={{ borderRadius: `${radius}px` }}
-            onClick={(e) => handleClick(i, e)}
-            onPointerEnter={(e) => handlePointerEnter(i, e)}
-            onPointerLeave={() => clearTimeout(hoverTimer.current)}
-            onFocus={() => setActiveSafe(i)}
-            onKeyDown={(e) => handleKeyDown(i, e)}
-            role="tab"
-            tabIndex={isActive ? 0 : -1}
-            aria-selected={isActive}
-            aria-label={item.label || `Initiative ${indexLabel}`}
-          >
+        const content = (
+          <>
             <span className="ag-panel__frame">
               <span
                 className="ag-panel__media"
@@ -366,47 +274,11 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
                   mediaRefs.current[i] = el;
                 }}
               >
-                {hasFailed || !item.image ? (
-                  <span className="ag-panel__fallback" aria-hidden="true">
-                    <span className="text-xs font-semibold text-[#D93848] tabular-nums">
-                      {item.code || indexLabel}
-                    </span>
-                    <span className="mt-1.5 font-display text-base font-semibold text-white">
-                      {item.label}
-                    </span>
-                  </span>
-                ) : (
-                  <img
-                    src={item.image}
-                    alt={item.alt || item.label || ''}
-                    loading={i === defaultIndex ? 'eager' : 'lazy'}
-                    decoding="async"
-                    draggable={false}
-                    referrerPolicy="no-referrer"
-                    onError={() =>
-                      setFailedImages((prev) => ({ ...prev, [i]: true }))
-                    }
-                  />
-                )}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={item.image} alt={item.alt || item.label || ''} draggable={false} />
               </span>
-              <span
-                className="ag-panel__dim"
-                ref={(el) => {
-                  dimRefs.current[i] = el;
-                }}
-                aria-hidden="true"
-              />
               <span className="ag-panel__overlay" aria-hidden="true" />
             </span>
-
-            {/* Quiet index + collapsed panel hint so inactive panels remain identifiable */}
-            <span className="ag-panel__index" aria-hidden="true">
-              <span className="ag-panel__index-num">{indexLabel}</span>
-              {!isActive && item.label && (
-                <span className="ag-panel__collapsed-title">{item.label}</span>
-              )}
-            </span>
-
             {showLabels && (
               <span className="ag-panel__label" aria-hidden="true">
                 <span
@@ -416,15 +288,83 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
                   }}
                 />
                 <span
-                  className="ag-panel__text"
+                  className="ag-panel__meta"
                   ref={(el) => {
                     textRefs.current[i] = el;
                   }}
                 >
-                  {item.label}
+                  <span className="ag-panel__text">{item.label}</span>
+                  {item.sublabel && <span className="ag-panel__subtext">{item.sublabel}</span>}
                 </span>
               </span>
             )}
+          </>
+        );
+
+        if (isInternal && item.link) {
+          return (
+            <Link
+              key={`${item.label ?? 'panel'}-${i}`}
+              ref={(el) => {
+                panelRefs.current[i] = el;
+              }}
+              href={item.link}
+              className={panelClass}
+              style={panelStyle}
+              onClick={(e) => handleClick(i, e)}
+              onMouseEnter={() => handleEnter(i)}
+              onFocus={() => setActive(i)}
+              onKeyDown={(e) => handleKeyDown(i, e)}
+              role="listitem"
+              aria-current={isActive ? 'true' : undefined}
+              aria-label={item.label || item.alt || `Initiative ${i + 1}`}
+            >
+              {content}
+            </Link>
+          );
+        }
+
+        if (item.link) {
+          return (
+            <a
+              key={`${item.label ?? 'panel'}-${i}`}
+              ref={(el) => {
+                panelRefs.current[i] = el;
+              }}
+              href={item.link}
+              className={panelClass}
+              style={panelStyle}
+              onClick={(e) => handleClick(i, e)}
+              onMouseEnter={() => handleEnter(i)}
+              onFocus={() => setActive(i)}
+              onKeyDown={(e) => handleKeyDown(i, e)}
+              role="listitem"
+              aria-current={isActive ? 'true' : undefined}
+              aria-label={item.label || item.alt || `Initiative ${i + 1}`}
+            >
+              {content}
+            </a>
+          );
+        }
+
+        return (
+          <div
+            key={`${item.label ?? 'panel'}-${i}`}
+            ref={(el) => {
+              panelRefs.current[i] = el;
+            }}
+            className={panelClass}
+            style={panelStyle}
+            onClick={(e) => handleClick(i, e)}
+            onMouseEnter={() => handleEnter(i)}
+            onFocus={() => setActive(i)}
+            onKeyDown={(e) => handleKeyDown(i, e)}
+            role="listitem"
+            tabIndex={0}
+            aria-current={isActive ? 'true' : undefined}
+            aria-label={item.label || item.alt || `Initiative ${i + 1}`}
+          >
+            {content}
           </div>
         );
       })}

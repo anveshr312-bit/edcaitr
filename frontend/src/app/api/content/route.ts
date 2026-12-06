@@ -1,71 +1,66 @@
 import { NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
-import defaultContent from '../../../data/siteContent.json';
+import { revalidatePath } from 'next/cache';
+import { getUserContext, requireRole } from '../../../lib/auth/authorization';
+import { loadSiteContent, saveSiteContent } from '../../../lib/content/siteContent';
 
 export const dynamic = 'force-dynamic';
 
-const CONTENT_FILE = path.join(process.cwd(), 'src', 'data', 'siteContent.json');
-const PUBLIC_FILE = path.join(process.cwd(), 'public', 'data', 'siteContent.json');
-
 export async function GET() {
   try {
-    if (fs.existsSync(CONTENT_FILE)) {
-      const data = fs.readFileSync(CONTENT_FILE, 'utf8');
-      return NextResponse.json(JSON.parse(data), {
-        headers: {
-          'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
-        },
-      });
-    }
+    const data = await loadSiteContent();
+    return NextResponse.json(data, {
+      headers: {
+        'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=120',
+      },
+    });
   } catch (err) {
-    console.error('Error reading siteContent.json:', err);
+    console.error('Error loading site content:', err);
+    return NextResponse.json({ error: 'Unable to load website content' }, { status: 500 });
   }
-  return NextResponse.json(defaultContent, {
-    headers: {
-      'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
-    },
-  });
 }
 
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
+    const ctx = await getUserContext();
+    const authErr = requireRole(ctx, 'core_team');
+    if (authErr || !ctx) {
+      return NextResponse.json(
+        { error: authErr?.message ?? 'Authentication required.' },
+        { status: authErr?.code === 'unauthenticated' ? 401 : 403 }
+      );
+    }
 
-    if (!body || typeof body !== 'object') {
+    const body = await req.json();
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
       return NextResponse.json({ error: 'Invalid content payload' }, { status: 400 });
     }
 
-    const payload = {
-      ...defaultContent,
-      ...body,
-      lastUpdated: new Date().toISOString(),
-    };
-
-    const serialized = JSON.stringify(payload, null, 2);
+    const result = await saveSiteContent(body as Record<string, unknown>, ctx.id);
 
     try {
-      if (fs.existsSync(path.dirname(CONTENT_FILE))) {
-        fs.writeFileSync(CONTENT_FILE, serialized, 'utf8');
-      }
-    } catch (e) {
-      console.warn('Could not write to siteContent.json:', e);
+      revalidatePath('/', 'layout');
+      revalidatePath('/');
+      revalidatePath('/about');
+      revalidatePath('/contact');
+      revalidatePath('/events');
+    } catch {
+      // Ignore revalidation errors outside request context
     }
 
-    try {
-      const publicDir = path.dirname(PUBLIC_FILE);
-      if (!fs.existsSync(publicDir)) {
-        fs.mkdirSync(publicDir, { recursive: true });
-      }
-      fs.writeFileSync(PUBLIC_FILE, serialized, 'utf8');
-    } catch (e) {
-      console.warn('Could not write to public/data/siteContent.json:', e);
-    }
-
-    return NextResponse.json({ ok: true, message: 'Content saved successfully', data: payload });
-  } catch (err: any) {
+    return NextResponse.json({
+      ok: true,
+      persistedTo: result.persistedTo,
+      warning: result.warning,
+      message: result.warning
+        ? 'Saved locally. Apply migration 021_public_site_content.sql to persist across cloud deployments.'
+        : 'Changes published live across the public website.',
+      data: result.data,
+    });
+  } catch (err: unknown) {
     console.error('Failed to update site content:', err);
-    return NextResponse.json({ error: err.message || 'Internal error' }, { status: 500 });
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Internal error' },
+      { status: 500 }
+    );
   }
 }
-

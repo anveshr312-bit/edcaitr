@@ -35,12 +35,12 @@ export function useHomeViewport() {
   return viewport;
 }
 
-export function HomeHeroDrift() {
+export function HomeHeroDrift({ initialContent }: { initialContent?: any }) {
   const viewport = useHomeViewport();
   const { isDark } = useTheme();
   const router = useRouter();
   const { introReady } = useMotionSystem();
-  const [content, setContent] = useState<any>(defaultSiteContent);
+  const [content, setContent] = useState<any>(initialContent || defaultSiteContent);
   const [user, setUser] = useState<{ id: string; email?: string } | null>(null);
   const [role, setRole] = useState<string>('participant');
   const [fullName, setFullName] = useState<string>('');

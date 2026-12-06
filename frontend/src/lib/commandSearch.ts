@@ -420,6 +420,17 @@ export function buildScopedCommandCatalog(scope: CommandSearchScope): CommandIte
         priority: 16,
       },
       {
+        id: 'ws-site-content',
+        group: 'Workspace',
+        title: 'Website Content Studio (CMS)',
+        subtitle: 'Edit Hero titles, Initiatives, Speakers, Investors, Organisations, History & Contact',
+        href: '/workspace/content',
+        icon: 'megaphone',
+        keywords: ['cms', 'content', 'hero', 'speakers', 'investors', 'partners', 'organisations', 'about', 'history', 'contact', 'footer', 'edit website'],
+        aliases: ['cms', 'content', 'site content', 'edit site'],
+        priority: 15,
+      },
+      {
         id: 'ws-analytics',
         group: 'Workspace',
         title: 'Organization Analytics',

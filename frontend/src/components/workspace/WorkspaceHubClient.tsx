@@ -550,6 +550,17 @@ export function WorkspaceHubClient({
           </Link>
         </section>
 
+        <Link
+          href="/workspace/content"
+          className="flex items-center justify-between rounded-[16px] border border-black/[0.05] dark:border-white/[0.08] bg-[#FCFBF8] dark:bg-[#1E1D1B] px-3.5 py-2.5 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] no-underline"
+        >
+          <span className="inline-flex items-center gap-2">
+            <Sparkles className="h-3.5 w-3.5 text-[#C51E2E]" />
+            <span>Edit Public Website Content</span>
+          </span>
+          <ArrowRight className="h-3.5 w-3.5 text-[#777570]" />
+        </Link>
+
         {/* Horizontal Peek Upcoming Events Strip (Reference Bottom Carousel) */}
         <section className="space-y-2.5">
           <div className="flex items-center justify-between px-0.5">
@@ -779,6 +790,13 @@ export function WorkspaceHubClient({
             >
               <Users className="h-3.5 w-3.5 text-[#777570]" />
               <span>Registrations</span>
+            </Link>
+            <Link
+              href="/workspace/content"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#C51E2E]/25 bg-[#C51E2E]/[0.07] dark:bg-[#C51E2E]/15 px-3.5 py-1.5 text-xs font-medium text-[#C51E2E] dark:text-[#FCA5A5] no-underline hover:border-[#C51E2E]/50 transition-colors"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Site Content</span>
             </Link>
           </div>
         </div>
