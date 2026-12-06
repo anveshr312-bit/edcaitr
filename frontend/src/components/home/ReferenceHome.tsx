@@ -18,7 +18,7 @@ import {
   type Guest,
 } from '../../data/seedData';
 import type { PublicEvent } from '../../lib/events/events';
-import { AccordionGallery } from '../ui/AccordionGallery';
+import { StaggeredGrid } from '../ui/staggered-grid';
 import { useHomeViewport } from './HomeHeroDrift';
 import { GuestCoverflow } from '../ui/GuestCoverflow';
 import Smooth3DSlideshow, { type Slide } from '../ui/Smooth3DSlideshow';
@@ -38,7 +38,6 @@ function getInitials(name: string) {
 
 export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
   const { reducedMotion } = useMotionSystem();
-  const [mobileFeaturedInitIndex, setMobileFeaturedInitIndex] = useState(0);
   const [mobileSpeakerIndex, setMobileSpeakerIndex] = useState(0);
   const [mobileSpeakerPaused, setMobileSpeakerPaused] = useState(false);
   const [mobileInvestorPaused, setMobileInvestorPaused] = useState(false);
@@ -140,8 +139,6 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
     [initiativesList, events]
   );
 
-  const featuredMobileInitiative = galleryItems[mobileFeaturedInitIndex] ?? galleryItems[0];
-  const additionalMobileInitiatives = galleryItems.filter((_, idx) => idx !== mobileFeaturedInitIndex);
   const safeSpeakerIndex = speakersList.length > 0 ? ((mobileSpeakerIndex % speakersList.length) + speakersList.length) % speakersList.length : 0;
   const activeMobileSpeaker = speakersList[safeSpeakerIndex];
 
@@ -379,109 +376,8 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
           </Link>
         </div>
 
-        {/* Mobile Featured Card + Horizontal Swipe Initiatives */}
-        <div className="sm:hidden space-y-5">
-          {featuredMobileInitiative && (
-            <article className="space-y-3.5">
-              <div className="relative aspect-[16/10] w-full overflow-hidden rounded-lg bg-[#111316]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={featuredMobileInitiative.image}
-                  alt={featuredMobileInitiative.alt}
-                  loading="lazy"
-                  className="h-full w-full object-cover"
-                />
-                <div
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-t from-[#0b0c0f]/92 via-[#0b0c0f]/35 to-transparent"
-                />
-                <div className="absolute inset-x-0 bottom-0 p-4 text-left">
-                  <p className="m-0 text-xs font-semibold text-[#F28B95]">
-                    {featuredMobileInitiative.code} · {featuredMobileInitiative.subtitle}
-                  </p>
-                  <h3 className="mt-1 mb-0 font-display text-xl font-semibold leading-tight text-white">
-                    {featuredMobileInitiative.label}
-                  </h3>
-                </div>
-              </div>
-
-              {featuredMobileInitiative.summary && (
-                <p className="m-0 text-sm leading-relaxed text-[var(--ink-secondary)]">
-                  {featuredMobileInitiative.summary}
-                </p>
-              )}
-
-              <Link
-                href={featuredMobileInitiative.link || '/events'}
-                className="inline-flex min-h-[44px] w-full items-center justify-between rounded-lg border border-[var(--border-strong)] bg-[var(--surface)] px-4 text-sm font-semibold text-[var(--color-2-mood)] hover:border-[#C01E30] transition-colors"
-              >
-                <span>Inspect program</span>
-                <ArrowUpRight className="h-4 w-4 text-[#C01E30]" strokeWidth={1.75} />
-              </Link>
-            </article>
-          )}
-
-          {additionalMobileInitiatives.length > 0 && (
-            <div className="space-y-2.5">
-              <div className="flex items-center justify-between text-xs font-medium text-[var(--ink-muted)]">
-                <span>More programs</span>
-                <span>Swipe to explore</span>
-              </div>
-              <div className="-mx-5 flex gap-3 overflow-x-auto snap-x snap-mandatory px-5 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {galleryItems
-                  .map((item, idx) => ({ item, idx }))
-                  .filter(({ idx }) => idx !== mobileFeaturedInitIndex)
-                  .map(({ item, idx }) => (
-                    <div
-                      key={item.code || idx}
-                      className="w-[74vw] max-w-[276px] shrink-0 snap-start space-y-2"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setMobileFeaturedInitIndex(idx)}
-                        className="relative block aspect-[16/10] w-full overflow-hidden rounded-lg border border-[var(--border-hairline)] bg-[#111316] p-0 text-left transition-colors"
-                      >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={item.image}
-                          alt={item.alt}
-                          loading="lazy"
-                          className="h-full w-full object-cover"
-                        />
-                        <div
-                          aria-hidden="true"
-                          className="absolute inset-0 bg-gradient-to-t from-[#0b0c0f]/95 via-[#0b0c0f]/45 to-transparent"
-                        />
-                        <span className="absolute right-2.5 top-2.5 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/60 text-white">
-                          <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} />
-                        </span>
-                        <div className="absolute inset-x-0 bottom-0 p-3">
-                          <p className="m-0 text-xs font-medium text-white/80">
-                            {item.subtitle}
-                          </p>
-                          <p className="mt-0.5 mb-0 font-display text-sm font-semibold leading-snug text-white line-clamp-2">
-                            {item.label}
-                          </p>
-                        </div>
-                      </button>
-                      <Link
-                        href={item.link || '/events'}
-                        className="inline-flex min-h-[44px] w-full items-center justify-between px-1 text-xs font-semibold text-[#C01E30] dark:text-[#E67C87]"
-                      >
-                        <span>Open program</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
-                      </Link>
-                    </div>
-                  ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Tablet & Desktop Accordion Gallery */}
-        <div className="hidden sm:block">
-          <AccordionGallery items={galleryItems} defaultIndex={0} orientation="horizontal" accentColor="#C01E30" overlayColor="#101011" height={viewport === 'tablet' ? 390 : 440} gap={10} radius={8} expandRatio={0.52} parallax={0.3} trigger="hover" grayscale inactiveGrayscale={0.32} inactiveDim={0.28} />
-        </div>
+        {/* Staggered Bento Initiatives Grid (Mobile 2-col masonry + Desktop HoverExpand Staggered) */}
+        <StaggeredGrid items={galleryItems} />
       </section>
       )}
 
