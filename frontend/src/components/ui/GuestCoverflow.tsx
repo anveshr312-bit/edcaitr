@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { motion } from 'motion/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Guest } from '../../data/seedData';
 import { useMotionSystem } from '../../context/MotionContext';
@@ -10,7 +9,8 @@ export interface GuestCoverflowProps {
   guests: Guest[];
   initialIndex?: number;
   autoplay?: boolean;
-  autoplayIntervalMs?: number;
+  /** Continuous drift speed in cards per second */
+  continuousSpeed?: number;
   className?: string;
 }
 
@@ -35,30 +35,30 @@ function getCircularOffset(index: number, active: number, count: number): number
   return diff;
 }
 
+function mod(n: number, m: number): number {
+  if (m <= 0) return 0;
+  return ((n % m) + m) % m;
+}
+
 /**
- * Interactive Coverflow Drag portrait carousel for the EDC AITR Speaker Archive.
- * Supports looping arrangement, pointer/touch drag & swipe, spring depth physics,
- * click-to-focus, keyboard arrow navigation, reduced-motion accessibility, and
- * archival monogram portrait fallback when authentic guest photographs are absent.
+ * Continuous-motion Interactive Coverflow carousel for the EDC Acropolis Speaker Archive.
+ * Glides continuously via requestAnimationFrame while supporting hover-pause,
+ * pointer/touch drag & swipe, click-to-focus, keyboard arrows, and reduced-motion.
  */
 export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
   guests,
   initialIndex = 0,
   autoplay = true,
-  autoplayIntervalMs = 3500,
+  continuousSpeed = 0.36,
   className = '',
 }) => {
   const { reducedMotion } = useMotionSystem();
   const count = guests.length;
-  const [active, setActive] = useState(() =>
-    count > 0 ? ((initialIndex % count) + count) % count : 0
-  );
-  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
-  const [dragDeltaX, setDragDeltaX] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
-  const [isHovered, setIsHovered] = useState(false);
-  const [isFocused, setIsFocused] = useState(false);
+  const initialPos = count > 0 ? mod(initialIndex, count) : 0;
 
+  const [active, setActive] = useState(initialPos);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
+  const [isDragging, setIsDragging] = useState(false);
   const [viewport, setViewport] = useState<ViewportTier>('desktop');
 
   useEffect(() => {
@@ -80,6 +80,18 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
   }, []);
 
   const stageRef = useRef<HTMLDivElement | null>(null);
+  const cardRefs = useRef<(HTMLElement | null)[]>([]);
+
+  // Continuous engine refs (zero per-frame React re-renders)
+  const posRef = useRef<number>(initialPos);
+  const targetPosRef = useRef<number | null>(null);
+  const velocityRef = useRef<number>(continuousSpeed);
+  const dragDeltaXRef = useRef<number>(0);
+  const isDraggingRef = useRef<boolean>(false);
+  const isHoveredRef = useRef<boolean>(false);
+  const isFocusedRef = useRef<boolean>(false);
+  const activeRoundedRef = useRef<number>(initialPos);
+
   const pointerStateRef = useRef<{
     id: number;
     startX: number;
@@ -100,7 +112,7 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
         stageH: 348,
         step1: 164,
         step2: 280,
-        visibleRange: 1,
+        visibleRange: 1.6,
       };
     }
     if (viewport === 'tablet') {
@@ -110,7 +122,7 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
         stageH: 374,
         step1: 204,
         step2: 356,
-        visibleRange: 2,
+        visibleRange: 2.5,
       };
     }
     return {
@@ -119,41 +131,153 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
       stageH: 416,
       step1: 244,
       step2: 432,
-      visibleRange: 2,
+      visibleRange: 2.55,
     };
   }, [viewport]);
+
+  const metricsRef = useRef(metrics);
+  metricsRef.current = metrics;
+
+  const applyFrameStyles = useCallback(() => {
+    if (count === 0) return;
+    const m = metricsRef.current;
+    const dragOffsetCards = isDraggingRef.current ? -dragDeltaXRef.current / m.step1 : 0;
+    const currentPos = mod(posRef.current + dragOffsetCards, count);
+
+    const rounded = mod(Math.round(currentPos), count);
+    if (rounded !== activeRoundedRef.current) {
+      activeRoundedRef.current = rounded;
+      setActive(rounded);
+    }
+
+    for (let idx = 0; idx < count; idx++) {
+      const el = cardRefs.current[idx];
+      if (!el) continue;
+
+      const diff = getCircularOffset(idx, currentPos, count);
+      const absDiff = Math.abs(diff);
+      const isVisible = absDiff <= m.visibleRange;
+
+      let baseX = 0;
+      if (absDiff <= 1) {
+        baseX = diff * m.step1;
+      } else if (absDiff <= 2) {
+        baseX = Math.sign(diff) * (m.step1 + (absDiff - 1) * (m.step2 - m.step1));
+      } else {
+        baseX = Math.sign(diff) * (m.step2 + (absDiff - 2) * 120);
+      }
+
+      const scale =
+        absDiff <= 1
+          ? 1 - absDiff * 0.14
+          : absDiff <= 2
+            ? 0.86 - (absDiff - 1) * 0.12
+            : 0.74;
+
+      const rotateY = reducedMotion
+        ? 0
+        : absDiff <= 1
+          ? diff * -18
+          : absDiff <= 2
+            ? Math.sign(diff) * -(18 + (absDiff - 1) * 10)
+            : Math.sign(diff) * -28;
+
+      let opacity = 0;
+      if (absDiff <= 1) {
+        opacity = 1 - absDiff * 0.16;
+      } else if (absDiff <= 2) {
+        opacity = 0.84 - (absDiff - 1) * 0.32;
+      } else if (absDiff < m.visibleRange) {
+        const t = (absDiff - 2) / Math.max(0.1, m.visibleRange - 2);
+        opacity = 0.52 * (1 - t);
+      }
+
+      const zIndex = Math.max(1, Math.round(35 - absDiff * 10));
+
+      el.style.transform = `translate3d(-50%, -50%, 0) translate3d(${baseX.toFixed(2)}px, 0px, 0px) scale(${scale.toFixed(4)}) rotateY(${rotateY.toFixed(2)}deg)`;
+      el.style.opacity = opacity.toFixed(3);
+      el.style.zIndex = String(zIndex);
+      el.style.pointerEvents = isVisible ? 'auto' : 'none';
+      el.setAttribute('aria-hidden', String(!isVisible));
+    }
+  }, [count, reducedMotion]);
+
+  useEffect(() => {
+    if (count === 0) return;
+    posRef.current = mod(posRef.current, count);
+    applyFrameStyles();
+  }, [count, metrics, applyFrameStyles]);
+
+  useEffect(() => {
+    if (count <= 1) return;
+
+    let rafId = 0;
+    let lastTime = performance.now();
+
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      lastTime = now;
+
+      if (targetPosRef.current !== null) {
+        const delta = getCircularOffset(targetPosRef.current, posRef.current, count);
+        if (Math.abs(delta) < 0.004 || reducedMotion) {
+          posRef.current = mod(targetPosRef.current, count);
+          targetPosRef.current = null;
+        } else {
+          posRef.current = mod(posRef.current + delta * (1 - Math.exp(-dt * 9)), count);
+        }
+      } else if (
+        autoplay &&
+        !reducedMotion &&
+        !isDraggingRef.current &&
+        !isHoveredRef.current &&
+        !isFocusedRef.current
+      ) {
+        velocityRef.current += (continuousSpeed - velocityRef.current) * (1 - Math.exp(-dt * 5));
+        posRef.current = mod(posRef.current + velocityRef.current * dt, count);
+      } else {
+        velocityRef.current += (0 - velocityRef.current) * (1 - Math.exp(-dt * 8));
+        if (Math.abs(velocityRef.current) > 0.001 && !isDraggingRef.current) {
+          posRef.current = mod(posRef.current + velocityRef.current * dt, count);
+        }
+      }
+
+      applyFrameStyles();
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(rafId);
+  }, [autoplay, continuousSpeed, count, reducedMotion, applyFrameStyles]);
 
   const goTo = useCallback(
     (nextIndex: number) => {
       if (count <= 0) return;
-      setActive(((nextIndex % count) + count) % count);
+      targetPosRef.current = mod(nextIndex, count);
+      if (reducedMotion) {
+        posRef.current = targetPosRef.current;
+        targetPosRef.current = null;
+        applyFrameStyles();
+      }
     },
-    [count]
+    [count, reducedMotion, applyFrameStyles]
   );
 
   const stepBy = useCallback(
     (delta: number) => {
       if (count <= 1) return;
-      setActive((prev) => (((prev + delta) % count) + count) % count);
+      const base = targetPosRef.current ?? Math.round(posRef.current);
+      goTo(base + delta);
     },
-    [count]
+    [count, goTo]
   );
-
-  useEffect(() => {
-    if (!autoplay || reducedMotion || count <= 1 || isHovered || isFocused || isDragging) {
-      return;
-    }
-    const id = window.setInterval(() => {
-      stepBy(1);
-    }, Math.max(1200, autoplayIntervalMs));
-    return () => window.clearInterval(id);
-  }, [autoplay, reducedMotion, count, isHovered, isFocused, isDragging, autoplayIntervalMs, stepBy]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if ((e.target as HTMLElement | null)?.closest('button[data-coverflow-control]')) {
       return;
     }
+    targetPosRef.current = null;
     pointerStateRef.current = {
       id: e.pointerId,
       startX: e.clientX,
@@ -184,6 +308,7 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
       }
       p.lockedAxis = 'x';
       p.moved = true;
+      isDraggingRef.current = true;
       setIsDragging(true);
       try {
         stageRef.current?.setPointerCapture(e.pointerId);
@@ -198,9 +323,8 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
     p.lastX = e.clientX;
     p.lastTime = now;
 
-    // Subtle rubber-band clamp prevents overly rapid multi-card flicking
-    const clamped = Math.max(-metrics.step1 * 0.88, Math.min(metrics.step1 * 0.88, dx));
-    setDragDeltaX(clamped);
+    dragDeltaXRef.current = Math.max(-metrics.step1 * 1.4, Math.min(metrics.step1 * 1.4, dx));
+    applyFrameStyles();
   };
 
   const finishDrag = (e: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
@@ -217,24 +341,27 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
       const dx = e.clientX - p.startX;
       suppressClickUntilRef.current = performance.now() + 260;
 
+      // Commit dragged position cleanly
+      posRef.current = mod(posRef.current - dragDeltaXRef.current / metrics.step1, count);
+
       if (!cancelled) {
         if (dx <= -DRAG_STEP_THRESHOLD_PX || p.velocityX < -420) {
-          stepBy(1);
+          targetPosRef.current = mod(Math.ceil(posRef.current), count);
         } else if (dx >= DRAG_STEP_THRESHOLD_PX || p.velocityX > 420) {
-          stepBy(-1);
+          targetPosRef.current = mod(Math.floor(posRef.current), count);
         }
       }
     }
 
-    setDragDeltaX(0);
+    dragDeltaXRef.current = 0;
+    isDraggingRef.current = false;
     setIsDragging(false);
+    applyFrameStyles();
   };
 
   const handleCardClick = (index: number) => {
     if (performance.now() < suppressClickUntilRef.current) return;
-    if (index !== active) {
-      goTo(index);
-    }
+    goTo(index);
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -255,17 +382,17 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
 
   if (count === 0) return null;
 
-  const activeGuest = guests[active];
+  const activeGuest = guests[active] ?? guests[0];
 
   return (
     <div
       className={className}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
-      onFocus={() => setIsFocused(true)}
-      onBlur={() => setIsFocused(false)}
+      onMouseEnter={() => { isHoveredRef.current = true; }}
+      onMouseLeave={() => { isHoveredRef.current = false; }}
+      onFocus={() => { isFocusedRef.current = true; }}
+      onBlur={() => { isFocusedRef.current = false; }}
     >
-      {/* Interactive Coverflow Stage */}
+      {/* Interactive Continuous Coverflow Stage */}
       <div
         ref={stageRef}
         role="region"
@@ -299,62 +426,25 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
 
         <div className="relative w-full h-full flex items-center justify-center">
           {guests.map((guest, idx) => {
-            const diff = getCircularOffset(idx, active, count);
-            const absDiff = Math.abs(diff);
-            const isActive = diff === 0;
-            const isVisible = absDiff <= metrics.visibleRange;
+            const isActive = idx === active;
             const hasPhoto = Boolean(guest.image && !failedImages[guest.id]);
             const initials = getInitials(guest.name);
-            const orderLabel = String(idx + 1).padStart(2, '0');
-
-            let baseX = 0;
-            if (absDiff === 1) baseX = diff * metrics.step1;
-            else if (absDiff === 2) baseX = Math.sign(diff) * metrics.step2;
-            else if (absDiff > 2) baseX = Math.sign(diff) * (metrics.step2 + 120);
-
-            const targetX = baseX + (isDragging ? dragDeltaX * (isActive ? 0.65 : 0.45) : 0);
-            const targetScale = isActive ? 1 : absDiff === 1 ? 0.86 : 0.74;
-            const targetRotateY = isActive
-              ? 0
-              : absDiff === 1
-                ? diff * -18
-                : Math.sign(diff) * -28;
-            const targetOpacity = !isVisible
-              ? 0
-              : isActive
-                ? 1
-                : absDiff === 1
-                  ? 0.84
-                  : 0.52;
-            const zIndex = isActive ? 30 : absDiff === 1 ? 20 : absDiff === 2 ? 10 : 1;
 
             return (
-              <motion.article
+              <article
                 key={guest.id}
-                aria-hidden={!isVisible}
+                ref={(el) => {
+                  cardRefs.current[idx] = el;
+                }}
                 aria-current={isActive ? 'true' : undefined}
                 onClick={() => handleCardClick(idx)}
-                animate={{
-                  x: targetX,
-                  scale: targetScale,
-                  rotateY: reducedMotion ? 0 : targetRotateY,
-                  opacity: targetOpacity,
-                }}
-                transition={
-                  reducedMotion
-                    ? { duration: 0.01 }
-                    : isDragging
-                      ? { type: 'tween', duration: 0.05, ease: 'linear' }
-                      : { type: 'spring', stiffness: 250, damping: 29, mass: 0.9 }
-                }
                 style={{
                   width: `${metrics.cardW}px`,
                   height: `${metrics.cardH}px`,
-                  zIndex,
-                  pointerEvents: isVisible ? 'auto' : 'none',
                   transformStyle: 'preserve-3d',
+                  willChange: 'transform, opacity',
                 }}
-                className={`absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-[8px] overflow-hidden border transition-colors ${
+                className={`absolute top-1/2 left-1/2 rounded-[8px] overflow-hidden border transition-colors ${
                   isActive
                     ? 'border-[#C01E30] dark:border-[#D93848] ring-1 ring-[#C01E30]/35 dark:ring-[#D93848]/45 shadow-[0_20px_44px_-24px_rgba(3,4,5,0.48)] cursor-default'
                     : 'border-[var(--border-strong)]/70 dark:border-[#303032] shadow-[0_12px_28px_-20px_rgba(3,4,5,0.35)] cursor-pointer'
@@ -397,7 +487,6 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
                             : 'linear-gradient(160deg, #222024 0%, #151518 58%, #0F0F11 100%)',
                       }}
                     >
-                      {/* Subtle architectural rule & index */}
                       <div className="flex items-center justify-between text-xs font-medium text-white/75 border-b border-white/10 pb-3 tabular-nums">
                         <span>{idx + 1}</span>
                         <span className={isActive ? 'text-[#E35D6A]' : 'text-white/70'}>
@@ -405,7 +494,6 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
                         </span>
                       </div>
 
-                      {/* Centered editorial monogram silhouette */}
                       <div className="flex-1 flex items-center justify-center pb-14">
                         <span
                           aria-hidden="true"
@@ -420,15 +508,13 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
                     </div>
                   )}
 
-                  {/* Subtle dimming scrim on inactive side portraits */}
                   {!isActive && (
                     <div
                       aria-hidden="true"
-                      className="absolute inset-0 bg-[#101011]/25 pointer-events-none"
+                      className="absolute inset-0 bg-[#101011]/20 pointer-events-none"
                     />
                   )}
 
-                  {/* Restrained Bottom Gradient Scrim for Crisp Portrait Typography */}
                   <div
                     aria-hidden="true"
                     className="absolute inset-x-0 bottom-0 h-[56%] pointer-events-none"
@@ -438,7 +524,6 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
                     }}
                   />
 
-                  {/* Synchronized Guest Identity (Name, Designation, Organization) */}
                   <div
                     className={`absolute inset-x-0 bottom-0 p-5 sm:p-6 text-left transition-opacity duration-300 ${
                       isActive ? 'opacity-100' : 'opacity-90'
@@ -463,7 +548,7 @@ export const GuestCoverflow: React.FC<GuestCoverflowProps> = ({
                     )}
                   </div>
                 </div>
-              </motion.article>
+              </article>
             );
           })}
         </div>

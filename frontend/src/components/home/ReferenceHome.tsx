@@ -70,7 +70,7 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
     if (reducedMotion || mobileSpeakerPaused || speakersList.length <= 1) return;
     const id = window.setInterval(() => {
       setMobileSpeakerIndex((prev) => prev + 1);
-    }, 3600);
+    }, 2400);
     return () => window.clearInterval(id);
   }, [reducedMotion, mobileSpeakerPaused, speakersList.length]);
 
@@ -89,7 +89,7 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
         left: nextIdx === 0 ? 0 : target.offsetLeft - 20,
         behavior: 'smooth',
       });
-    }, 3400);
+    }, 1900);
     return () => window.clearInterval(id);
   }, [reducedMotion, mobileInvestorPaused, investorsList.length]);
 
@@ -100,16 +100,17 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
         ariaLabel: `${partner.name} — ${partner.role}`,
         hoverColor: '#C01E30',
         node: (
-          <div className="flex items-center gap-3.5 border-l border-[var(--border-hairline)] py-1 pl-4 pr-2 text-left sm:py-1.5 sm:pl-6">
+          <div className="flex items-center gap-4 border-l border-[var(--border-hairline)] py-1.5 pl-5 pr-3 text-left">
             {partner.logo && (
-              <div className="flex h-12 w-28 shrink-0 items-center justify-center rounded-xl border border-black/[0.08] bg-white px-2.5 py-1.5 shadow-xs sm:h-14 sm:w-32">
+              <div className="flex h-16 w-40 shrink-0 items-center justify-center rounded-xl border border-black/[0.08] bg-white p-2.5 shadow-xs sm:h-20 sm:w-48 sm:p-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={encodeURI(partner.logo)}
                   alt={`${partner.name} logo`}
-                  loading="lazy"
+                  loading="eager"
+                  decoding="async"
                   draggable={false}
-                  className="max-h-full max-w-full object-contain"
+                  className="h-full w-full object-contain"
                 />
               </div>
             )}
@@ -607,7 +608,7 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
 
         {/* Tablet & Desktop Coverflow */}
         <div className="hidden sm:block">
-          <GuestCoverflow guests={speakersList} autoplay={!reducedMotion} autoplayIntervalMs={3500} />
+          <GuestCoverflow guests={speakersList} autoplay={!reducedMotion} continuousSpeed={0.38} />
         </div>
       </section>
       )}
@@ -675,7 +676,7 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
             gap={7}
             opacity={65}
             autoplay={!reducedMotion}
-            transition={{ type: 'tween', duration: 0.65, delay: 3.2, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ type: 'tween', duration: 0.48, delay: 1.5, ease: [0.22, 1, 0.36, 1] }}
             showTitle={true}
             titleColor="#ffffff"
           />
@@ -697,13 +698,14 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
                   className="flex shrink-0 snap-start items-center gap-3.5 pr-6 border-r border-[var(--border-hairline)] last:border-r-0"
                 >
                   {partner.logo && (
-                    <div className="flex h-12 w-24 shrink-0 items-center justify-center rounded-xl border border-black/[0.08] bg-white p-2 shadow-xs">
+                    <div className="flex h-16 w-36 shrink-0 items-center justify-center rounded-xl border border-black/[0.08] bg-white p-2.5 shadow-xs">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={encodeURI(partner.logo)}
                         alt={`${partner.name} logo`}
-                        loading="lazy"
-                        className="max-h-full max-w-full object-contain"
+                        loading="eager"
+                        decoding="async"
+                        className="h-full w-full object-contain"
                       />
                     </div>
                   )}
@@ -723,17 +725,18 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
           {/* Tablet & Desktop Partner Display */}
           <div className="hidden sm:block">
             {reducedMotion || partnersPaused ? (
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-6 lg:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-6 lg:grid-cols-3">
                 {PARTNER_ORGANIZATIONS.map((partner) => (
-                  <div key={partner.name} className="flex items-center gap-3.5 border-l border-[var(--border-hairline)] py-1 pl-3 sm:pl-5">
+                  <div key={partner.name} className="flex items-center gap-4 border-l border-[var(--border-hairline)] py-1.5 pl-4 sm:pl-5">
                     {partner.logo && (
-                      <div className="flex h-12 w-24 shrink-0 items-center justify-center rounded-xl border border-black/[0.08] bg-white p-2 shadow-xs">
+                      <div className="flex h-16 w-36 shrink-0 items-center justify-center rounded-xl border border-black/[0.08] bg-white p-2.5 shadow-xs">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={encodeURI(partner.logo)}
                           alt={`${partner.name} logo`}
-                          loading="lazy"
-                          className="max-h-full max-w-full object-contain"
+                          loading="eager"
+                          decoding="async"
+                          className="h-full w-full object-contain"
                         />
                       </div>
                     )}
@@ -745,7 +748,7 @@ export default function ReferenceHome({ events }: { events: PublicEvent[] }) {
                 ))}
               </div>
             ) : (
-              <LogoLoop logos={partnerLogos} speed={30} gap={44} logoHeight={64} hoverSpeed={0} fadeOut fadeOutWidth={0.1} scaleOnHover={false} draggable ariaLabel="Institutional and investor partner organizations" />
+              <LogoLoop logos={partnerLogos} speed={36} gap={40} logoHeight={88} hoverSpeed={0} fadeOut={false} scaleOnHover={false} draggable ariaLabel="Institutional and investor partner organizations" />
             )}
           </div>
         </div>
