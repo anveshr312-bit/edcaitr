@@ -96,6 +96,13 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
     );
   }, [pathname]);
 
+  const isWorkspaceArea = pathname.startsWith('/workspace');
+  const isUnifiedWorkspaceShell =
+    pathname === '/workspace' ||
+    pathname.startsWith('/workspace/analytics') ||
+    pathname.startsWith('/workspace/journey') ||
+    pathname.startsWith('/workspace/contributions');
+
   useEffect(() => {
     let active = true;
 
@@ -227,7 +234,8 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
         </div>
       )}
 
-      {/* Editorial Header */}
+      {/* Editorial Header (Hidden on unified workspace dashboard routes which provide their own single topbar) */}
+      {!isUnifiedWorkspaceShell && (
       <header className={`sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--surface)] transition-colors ${pathname.includes('/checkin') ? 'hidden sm:block' : ''
         }`}>
         {navPendingHref && (
@@ -400,11 +408,13 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
           </div>
         )}
       </header>
+      )}
 
       {/* Main Content */}
       <main className="relative z-10 min-h-[68vh] flex-1">{children}</main>
 
-      {/* Footer */}
+      {/* Footer (Excluded from authenticated workspace routes) */}
+      {!isWorkspaceArea && (
       <footer className="relative z-10 mt-16 px-3 pb-24 sm:mt-24 sm:px-6 md:pb-7">
         {siteContent?.footer?.customPoster?.enabled ? (
           /* USER-DESIGNED GRAPHIC POSTER FOOTER */
@@ -588,6 +598,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
           </div>
         )}
       </footer>
+      )}
       {/* Persistent Mobile Bottom Navigation */}
       {!pathname.includes('/checkin') && (
         <MobileBottomNav
