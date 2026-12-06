@@ -22,10 +22,12 @@ import {
   Users,
 } from 'lucide-react';
 import type { MemberProfileSummary } from '../../lib/members/memberProfileData';
+import { AcademicYearSelector } from '../workspace/WorkspacePillNav';
 
 interface Props {
   member: MemberProfileSummary;
   isOwnProfile: boolean;
+  canViewPrivateDossier?: boolean;
 }
 
 const ROLE_LABELS: Record<MemberProfileSummary['role'], string> = {
@@ -43,14 +45,58 @@ function LinkedInMark({ className = 'h-3.5 w-3.5' }: { className?: string }) {
   );
 }
 
-export function MemberProfileBento({ member, isOwnProfile }: Props) {
+export function MemberProfileBento({
+  member,
+  isOwnProfile,
+  canViewPrivateDossier = false,
+}: Props) {
   const [mobileTab, setMobileTab] = useState<'overview' | 'progress' | 'timeline'>('overview');
   const [openAccordion, setOpenAccordion] = useState<'domain' | 'connect' | 'affiliation' | null>('domain');
   const [copiedLink, setCopiedLink] = useState(false);
 
+  const dossier = canViewPrivateDossier ? member.privateDossier : null;
+  const [dossierAy, setDossierAy] = useState<string>('lifetime');
+  const [dossierLoading, setDossierLoading] = useState(false);
+  const [journeyState, setJourneyState] = useState(dossier?.journey ?? null);
+  const [historyState, setHistoryState] = useState(dossier?.eventHistory ?? []);
+  const [contribState, setContribState] = useState(dossier?.contributions ?? null);
+
+  const handleDossierAyChange = async (nextAy: string) => {
+    if (!canViewPrivateDossier) return;
+    setDossierAy(nextAy);
+    setDossierLoading(true);
+    try {
+      const qs = `?userId=${encodeURIComponent(member.id)}&academicYear=${encodeURIComponent(nextAy)}`;
+      const [meRes, evRes, contribRes] = await Promise.all([
+        fetch(`/api/analytics/me${qs}`),
+        fetch(`/api/analytics/me/events${qs}`),
+        fetch(`/api/analytics/me/contributions${qs}`),
+      ]);
+      if (meRes.ok) {
+        const j = await meRes.json();
+        if (j.journey) setJourneyState(j.journey);
+      }
+      if (evRes.ok) {
+        const e = await evRes.json();
+        if (Array.isArray(e.events)) setHistoryState(e.events);
+      }
+      if (contribRes.ok) setContribState(await contribRes.json());
+    } finally {
+      setDossierLoading(false);
+    }
+  };
+
   const isStaff = member.role !== 'participant';
-  const primaryCount = isStaff ? member.stats.eventsCount : member.stats.registrationsCount;
-  const secondaryCount = isStaff ? member.stats.tasksCompleted : member.stats.attendedCount;
+  const primaryCount = canViewPrivateDossier
+    ? isStaff
+      ? member.stats.eventsCount
+      : member.stats.registrationsCount
+    : member.linkedEvents.length;
+  const secondaryCount = canViewPrivateDossier
+    ? isStaff
+      ? member.stats.tasksCompleted
+      : member.stats.attendedCount
+    : member.stats.tenureMonths;
   const certsCount = member.stats.certsCount;
 
   const mixTotal = Math.max(1, primaryCount + secondaryCount + certsCount);
@@ -58,15 +104,17 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
   const executionPct = Math.round((secondaryCount / mixTotal) * 100);
   const certsPct = Math.max(0, 100 - eventsPct - executionPct);
 
-  const ringPct = isStaff
-    ? member.stats.tasksTotal > 0
-      ? member.stats.taskRatePct
-      : member.stats.eventsCount > 0
-        ? 100
-        : 0
-    : member.stats.registrationsCount > 0
-      ? Math.round((member.stats.attendedCount / member.stats.registrationsCount) * 100)
-      : 0;
+  const ringPct = !canViewPrivateDossier
+    ? 0
+    : isStaff
+      ? member.stats.tasksTotal > 0
+        ? member.stats.taskRatePct
+        : member.stats.eventsCount > 0
+          ? 100
+          : 0
+      : member.stats.registrationsCount > 0
+        ? Math.round((member.stats.attendedCount / member.stats.registrationsCount) * 100)
+        : 0;
 
   const maxBar = Math.max(1, ...member.activityBars.map((b) => b.value));
   const peakBar = member.activityBars.find((b) => b.highlight) || member.activityBars[0];
@@ -203,7 +251,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
                   {primaryCount}
                 </div>
                 <div className="text-[11px] font-medium text-[var(--text-muted)]">
-                  {isStaff ? 'Events Led' : 'Registered'}
+                  {canViewPrivateDossier ? (isStaff ? 'Events Led' : 'Registered') : 'Events'}
                 </div>
               </div>
               <div className="rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] p-2.5">
@@ -211,7 +259,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
                   {secondaryCount}
                 </div>
                 <div className="text-[11px] font-medium text-[var(--text-muted)]">
-                  {isStaff ? 'Tasks Done' : 'Attended'}
+                  {canViewPrivateDossier ? (isStaff ? 'Tasks Approved' : 'Attended') : 'Months Tenure'}
                 </div>
               </div>
               <div className="rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] p-2.5">
@@ -315,14 +363,22 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
         {/* 2. Group & Tab Mobile Navigation */}
         <div
           className="grid gap-1 rounded-2xl bg-[var(--surface-subtle)] p-1 border border-[var(--border-hairline)]"
-          style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}
+          style={{
+            display: 'grid',
+            gridTemplateColumns: `repeat(${canViewPrivateDossier ? 3 : 2}, minmax(0, 1fr))`,
+          }}
         >
           {(
-            [
-              { id: 'overview', label: 'Overview' },
-              { id: 'progress', label: 'Progress' },
-              { id: 'timeline', label: 'Events & Certs' },
-            ] as const
+            canViewPrivateDossier
+              ? ([
+                  { id: 'overview', label: 'Overview' },
+                  { id: 'progress', label: 'Progress' },
+                  { id: 'timeline', label: 'Events & Certs' },
+                ] as const)
+              : ([
+                  { id: 'overview', label: 'Overview' },
+                  { id: 'timeline', label: 'Events & Certs' },
+                ] as const)
           ).map((t) => (
             <button
               key={t.id}
@@ -376,7 +432,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
           </div>
         )}
 
-        {mobileTab === 'progress' && (
+        {mobileTab === 'progress' && canViewPrivateDossier && (
           <div className="space-y-3">
             <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 space-y-3">
               <div className="flex items-baseline justify-between">
@@ -498,7 +554,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
                   {primaryCount}
                 </div>
                 <div className="text-xs text-[var(--text-muted)]">
-                  {isStaff ? 'Events Delivered' : 'Events Registered'}
+                  {canViewPrivateDossier ? (isStaff ? 'Events Delivered' : 'Events Registered') : 'Public Events'}
                 </div>
               </div>
               <div className="text-right">
@@ -506,7 +562,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
                   {secondaryCount}
                 </div>
                 <div className="text-xs text-[var(--text-muted)]">
-                  {isStaff ? 'Tasks Completed' : 'Checked-in'}
+                  {canViewPrivateDossier ? (isStaff ? 'Tasks Approved' : 'Checked-in') : 'Months Tenure'}
                 </div>
               </div>
               <div className="text-right">
@@ -518,7 +574,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
             </div>
           </div>
 
-          {/* Horizontal Segmented Mix Bar */}
+          {canViewPrivateDossier && (
           <div className="grid grid-cols-12 items-center gap-4 text-xs">
             <div className="col-span-5 space-y-1">
               <div className="flex justify-between text-[11px] text-[var(--text-muted)]">
@@ -561,12 +617,13 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
               </div>
             </div>
           </div>
+          )}
         </section>
 
         {/* Main 12-Column Bento Matrix */}
         <div className="grid grid-cols-12 gap-5 items-stretch">
           {/* Card 1: Portrait & Role Overlay (4 cols) */}
-          <div className="col-span-4 relative overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--surface)] min-h-[300px] shadow-xs">
+          <div className={`${canViewPrivateDossier ? 'col-span-4' : 'col-span-6'} relative overflow-hidden rounded-3xl border border-[var(--border-hairline)] bg-[var(--surface)] min-h-[300px] shadow-xs`}>
             {member.avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
@@ -617,7 +674,9 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
             </div>
           </div>
 
-          {/* Card 2: Weekly Activity Progress Bars (4 cols) */}
+          {/* Card 2 & Card 3: Weekly Activity & Execution Ring (private dossier only) */}
+          {canViewPrivateDossier && (
+          <>
           <div className="col-span-4 rounded-3xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 shadow-xs flex flex-col justify-between">
             <div className="flex items-start justify-between">
               <div>
@@ -674,7 +733,7 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
             </div>
           </div>
 
-          {/* Card 3: Execution Ring & Bio Card (4 cols) */}
+          {/* Card 3: Execution Ring & Bio Card (4 cols — private dossier only) */}
           <div className="col-span-4 rounded-3xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 shadow-xs flex flex-col justify-between">
             <div className="flex items-start justify-between">
               <div>
@@ -711,9 +770,11 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
               </span>
             </div>
           </div>
+          </>
+          )}
 
-          {/* Row 2, Col 1: Accordions (4 cols) */}
-          <div className="col-span-4 rounded-3xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 shadow-xs space-y-2">
+          {/* Row 2, Col 1: Accordions */}
+          <div className={`${canViewPrivateDossier ? 'col-span-4' : 'col-span-6'} rounded-3xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 shadow-xs space-y-2`}>
             {(
               [
                 {
@@ -774,8 +835,8 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
             })}
           </div>
 
-          {/* Row 2, Col 2: Event Involvement Lanes (4 cols) */}
-          <div className="col-span-4 rounded-3xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 shadow-xs flex flex-col justify-between">
+          {/* Row 2, Col 2: Event Involvement Lanes */}
+          <div className={`${canViewPrivateDossier ? 'col-span-4' : 'col-span-6'} rounded-3xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 shadow-xs flex flex-col justify-between`}>
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-sm font-semibold text-[var(--color-2-mood)] m-0">
                 Event Involvement
@@ -827,8 +888,8 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
             )}
           </div>
 
-          {/* Row 2, Col 3: Obsidian Dark Credentials Block (4 cols) */}
-          <div className="col-span-4 rounded-3xl border border-white/10 bg-[#121316] p-5 text-white shadow-sm flex flex-col justify-between">
+          {/* Row 2, Col 3: Obsidian Dark Credentials Block */}
+          <div className={`${canViewPrivateDossier ? 'col-span-4' : 'col-span-6'} rounded-3xl border border-white/10 bg-[#121316] p-5 text-white shadow-sm flex flex-col justify-between`}>
             <div className="flex items-center justify-between mb-3">
               <h2 className="text-sm font-semibold text-white m-0">Verified Credentials</h2>
               <span className="text-sm font-semibold text-white/80 tabular-nums">
@@ -877,6 +938,151 @@ export function MemberProfileBento({ member, isOwnProfile }: Props) {
           </div>
         </div>
       </div>
+
+      {/* ══════════════════════════════════════════════════════════════════ */}
+      {/* AUTHORIZED PRIVATE MEMBER DOSSIER (Self, Advisor, Director MFA)    */}
+      {/* ══════════════════════════════════════════════════════════════════ */}
+      {canViewPrivateDossier && dossier && journeyState && contribState && (
+        <section className="rounded-[24px] border border-black/[0.06] dark:border-white/[0.08] bg-gradient-to-b from-[#FFFFFF] to-[#F7F2EA] dark:from-[#1E1C1A] dark:to-[#171513] p-5 sm:p-6 shadow-[0_12px_36px_-14px_rgba(24,20,16,0.1)] space-y-5">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-b border-black/[0.06] dark:border-white/[0.08] pb-4">
+            <div>
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#C51E2E]/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#C51E2E] mb-1">
+                Private Member Dossier · {dossier.membershipStatus}
+              </div>
+              <h2 className="m-0 font-display text-xl font-bold text-[#1C1917] dark:text-[#FAF7F2]">
+                Contribution, Attendance &amp; Tenure Record
+              </h2>
+              <p className="mt-0.5 mb-0 text-xs text-[#787067] dark:text-[#9D948B]">
+                Preserves lifetime and academic-year history across team transitions and tenure changes
+              </p>
+            </div>
+
+            <AcademicYearSelector
+              value={dossierAy}
+              onChange={handleDossierAyChange}
+              years={dossier.academicYears}
+              currentCode={dossier.currentAcademicYearCode}
+              loading={dossierLoading}
+            />
+          </div>
+
+          {/* 7 Dossier Metrics */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
+            {[
+              { label: 'Events Attended', val: journeyState.eventsAttended === null ? 'Pending' : journeyState.eventsAttended },
+              { label: 'Attendance Rate', val: journeyState.attendanceRatePct === null ? 'Not recorded' : `${journeyState.attendanceRatePct}%` },
+              { label: 'Events Led', val: journeyState.eventsLed, accent: true },
+              { label: 'SPOC Assignments', val: journeyState.spocAssignments },
+              { label: 'Tasks Approved', val: journeyState.tasksCompleted },
+              { label: 'Squads Joined', val: journeyState.squadsJoined },
+              { label: 'Certificates', val: journeyState.certificatesEarned },
+            ].map((stat) => (
+              <div
+                key={stat.label}
+                className="rounded-2xl border border-black/[0.05] dark:border-white/[0.08] bg-white/90 dark:bg-[#151412] p-3"
+              >
+                <div className="text-[11px] text-[#787067] dark:text-[#9D948B]">{stat.label}</div>
+                <div className={`mt-1 font-display text-lg font-bold tabular-nums ${stat.accent ? 'text-[#C51E2E]' : 'text-[#1C1917] dark:text-[#FAF7F2]'}`}>
+                  {stat.val}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            {/* Operational Team & Tenure History */}
+            <div className="lg:col-span-5 space-y-4">
+              <div className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-white/85 dark:bg-[#151412] p-4 space-y-3">
+                <h3 className="m-0 font-display text-sm font-bold text-[#1C1917] dark:text-[#FAF7F2]">
+                  Operational Team History
+                </h3>
+                {contribState.squadHistory.length === 0 ? (
+                  <p className="m-0 text-xs text-[#787067]">No operational squad assignments in this window.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {contribState.squadHistory.map((sq) => (
+                      <div key={sq.teamCode} className="flex items-center justify-between text-xs rounded-xl bg-[#FAF7F2] dark:bg-[#1E1C1A] px-3 py-2">
+                        <div>
+                          <span className="font-bold text-[#C51E2E] mr-2">{sq.teamCode}</span>
+                          <span className="font-medium text-[#1C1917] dark:text-[#FAF7F2]">{sq.teamName}</span>
+                        </div>
+                        <span className="text-[11px] text-[#787067] tabular-nums">
+                          {sq.eventsCount} ev · {sq.isCurrentlyActive ? 'Active' : 'Past'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-white/85 dark:bg-[#151412] p-4 space-y-3">
+                <h3 className="m-0 font-display text-sm font-bold text-[#1C1917] dark:text-[#FAF7F2]">
+                  Membership &amp; Tenure History
+                </h3>
+                {dossier.tenureHistory.length === 0 ? (
+                  <p className="m-0 text-xs text-[#787067]">No recorded tenure changes.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {dossier.tenureHistory.map((ten, idx) => (
+                      <div key={`${ten.role}-${idx}`} className="flex items-center justify-between text-xs rounded-xl bg-[#FAF7F2] dark:bg-[#1E1C1A] px-3 py-2">
+                        <span className="font-semibold capitalize text-[#1C1917] dark:text-[#FAF7F2]">
+                          {ten.role.replace('_', ' ')} ({ten.status})
+                        </span>
+                        <span className="text-[11px] text-[#787067] tabular-nums">
+                          {ten.effectiveFrom ?? '—'} → {ten.effectiveUntil ?? 'Present'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Event History & Contribution Timeline */}
+            <div className="lg:col-span-7 rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-white/85 dark:bg-[#151412] p-4 space-y-3">
+              <h3 className="m-0 font-display text-sm font-bold text-[#1C1917] dark:text-[#FAF7F2]">
+                Event Participation &amp; Leadership History ({historyState.length})
+              </h3>
+              {historyState.length === 0 ? (
+                <p className="m-0 text-xs text-[#787067]">No event history recorded in this window.</p>
+              ) : (
+                <div className="space-y-2 max-h-96 overflow-y-auto pr-1">
+                  {historyState.map((ev) => (
+                    <div
+                      key={ev.eventId}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl bg-[#FAF7F2] dark:bg-[#1E1C1A] p-3 text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5 mb-0.5">
+                          <span className="rounded-full bg-[#C51E2E]/10 px-2 py-0.5 text-[10px] font-bold uppercase text-[#C51E2E]">
+                            {ev.involvementKind === 'both'
+                              ? 'Organizing & Attending'
+                              : ev.involvementKind === 'organizing'
+                                ? 'Organizing'
+                                : 'Attending'}
+                          </span>
+                          <span className="text-[10px] text-[#787067]">
+                            {ev.roles.join(' · ')}
+                          </span>
+                        </div>
+                        <div className="font-semibold text-[#1C1917] dark:text-[#FAF7F2] truncate">
+                          {ev.title}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0 text-[11px] text-[#787067]">
+                        <span className="capitalize">{ev.attendanceStatus.replace('_', ' ')}</span>
+                        {ev.tasksAssigned > 0 && (
+                          <span>· {ev.tasksApproved}/{ev.tasksAssigned} approved</span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      )}
     </div>
   );
 }

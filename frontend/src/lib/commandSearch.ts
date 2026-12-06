@@ -407,17 +407,52 @@ export function buildScopedCommandCatalog(scope: CommandSearchScope): CommandIte
       events.find((e) => e.id === activeWorkspaceEventId && allowedEventIds.has(e.id)) ??
       events.find((e) => allowedEventIds.has(e.id));
 
-    items.push({
-      id: 'ws-command-center',
-      group: 'Workspace',
-      title: 'Workspace Command Center',
-      subtitle: 'Event operations telemetry, deadlines & active readiness overview',
-      href: '/workspace',
-      icon: 'dashboard',
-      keywords: ['operations', 'staff', 'command', 'workspace'],
-      aliases: ['ws', 'workspace', 'ops'],
-      priority: 16,
-    });
+    items.push(
+      {
+        id: 'ws-command-center',
+        group: 'Workspace',
+        title: 'Workspace Hub',
+        subtitle: 'Organization overview, personal journey, event operations & readiness',
+        href: '/workspace',
+        icon: 'dashboard',
+        keywords: ['operations', 'staff', 'command', 'workspace', 'hub'],
+        aliases: ['ws', 'workspace', 'ops', 'hub'],
+        priority: 16,
+      },
+      {
+        id: 'ws-analytics',
+        group: 'Workspace',
+        title: 'Organization Analytics',
+        subtitle: 'Event activity, audience growth, registrations vs. attendance & trends',
+        href: '/workspace/analytics',
+        icon: 'dashboard',
+        keywords: ['analytics', 'trends', 'growth', 'audience', 'metrics'],
+        aliases: ['analytics', 'trends', 'stats'],
+        priority: 14,
+      },
+      {
+        id: 'ws-journey',
+        group: 'Workspace',
+        title: 'My EDC Journey',
+        subtitle: 'Personal attendance rate, events led, SPOC history & event records',
+        href: '/workspace/journey',
+        icon: 'award',
+        keywords: ['journey', 'attendance', 'history', 'events led', 'dossier'],
+        aliases: ['journey', 'my journey'],
+        priority: 13,
+      },
+      {
+        id: 'ws-contributions',
+        group: 'Workspace',
+        title: 'My Contributions & Squad History',
+        subtitle: 'Approved tasks, operational squad participations & activity log',
+        href: '/workspace/contributions',
+        icon: 'clipboard',
+        keywords: ['contributions', 'tasks', 'squads', 'activity'],
+        aliases: ['contributions', 'squads'],
+        priority: 12,
+      }
+    );
 
     if (activeEvt) {
       items.push(

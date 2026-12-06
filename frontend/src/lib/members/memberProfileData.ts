@@ -3,6 +3,16 @@ import { createAdminClient } from '../auth/authorization';
 import { getPublicTeamProfiles } from '../events/events';
 import { getImageKitUrl } from '../media/imagekit';
 import defaultSiteContent from '../../data/siteContent.json';
+import {
+  getAcademicYearsConfig,
+  getMemberContributions,
+  getMemberEventHistory,
+  getMemberJourneySummary,
+  type AcademicYearOption,
+  type MemberContributionsPayload,
+  type MemberEventHistoryItem,
+  type PersonalJourneyMetrics,
+} from '../analytics/serverAnalytics';
 
 export interface MemberLinkedEvent {
   id: string;
@@ -24,6 +34,23 @@ export interface MemberActivityBar {
   label: string;
   value: number;
   highlight?: boolean;
+}
+
+export interface MemberTenureRecord {
+  role: string;
+  status: string;
+  effectiveFrom: string | null;
+  effectiveUntil: string | null;
+}
+
+export interface MemberPrivateDossierData {
+  academicYears: AcademicYearOption[];
+  currentAcademicYearCode: string;
+  membershipStatus: string;
+  tenureHistory: MemberTenureRecord[];
+  journey: PersonalJourneyMetrics;
+  eventHistory: MemberEventHistoryItem[];
+  contributions: MemberContributionsPayload;
 }
 
 export interface MemberProfileSummary {
@@ -54,6 +81,7 @@ export interface MemberProfileSummary {
   linkedEvents: MemberLinkedEvent[];
   credentials: MemberCredential[];
   activityBars: MemberActivityBar[];
+  privateDossier: MemberPrivateDossierData | null;
 }
 
 const DOMAIN_NAMES: Record<string, string> = {
@@ -72,7 +100,10 @@ function computeTenureMonths(sinceIso: string | null): number {
 }
 
 export const getMemberProfileSummary = cache(
-  async (memberId: string): Promise<MemberProfileSummary | null> => {
+  async (
+    memberId: string,
+    includePrivateDossier = false
+  ): Promise<MemberProfileSummary | null> => {
     const publicTeam = await getPublicTeamProfiles();
     const publicMatch = publicTeam.find((m) => m.id === memberId);
 
@@ -111,10 +142,8 @@ export const getMemberProfileSummary = cache(
         },
         linkedEvents: [],
         credentials: [],
-        activityBars: ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((l) => ({
-          label: l,
-          value: 0,
-        })),
+        activityBars: [],
+        privateDossier: null,
       };
     }
 
@@ -154,10 +183,8 @@ export const getMemberProfileSummary = cache(
         },
         linkedEvents: [],
         credentials: [],
-        activityBars: ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((l) => ({
-          label: l,
-          value: 0,
-        })),
+        activityBars: [],
+        privateDossier: null,
       };
     }
 
@@ -166,8 +193,6 @@ export const getMemberProfileSummary = cache(
       { data: membershipRows },
       { data: spocRows },
       { data: teamMemberRows },
-      { data: taskRows },
-      { data: regRows },
       { data: certRows },
     ] = await Promise.all([
       admin
@@ -177,10 +202,9 @@ export const getMemberProfileSummary = cache(
         .maybeSingle(),
       admin
         .from('org_memberships')
-        .select('role, status, effective_from')
+        .select('role, status, effective_from, effective_until')
         .eq('user_id', memberId)
-        .eq('status', 'approved')
-        .is('effective_until', null),
+        .order('created_at', { ascending: false }),
       admin
         .from('event_spocs')
         .select('event_id, is_primary, events(id, title, slug, starts_at, venue, status, audience)')
@@ -190,26 +214,25 @@ export const getMemberProfileSummary = cache(
         .select('event_id, team_code, is_coordinator, events(id, title, slug, starts_at, venue, status, audience)')
         .eq('user_id', memberId),
       admin
-        .from('tasks')
-        .select('id, status, due_at, created_at')
-        .eq('assignee_id', memberId),
-      admin
-        .from('registrations')
-        .select('id, status, checked_in_at, created_at')
-        .eq('user_id', memberId),
-      admin
         .from('certificates')
         .select('id, title, issued_at, events(title)')
         .eq('user_id', memberId)
         .order('issued_at', { ascending: false })
-        .limit(8),
+        .limit(12),
     ]);
 
     if (!profileRow && !publicMatch) return null;
+    // Do not expose non-public profiles to public visitors
+    if (!includePrivateDossier && !profileRow?.is_public && !publicMatch) {
+      return null;
+    }
 
-    const highestMembership = (membershipRows || []).sort((a, b) => {
-      const rank: Record<string, number> = { director: 1, advisor: 2, core_team: 3, participant: 4 };
-      return (rank[a.role] ?? 5) - (rank[b.role] ?? 5);
+    const activeMemberships = (membershipRows || []).filter(
+      (m) => m.status === 'approved' && !m.effective_until
+    );
+    const highestMembership = (activeMemberships.length > 0 ? activeMemberships : (membershipRows || [])).sort((a, b) => {
+      const rank: Record<string, number> = { director: 1, advisor: 2, core_team: 3, alumni: 4, participant: 5 };
+      return (rank[a.role] ?? 6) - (rank[b.role] ?? 6);
     })[0];
 
     const resolvedRole =
@@ -217,6 +240,7 @@ export const getMemberProfileSummary = cache(
       publicMatch?.role ||
       'participant';
 
+    // Public-safe event involvement (only public non-draft events)
     const eventMap = new Map<string, MemberLinkedEvent>();
     for (const s of spocRows || []) {
       const ev: any = Array.isArray(s.events) ? s.events[0] : s.events;
@@ -256,17 +280,6 @@ export const getMemberProfileSummary = cache(
       }
     }
 
-    const tasks = taskRows || [];
-    const tasksCompleted = tasks.filter(
-      (t) => t.status === 'approved' || t.status === 'submitted'
-    ).length;
-    const tasksInProgress = tasks.filter(
-      (t) => t.status === 'in_progress' || t.status === 'open'
-    ).length;
-    const taskRatePct = tasks.length > 0 ? Math.round((tasksCompleted / tasks.length) * 100) : 0;
-
-    const regs = regRows || [];
-    const attendedCount = regs.filter((r) => Boolean(r.checked_in_at)).length;
     const certs = (certRows || []).map((c: any) => {
       const ev = Array.isArray(c.events) ? c.events[0] : c.events;
       return {
@@ -277,27 +290,92 @@ export const getMemberProfileSummary = cache(
       };
     });
 
-    // Build 7-day / 7-bucket real activity bars based on task/event/reg timestamps by weekday
-    const weekdayCounts = [0, 0, 0, 0, 0, 0, 0];
-    const bumpDate = (iso: string | null | undefined) => {
-      if (!iso) return;
-      const d = new Date(iso);
-      if (!Number.isNaN(d.getTime())) weekdayCounts[d.getDay()] += 1;
-    };
-    tasks.forEach((t) => bumpDate(t.created_at));
-    regs.forEach((r) => bumpDate(r.created_at));
-    Array.from(eventMap.values()).forEach((e) => bumpDate(e.starts_at));
-    certs.forEach((c) => bumpDate(c.issued_at));
-
-    const maxVal = Math.max(...weekdayCounts, 0);
-    const weekdayLabels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-    const activityBars: MemberActivityBar[] = weekdayLabels.map((label, idx) => ({
-      label,
-      value: weekdayCounts[idx],
-      highlight: maxVal > 0 && weekdayCounts[idx] === maxVal,
-    }));
-
     const effectiveFrom = highestMembership?.effective_from ?? publicMatch?.effective_from ?? null;
+
+    // Private dossier is ONLY computed & attached for authorized viewers (own profile, Advisor, Director)
+    let privateDossier: MemberPrivateDossierData | null = null;
+    let privateStats = {
+      tasksTotal: 0,
+      tasksCompleted: 0,
+      tasksInProgress: 0,
+      taskRatePct: 0,
+      registrationsCount: 0,
+      attendedCount: 0,
+    };
+    let activityBars: MemberActivityBar[] = [];
+
+    if (includePrivateDossier) {
+      const [ayConfig, journey, eventHistory, contributions, { data: tenureRows }, { data: regRows }] =
+        await Promise.all([
+          getAcademicYearsConfig(),
+          getMemberJourneySummary(memberId, 'lifetime'),
+          getMemberEventHistory(memberId, 'lifetime'),
+          getMemberContributions(memberId, 'lifetime'),
+          admin
+            .from('tenure_history')
+            .select('role, status, effective_from, effective_until')
+            .eq('user_id', memberId)
+            .order('created_at', { ascending: false }),
+          admin
+            .from('registrations')
+            .select('id, status')
+            .eq('user_id', memberId)
+            .neq('status', 'cancelled'),
+        ]);
+
+      const tenureHistory: MemberTenureRecord[] = [
+        ...(membershipRows || []).map((m) => ({
+          role: m.role,
+          status: m.status,
+          effectiveFrom: m.effective_from,
+          effectiveUntil: m.effective_until,
+        })),
+        ...(tenureRows || []).map((t) => ({
+          role: t.role,
+          status: t.status,
+          effectiveFrom: t.effective_from,
+          effectiveUntil: t.effective_until,
+        })),
+      ];
+
+      privateDossier = {
+        academicYears: ayConfig.years,
+        currentAcademicYearCode: ayConfig.currentCode,
+        membershipStatus: highestMembership?.status ?? 'approved',
+        tenureHistory,
+        journey,
+        eventHistory,
+        contributions,
+      };
+
+      privateStats = {
+        tasksTotal: journey.tasksTotal,
+        tasksCompleted: journey.tasksCompleted, // strictly approved only
+        tasksInProgress: journey.tasksInProgress,
+        taskRatePct:
+          journey.tasksTotal > 0
+            ? Math.round((journey.tasksCompleted / journey.tasksTotal) * 100)
+            : 0,
+        registrationsCount: (regRows || []).length,
+        attendedCount: journey.eventsAttended ?? 0,
+      };
+
+      const weekdayCounts = [0, 0, 0, 0, 0, 0, 0];
+      const bumpDate = (iso: string | null | undefined) => {
+        if (!iso) return;
+        const d = new Date(iso);
+        if (!Number.isNaN(d.getTime())) weekdayCounts[d.getDay()] += 1;
+      };
+      contributions.recentActivity.forEach((a) => bumpDate(a.timestamp));
+      eventHistory.forEach((e) => bumpDate(e.startsAt));
+      const maxVal = Math.max(...weekdayCounts, 0);
+      const weekdayLabels = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+      activityBars = weekdayLabels.map((label, idx) => ({
+        label,
+        value: weekdayCounts[idx],
+        highlight: maxVal > 0 && weekdayCounts[idx] === maxVal,
+      }));
+    }
 
     return {
       id: profileRow?.id ?? publicMatch?.id ?? memberId,
@@ -318,12 +396,7 @@ export const getMemberProfileSummary = cache(
         eventsCount: eventMap.size,
         spocCount: (spocRows || []).length,
         coordinatorCount,
-        tasksTotal: tasks.length,
-        tasksCompleted,
-        tasksInProgress,
-        taskRatePct,
-        registrationsCount: regs.length,
-        attendedCount,
+        ...privateStats,
         certsCount: certs.length,
         tenureMonths: computeTenureMonths(effectiveFrom ?? profileRow?.created_at ?? null),
       },
@@ -336,6 +409,7 @@ export const getMemberProfileSummary = cache(
         .slice(0, 6),
       credentials: certs,
       activityBars,
+      privateDossier,
     };
   }
 );

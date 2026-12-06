@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getMemberProfileSummary } from '../../../lib/members/memberProfileData';
-import { createClient } from '../../../lib/supabase/server';
+import { getUserContext } from '../../../lib/auth/authorization';
 import { getBaseUrl, SITE_CONFIG } from '../../../lib/seo';
 import { MemberProfileBento } from '../../../components/members/MemberProfileBento';
 
@@ -13,14 +13,18 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const member = await getMemberProfileSummary(id);
+  const ctx = await getUserContext();
+  const canView = Boolean(
+    ctx && (ctx.id === id || ctx.role === 'advisor' || (ctx.role === 'director' && ctx.hasMfa))
+  );
+  const member = await getMemberProfileSummary(id, canView);
 
   if (!member) notFound();
   const baseUrl = getBaseUrl();
   const title = `${member.fullName} (${member.designation ?? member.role.replace('_', ' ')}) | EDC Acropolis Member`;
   const description =
     member.bio ||
-    `Verified member dossier, event contributions, and credentials at Entrepreneurship Development Cell of Acropolis Group of Institutions, Indore.`;
+    `Verified member profile and credentials at Entrepreneurship Development Cell of Acropolis Group of Institutions, Indore.`;
 
   return {
     title,
@@ -41,22 +45,22 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function MemberPage({ params }: Props) {
   const { id } = await params;
-  const [member, supabase] = await Promise.all([
-    getMemberProfileSummary(id),
-    createClient(),
-  ]);
+  const ctx = await getUserContext();
 
+  const isOwnProfile = Boolean(ctx && ctx.id === id);
+  const canViewOtherDossier = Boolean(
+    ctx && (ctx.role === 'advisor' || (ctx.role === 'director' && ctx.hasMfa))
+  );
+  const canViewPrivateDossier = isOwnProfile || canViewOtherDossier;
+
+  const member = await getMemberProfileSummary(id, canViewPrivateDossier);
   if (!member) notFound();
 
-  let currentUserId: string | null = null;
-  if (supabase) {
-    try {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      currentUserId = user?.id ?? null;
-    } catch {}
-  }
-
-  return <MemberProfileBento member={member} isOwnProfile={currentUserId === member.id} />;
+  return (
+    <MemberProfileBento
+      member={member}
+      isOwnProfile={isOwnProfile}
+      canViewPrivateDossier={canViewPrivateDossier}
+    />
+  );
 }

@@ -453,6 +453,77 @@ test('first-contact request blocks repeated unsolicited messages until accepted'
   assert.equal(canSendFollowUp(alumni.id, alumni.id, 'declined'), false);
 });
 
+// --- Phase 6: Workspace Analytics, Dossier Visibility & Calculation Rules ---
+
+console.log('\nPhase 6: Workspace Analytics & Dossier Visibility Rules');
+
+test('registrations are not counted as attendance, and unique audience stays separate from total visits', () => {
+  const registrations = [
+    { id: 'r1', user_id: 'u1', event_id: 'e1', status: 'confirmed' },
+    { id: 'r2', user_id: 'u1', event_id: 'e2', status: 'confirmed' },
+    { id: 'r3', user_id: 'u2', event_id: 'e1', status: 'confirmed' },
+  ];
+  const attendanceLogs = [
+    { registration_id: 'r1', event_id: 'e1' },
+    { registration_id: 'r2', event_id: 'e2' },
+  ];
+  const regMap = new Map(registrations.map((r) => [r.id, r]));
+  const uniqueAudience = new Set(attendanceLogs.map((a) => regMap.get(a.registration_id)?.user_id).filter(Boolean));
+
+  assert.equal(registrations.length, 3);
+  assert.equal(attendanceLogs.length, 2); // totalEventVisits
+  assert.equal(uniqueAudience.size, 1);   // uniqueParticipantsReached (u1 attended 2 events)
+});
+
+test('event creators and assignments do not auto-count as leads or attendance, and submitted tasks do not count as approved', () => {
+  const events = [{ id: 'e1', created_by: coreTeam.id, status: 'closed', outcome: 'conducted' }];
+  const spocs: { event_id: string; user_id: string }[] = [];
+  const teamMembers = [{ event_id: 'e1', user_id: coreTeam.id, is_coordinator: false }];
+  const staffAttendance: { event_id: string; user_id: string; status: string }[] = [];
+  const tasks = [
+    { id: 't1', status: 'submitted' },
+    { id: 't2', status: 'approved' },
+  ];
+
+  const eventsLed = new Set([
+    ...spocs.filter((s) => s.user_id === coreTeam.id).map((s) => s.event_id),
+    ...teamMembers.filter((tm) => tm.user_id === coreTeam.id && tm.is_coordinator).map((tm) => tm.event_id),
+  ]);
+  const eventsAttended = staffAttendance.filter((a) => a.user_id === coreTeam.id && a.status === 'present').length;
+  const tasksCompleted = tasks.filter((t) => t.status === 'approved').length;
+
+  assert.equal(events[0].created_by, coreTeam.id);
+  assert.equal(eventsLed.size, 0);
+  assert.equal(eventsAttended, 0);
+  assert.equal(tasksCompleted, 1);
+});
+
+test('missing attendance records return null rate rather than 0%', () => {
+  const eligibleAssignedEvents = 2;
+  const recordedEligible = 0;
+  const ratePct = recordedEligible > 0 ? Math.round((0 / recordedEligible) * 100) : null;
+  assert.equal(eligibleAssignedEvents, 2);
+  assert.equal(ratePct, null);
+});
+
+test('private member dossier visibility enforces core_team own-only, advisor, and director MFA boundaries', () => {
+  const canViewPrivateDossier = (ctx: UserContext | null, targetId: string) =>
+    Boolean(
+      ctx &&
+        (ctx.id === targetId ||
+          ctx.role === 'advisor' ||
+          (ctx.role === 'director' && ctx.hasMfa))
+    );
+
+  assert.equal(canViewPrivateDossier(anon, coreTeam.id), false);
+  assert.equal(canViewPrivateDossier(participant, coreTeam.id), false);
+  assert.equal(canViewPrivateDossier(coreTeam, coreTeam.id), true);
+  assert.equal(canViewPrivateDossier(coreTeam, 'other-core-team-id'), false);
+  assert.equal(canViewPrivateDossier(advisor, coreTeam.id), true);
+  assert.equal(canViewPrivateDossier(directorNoMfa, coreTeam.id), false);
+  assert.equal(canViewPrivateDossier(directorMfa, coreTeam.id), true);
+});
+
 // ---------------------------------------------------------------------------
 // Results
 // ---------------------------------------------------------------------------

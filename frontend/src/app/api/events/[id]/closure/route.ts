@@ -15,7 +15,7 @@ export async function POST(
   }
 
   const { id: eventId } = await context.params;
-  let body: { action?: string; reason?: string };
+  let body: { action?: string; reason?: string; outcome?: 'conducted' | 'not_conducted' | 'cancelled' };
   try {
     body = await request.json();
   } catch {
@@ -37,6 +37,21 @@ export async function POST(
   if (error) {
     const status = error.message.includes('Only Event Leads') ? 403 : 400;
     return NextResponse.json({ error: error.message }, { status });
+  }
+
+  if (body.action === 'close' && body.outcome && ['conducted', 'not_conducted', 'cancelled'].includes(body.outcome)) {
+    try {
+      await admin
+        .from('events')
+        .update({
+          outcome: body.outcome,
+          conducted_at: body.outcome === 'conducted' ? new Date().toISOString() : null,
+          conducted_verified_by: ctx!.id,
+        })
+        .eq('id', eventId);
+    } catch {
+      // Non-fatal if migration 019 not yet applied
+    }
   }
 
   return NextResponse.json({ ok: true, ...data });

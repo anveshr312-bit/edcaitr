@@ -32,10 +32,14 @@ export async function PATCH(
   const fields = [
     'title', 'summary', 'description', 'venue', 'starts_at', 'ends_at',
     'status', 'is_paid', 'fee_amount', 'upi_id', 'upi_qr_ref', 'poster_ref', 'max_capacity',
-    'google_sheet_id', 'published_social_links',
+    'google_sheet_id', 'published_social_links', 'outcome', 'conducted_at', 'academic_year_code',
   ];
   for (const f of fields) {
     if (f in body) allowedUpdates[f] = body[f];
+  }
+  if (body.outcome === 'conducted') {
+    if (!body.conducted_at) allowedUpdates['conducted_at'] = new Date().toISOString();
+    allowedUpdates['conducted_verified_by'] = ctx!.id;
   }
 
   if (body.food_coupon_config) {

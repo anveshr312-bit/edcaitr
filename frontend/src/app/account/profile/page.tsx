@@ -111,7 +111,7 @@ export default function ProfilePage() {
         const [{ count: spocC }, { count: squadC }, { count: tasksDoneC }, { count: certsC }] = await Promise.all([
           supabase.from('event_spocs').select('id', { count: 'exact', head: true }).eq('user_id', data.user.id),
           supabase.from('event_team_members').select('id', { count: 'exact', head: true }).eq('user_id', data.user.id),
-          supabase.from('tasks').select('id', { count: 'exact', head: true }).eq('assignee_id', data.user.id).in('status', ['approved', 'submitted']),
+          supabase.from('tasks').select('id', { count: 'exact', head: true }).eq('assignee_id', data.user.id).eq('status', 'approved'),
           supabase.from('certificates').select('id', { count: 'exact', head: true }).eq('user_id', data.user.id),
         ]);
         setSelfStats({

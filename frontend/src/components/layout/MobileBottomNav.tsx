@@ -89,10 +89,17 @@ export function MobileBottomNav({
         {items.map((item) => {
           const Icon = item.icon;
           const basePath = item.href.split('?')[0];
+          const isWorkspaceHubPath =
+            basePath === '/workspace' &&
+            (pathname === '/workspace' ||
+              pathname.startsWith('/workspace/analytics') ||
+              pathname.startsWith('/workspace/journey') ||
+              pathname.startsWith('/workspace/contributions'));
           const isActive =
             item.href === '/'
               ? pathname === '/'
-              : pathname === basePath ||
+              : isWorkspaceHubPath ||
+                pathname === basePath ||
                 (item.matchPrefix ? pathname.startsWith(item.matchPrefix) : false) ||
                 (basePath !== '/workspace' && basePath !== '/portal' && pathname.startsWith(`${basePath}/`));
 
