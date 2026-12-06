@@ -1062,6 +1062,41 @@ button:disabled {
     -webkit-backdrop-filter: none !important;
   }
 }
+
+@keyframes pageSwipeIn {
+  0% {
+    opacity: 0.72;
+    transform: translate3d(12px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.page-swipe-in {
+  animation: pageSwipeIn 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes topRouteIndeterminate {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.top-route-indeterminate {
+  animation: topRouteIndeterminate 0.9s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-swipe-in,
+  .top-route-indeterminate {
+    animation: none;
+  }
+}
 }
 
 

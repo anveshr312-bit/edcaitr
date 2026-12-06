@@ -93,4 +93,18 @@ export function CardGridSkeleton({
   );
 }
 
+/**
+ * Slim top indicator for navigation transitions so route switches never flash heavy skeleton boxes.
+ */
+export function TopRouteProgress() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none fixed top-0 inset-x-0 z-50 h-[2.5px] overflow-hidden bg-[#C51E2E]/15"
+    >
+      <div className="h-full w-1/2 bg-gradient-to-r from-transparent via-[#C51E2E] to-transparent top-route-indeterminate" />
+    </div>
+  );
+}
+
 export default SkeletonBox;

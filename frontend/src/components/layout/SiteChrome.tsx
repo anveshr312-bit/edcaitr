@@ -187,6 +187,13 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
     return items;
   }, [user, role, isWorkspaceRoute, siteContent]);
 
+  // Proactively prefetch active navigation routes so clicks glide instantly without skeleton walls
+  useEffect(() => {
+    activeNavItems.forEach((item) => {
+      if (item.href) router.prefetch(item.href);
+    });
+  }, [activeNavItems, router]);
+
   const activeIndex = useMemo(() => {
     // 1. Exact match first
     const exact = activeNavItems.findIndex((item) => item.href === pathname);
@@ -410,8 +417,12 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
       </header>
       )}
 
-      {/* Main Content */}
-      <main className="relative z-10 min-h-[68vh] flex-1">{children}</main>
+      {/* Main Content with fast horizontal swipe transition */}
+      <main className="relative z-10 min-h-[68vh] flex-1">
+        <div key={pathname} className="page-swipe-in">
+          {children}
+        </div>
+      </main>
 
       {/* Footer (Excluded from authenticated workspace routes) */}
       {!isWorkspaceArea && (

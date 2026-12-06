@@ -564,12 +564,12 @@ export function buildScopedCommandCatalog(scope: CommandSearchScope): CommandIte
       {
         id: 'ws-core-team',
         group: 'Workspace',
-        title: 'Core Team Roster & Governance',
-        subtitle: 'Browse active members, domains, tenures & nominations',
+        title: 'Anchors Roster & Governance',
+        subtitle: 'Inspect anchor dossiers, domains, tenures & nominations',
         href: '/workspace/team',
         icon: 'users',
-        keywords: ['core team', 'members', 'directory', 'roster', 'tenure'],
-        aliases: ['core team', 'team roster', 'employees'],
+        keywords: ['anchors', 'core team', 'members', 'directory', 'roster', 'tenure'],
+        aliases: ['anchors', 'core team', 'team roster'],
         priority: 12,
       },
       {

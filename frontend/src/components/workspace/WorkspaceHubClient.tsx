@@ -13,10 +13,13 @@ import {
   Clock,
   FileEdit,
   FolderKanban,
+  MapPin,
   MoreVertical,
   Plus,
   QrCode,
+  Search,
   Sparkles,
+  User,
   Users,
 } from 'lucide-react';
 import type {
@@ -28,9 +31,12 @@ import type {
   PersonalJourneyMetrics,
 } from '../../lib/analytics/serverAnalytics';
 import {
+  AcademicYearSelector,
   WorkspaceAmbientShell,
+  WorkspaceNotificationPopover,
   WorkspaceTopBar,
 } from './WorkspacePillNav';
+import { ThemeToggleButton } from '../ui/ThemeToggle';
 import { CompactActivitySparkChart } from './AnalyticsCharts';
 
 const DOMAIN_TITLES: Record<string, string> = {
@@ -343,8 +349,326 @@ export function WorkspaceHubClient({
     })),
   ].slice(0, 5);
 
+  const openCommandSearch = () => {
+    if (typeof window === 'undefined') return;
+    window.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })
+    );
+  };
+
   return (
     <WorkspaceAmbientShell>
+      {/* ════ MOBILE HUB EXPERIENCE (Dedicated Reference Bento + Top Background Photo) ════ */}
+      <div className="md:hidden space-y-4">
+        {/* Atmospheric Photo Top Hero */}
+        <section className="relative -mx-3.5 -mt-4 px-4 pt-4 pb-5 overflow-hidden rounded-b-[28px]">
+          {identity.avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={identity.avatarUrl}
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover object-top opacity-35 scale-105"
+            />
+          ) : (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(197,30,46,0.16),transparent_55%),radial-gradient(circle_at_top_right,rgba(245,214,148,0.45),transparent_55%)]"
+            />
+          )}
+          {/* Frosted Gradient Overlay into Warm Canvas */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#F4F3EF]/35 via-[#F4F3EF]/75 to-[#F4F3EF] dark:from-[#161514]/45 dark:via-[#161514]/82 dark:to-[#161514] backdrop-blur-[2px]"
+          />
+
+          <div className="relative z-10 space-y-5">
+            {/* Compact Top Utility Row */}
+            <div className="flex items-center justify-between gap-2">
+              <AcademicYearSelector
+                value={academicYear}
+                onChange={handleAcademicYearChange}
+                years={academicYears}
+                currentCode={currentAcademicYearCode}
+                loading={loadingAy}
+              />
+
+              <div className="flex items-center gap-1.5">
+                <WorkspaceNotificationPopover />
+                <button
+                  type="button"
+                  onClick={openCommandSearch}
+                  aria-label="Search Workspace"
+                  className="m-0 inline-flex h-9 w-9 items-center justify-center rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-[#FCFBF8]/90 dark:bg-[#242321]/90 p-0 text-[#202020] dark:text-[#F4F3EF] shadow-xs cursor-pointer"
+                >
+                  <Search className="h-4 w-4" strokeWidth={1.6} />
+                </button>
+                <ThemeToggleButton
+                  variant="circle"
+                  start="top-right"
+                  blur={false}
+                  className="!size-9 !border-black/[0.08] dark:!border-white/[0.1] !bg-[#FCFBF8]/90 dark:!bg-[#242321]/90"
+                />
+                <Link
+                  href="/workspace/profile"
+                  aria-label="My Profile"
+                  className="inline-flex h-9 w-9 items-center justify-center overflow-hidden rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-[#FCFBF8]/90 dark:bg-[#242321]/90 text-[#202020] dark:text-[#F4F3EF] shadow-xs no-underline"
+                >
+                  {identity.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={identity.avatarUrl} alt={identity.fullName} className="h-full w-full object-cover object-top" />
+                  ) : (
+                    <User className="h-4 w-4" strokeWidth={1.6} />
+                  )}
+                </Link>
+              </div>
+            </div>
+
+            {/* Role Subtitle + Editorial Two-Tone Greeting */}
+            <div className="pt-1">
+              <div className="text-xs font-medium text-[#777570] dark:text-[#A39E96]">
+                {roleLabel} · {domainLabel}
+              </div>
+              <h1 className="m-0 mt-1 font-display text-[30px] font-medium leading-[1.08] tracking-[-0.03em] text-[#202020] dark:text-[#F4F3EF]">
+                Welcome back,
+                <span className="block font-normal text-[#777570] dark:text-[#A39E96]">
+                  {firstName},
+                </span>
+              </h1>
+            </div>
+
+            {/* Featured Primary Active Event Card (Matches Reference "Current Event") */}
+            {primaryQrEvent ? (
+              <Link
+                href={`/workspace/events/${primaryQrEvent.id}`}
+                className="flex items-center justify-between gap-3 rounded-[20px] border border-white/60 dark:border-white/[0.08] bg-[#FCFBF8]/92 dark:bg-[#1E1D1B]/92 backdrop-blur-md p-4 shadow-[0_12px_30px_-14px_rgba(32,32,32,0.14)] no-underline"
+              >
+                <div className="min-w-0">
+                  <div className="text-[11px] font-medium text-[#777570] dark:text-[#A39E96]">
+                    Active Desk Event
+                  </div>
+                  <div className="mt-0.5 font-display text-[16px] font-medium text-[#202020] dark:text-[#F4F3EF] truncate">
+                    {primaryQrEvent.title}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="rounded-full bg-[#242424] dark:bg-[#F4F3EF] px-2.5 py-0.5 text-[10px] font-semibold uppercase text-[#FCFBF8] dark:text-[#202020]">
+                    {primaryQrEvent.status === 'ongoing' ? 'Live' : 'Active'}
+                  </span>
+                  <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#EAE7E0] dark:bg-[#2A2825] text-[#202020] dark:text-[#F4F3EF]">
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
+                </div>
+              </Link>
+            ) : (
+              <Link
+                href="/workspace/events/new"
+                className="flex items-center justify-between gap-3 rounded-[20px] border border-white/60 dark:border-white/[0.08] bg-[#FCFBF8]/92 dark:bg-[#1E1D1B]/92 backdrop-blur-md p-4 shadow-[0_12px_30px_-14px_rgba(32,32,32,0.14)] no-underline"
+              >
+                <div>
+                  <div className="text-[11px] font-medium text-[#777570]">Workspace Desk</div>
+                  <div className="mt-0.5 font-display text-[16px] font-medium text-[#202020] dark:text-[#F4F3EF]">
+                    Create New Event
+                  </div>
+                </div>
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-[#C51E2E] text-white">
+                  <Plus className="h-4 w-4" />
+                </span>
+              </Link>
+            )}
+
+            {/* 2-Column Bento Stat Pair */}
+            <div className="grid grid-cols-2 gap-3">
+              <Link
+                href="/workspace/events"
+                className="rounded-[20px] border border-white/60 dark:border-white/[0.08] bg-[#FCFBF8]/92 dark:bg-[#1E1D1B]/92 backdrop-blur-md p-4 shadow-[0_10px_26px_-14px_rgba(32,32,32,0.12)] no-underline space-y-3"
+              >
+                <div className="flex items-center justify-between text-[#202020] dark:text-[#F4F3EF]">
+                  <Calendar className="h-4 w-4 text-[#777570]" />
+                  <ArrowRight className="h-3.5 w-3.5 text-[#777570]" />
+                </div>
+                <div>
+                  <div className="font-display text-[28px] font-light leading-none tabular-nums text-[#202020] dark:text-[#F4F3EF]">
+                    {overview.upcomingEvents}
+                  </div>
+                  <div className="mt-1 text-[11px] font-medium text-[#777570] dark:text-[#A39E96]">
+                    Upcoming events
+                  </div>
+                </div>
+              </Link>
+
+              <Link
+                href="/workspace/contributions"
+                className="rounded-[20px] border border-white/60 dark:border-white/[0.08] bg-[#FCFBF8]/92 dark:bg-[#1E1D1B]/92 backdrop-blur-md p-4 shadow-[0_10px_26px_-14px_rgba(32,32,32,0.12)] no-underline space-y-3"
+              >
+                <div className="flex items-center justify-between text-[#202020] dark:text-[#F4F3EF]">
+                  <Clock className="h-4 w-4 text-[#C51E2E]" />
+                  <ArrowRight className="h-3.5 w-3.5 text-[#777570]" />
+                </div>
+                <div>
+                  <div className="font-display text-[28px] font-light leading-none tabular-nums text-[#202020] dark:text-[#F4F3EF]">
+                    {openTasks.length}
+                  </div>
+                  <div className="mt-1 text-[11px] font-medium text-[#777570] dark:text-[#A39E96]">
+                    Open tasks
+                  </div>
+                </div>
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* Mobile Quick Actions Row (Instant 1-tap access) */}
+        <section className="grid grid-cols-4 gap-2">
+          <Link
+            href="/workspace/checkin"
+            className="flex flex-col items-center justify-center gap-1 rounded-[16px] bg-[#C51E2E] py-2.5 px-1 text-[11px] font-medium text-white no-underline shadow-xs"
+          >
+            <QrCode className="h-4 w-4" />
+            <span>Scan QR</span>
+          </Link>
+          <Link
+            href="/workspace/events/new"
+            className="flex flex-col items-center justify-center gap-1 rounded-[16px] bg-[#FCFBF8] dark:bg-[#1E1D1B] py-2.5 px-1 text-[11px] font-medium text-[#202020] dark:text-[#F4F3EF] border border-black/[0.05] dark:border-white/[0.08] no-underline"
+          >
+            <Plus className="h-4 w-4" />
+            <span>Create</span>
+          </Link>
+          <Link
+            href="/workspace/events?status=draft"
+            className="flex flex-col items-center justify-center gap-1 rounded-[16px] bg-[#FCFBF8] dark:bg-[#1E1D1B] py-2.5 px-1 text-[11px] font-medium text-[#202020] dark:text-[#F4F3EF] border border-black/[0.05] dark:border-white/[0.08] no-underline"
+          >
+            <FileEdit className="h-4 w-4 text-[#777570]" />
+            <span>Drafts ({draftEventsCount})</span>
+          </Link>
+          <Link
+            href="/workspace/team"
+            className="flex flex-col items-center justify-center gap-1 rounded-[16px] bg-[#FCFBF8] dark:bg-[#1E1D1B] py-2.5 px-1 text-[11px] font-medium text-[#202020] dark:text-[#F4F3EF] border border-black/[0.05] dark:border-white/[0.08] no-underline"
+          >
+            <Users className="h-4 w-4 text-[#777570]" />
+            <span>Anchors</span>
+          </Link>
+        </section>
+
+        {/* Horizontal Peek Upcoming Events Strip (Reference Bottom Carousel) */}
+        <section className="space-y-2.5">
+          <div className="flex items-center justify-between px-0.5">
+            <h2 className="m-0 font-display text-[17px] font-medium text-[#202020] dark:text-[#F4F3EF]">
+              Upcoming Events
+            </h2>
+            <Link
+              href="/workspace/events"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#777570] no-underline hover:text-[#202020]"
+            >
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+
+          {upcomingList.length === 0 ? (
+            <div className="rounded-[20px] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-4 text-xs text-[#777570]">
+              No upcoming scheduled events right now.
+            </div>
+          ) : (
+            <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {upcomingList.map((ev) => (
+                <div
+                  key={ev.eventId}
+                  className="min-w-[78%] snap-start rounded-[20px] border border-black/[0.05] dark:border-white/[0.08] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-4 shadow-[0_10px_28px_-16px_rgba(32,32,32,0.12)] flex flex-col justify-between gap-3"
+                >
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-medium text-[#202020] dark:text-[#F4F3EF]">
+                      {formatShortDate(ev.startsAt)}
+                    </span>
+                    <span className="text-[11px] text-[#777570] uppercase">{ev.status}</span>
+                  </div>
+
+                  <div>
+                    <Link
+                      href={`/workspace/events/${ev.eventId}`}
+                      className="block font-display text-[15px] font-medium text-[#202020] dark:text-[#F4F3EF] no-underline truncate"
+                    >
+                      {ev.title}
+                    </Link>
+                    <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[#777570] truncate">
+                      <MapPin className="h-3 w-3 shrink-0" />
+                      <span className="truncate">{ev.venue || 'Venue TBA'}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-black/[0.05] dark:border-white/[0.06]">
+                    <span className="text-[11px] font-medium text-[#777570]">{ev.involvement}</span>
+                    <Link
+                      href={`/workspace/events/${ev.eventId}/checkin`}
+                      className="rounded-full bg-[#242424] dark:bg-[#F4F3EF] px-3 py-1 text-[10px] font-medium text-[#FCFBF8] dark:text-[#202020] no-underline"
+                    >
+                      Scan QR
+                    </Link>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Mobile Personal Journey + Charcoal Activity Strip */}
+        <section className="grid grid-cols-1 gap-3">
+          <div className="rounded-[20px] border border-black/[0.05] dark:border-white/[0.08] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="font-display text-[15px] font-medium text-[#202020] dark:text-[#F4F3EF]">
+                My EDC Journey
+              </span>
+              <Link href="/workspace/journey" className="text-xs font-medium text-[#C51E2E] no-underline">
+                Details →
+              </Link>
+            </div>
+            <div className="grid grid-cols-4 gap-2 text-center">
+              <div className="rounded-[12px] bg-[#F4F3EF] dark:bg-[#171614] py-2.5 px-1">
+                <div className="font-display text-lg font-light text-[#C51E2E] tabular-nums">{journey.eventsLed}</div>
+                <div className="text-[10px] text-[#777570]">Led</div>
+              </div>
+              <div className="rounded-[12px] bg-[#F4F3EF] dark:bg-[#171614] py-2.5 px-1">
+                <div className="font-display text-lg font-light tabular-nums">{journey.spocAssignments}</div>
+                <div className="text-[10px] text-[#777570]">SPOC</div>
+              </div>
+              <div className="rounded-[12px] bg-[#F4F3EF] dark:bg-[#171614] py-2.5 px-1">
+                <div className="font-display text-lg font-light tabular-nums">{journey.squadsJoined}</div>
+                <div className="text-[10px] text-[#777570]">Squads</div>
+              </div>
+              <div className="rounded-[12px] bg-[#F4F3EF] dark:bg-[#171614] py-2.5 px-1">
+                <div className="font-display text-lg font-light tabular-nums">{journey.certificatesEarned}</div>
+                <div className="text-[10px] text-[#777570]">Certs</div>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-[20px] bg-[#242424] text-[#FCFBF8] p-4 space-y-2.5">
+            <div className="flex items-center justify-between">
+              <span className="font-display text-[15px] font-medium">Activity &amp; Tasks</span>
+              <Link href="/workspace/contributions" className="text-xs text-white/75 no-underline">
+                View all →
+              </Link>
+            </div>
+            {darkPanelFeed.length === 0 ? (
+              <p className="m-0 text-xs text-white/55">No recent activity recorded yet.</p>
+            ) : (
+              <div className="divide-y divide-white/[0.08]">
+                {darkPanelFeed.slice(0, 3).map((item) => (
+                  <Link key={item.id} href={item.href} className="flex items-center justify-between gap-2 py-2 no-underline">
+                    <div className="min-w-0">
+                      <div className="text-xs font-medium text-white truncate">{item.title}</div>
+                      <div className="text-[10px] text-white/55 truncate">{item.subtitle}</div>
+                    </div>
+                    <ArrowUpRight className="h-3.5 w-3.5 text-white/50 shrink-0" />
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
+      </div>
+
+      {/* ════ DESKTOP & TABLET CREXTIO BENTO EXPERIENCE ════ */}
+      <div className="hidden md:block space-y-5">
       {/* ── 1. SINGLE UNIFIED TOP NAVIGATION BAR ── */}
       <WorkspaceTopBar
         userId={identity.id}
@@ -357,7 +681,7 @@ export function WorkspaceHubClient({
         academicYearLoading={loadingAy}
       />
 
-      {/* ── 2. TOP SUMMARY BAND (OPEN TYPOGRAPHY — NO KPI CARDS) ── */}
+      {/* ── 2. TOP SUMMARY BAND (OPEN TYPOGRAPHY + READILY ACCESSIBLE QUICK ACTIONS) ── */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-end pt-1">
         {/* Left: Welcome Heading + Segmented Distribution Strip */}
         <div className="lg:col-span-7 space-y-4">
@@ -418,6 +742,45 @@ export function WorkspaceHubClient({
               </div>
             </div>
           </div>
+
+          {/* Direct 1-Tap Quick Actions Bar right on the Hub first fold */}
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <Link
+              href="/workspace/checkin"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#C51E2E] hover:bg-[#A61725] px-4 py-1.5 text-xs font-medium text-white no-underline shadow-[0_8px_18px_-6px_rgba(197,30,46,0.5)] transition-colors"
+            >
+              <QrCode className="h-3.5 w-3.5" />
+              <span>Scan QR</span>
+            </Link>
+            <Link
+              href="/workspace/events/new"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#242424] hover:bg-[#33312E] dark:bg-[#F4F3EF] dark:text-[#202020] px-3.5 py-1.5 text-xs font-medium text-[#FCFBF8] no-underline transition-colors"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Create Event</span>
+            </Link>
+            <Link
+              href="/workspace/events?status=draft"
+              className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-[#FCFBF8] dark:bg-[#242321] px-3.5 py-1.5 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] no-underline hover:border-black/20 transition-colors"
+            >
+              <FileEdit className="h-3.5 w-3.5 text-[#777570]" />
+              <span>Drafts ({draftEventsCount})</span>
+            </Link>
+            <Link
+              href="/workspace/contributions"
+              className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-[#FCFBF8] dark:bg-[#242321] px-3.5 py-1.5 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] no-underline hover:border-black/20 transition-colors"
+            >
+              <FolderKanban className="h-3.5 w-3.5 text-[#777570]" />
+              <span>Tasks ({openTasks.length})</span>
+            </Link>
+            <Link
+              href={primaryQrEvent ? `/workspace/events/${primaryQrEvent.id}/registrations` : '/workspace/events'}
+              className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-[#FCFBF8] dark:bg-[#242321] px-3.5 py-1.5 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] no-underline hover:border-black/20 transition-colors"
+            >
+              <Users className="h-3.5 w-3.5 text-[#777570]" />
+              <span>Registrations</span>
+            </Link>
+          </div>
         </div>
 
         {/* Right: Prominent Open-Typography Organization Metrics */}
@@ -456,7 +819,7 @@ export function WorkspaceHubClient({
               <strong className="font-medium text-[#202020] dark:text-[#F4F3EF]">{overview.upcomingEvents}</strong> Upcoming
             </span>
             <span>
-              <strong className="font-medium text-[#202020] dark:text-[#F4F3EF]">{overview.coreTeamMembers}</strong> Core Team
+              <strong className="font-medium text-[#202020] dark:text-[#F4F3EF]">{overview.coreTeamMembers}</strong> Anchors
             </span>
             <span>
               <strong className="font-medium text-[#202020] dark:text-[#F4F3EF]">{overview.speakersHosted}</strong> Speakers
@@ -538,7 +901,7 @@ export function WorkspaceHubClient({
               {openAccordion === 'actions' && (
                 <div className="mt-2.5 grid grid-cols-2 gap-1.5">
                   <Link
-                    href={primaryQrEvent ? `/workspace/events/${primaryQrEvent.id}/checkin` : '/workspace/events'}
+                    href="/workspace/checkin"
                     className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#C51E2E] px-2.5 py-2 text-xs font-medium text-white no-underline hover:bg-[#A61725] transition-colors"
                   >
                     <QrCode className="h-3.5 w-3.5" />
@@ -1117,6 +1480,7 @@ export function WorkspaceHubClient({
           )}
         </div>
       </section>
+      </div>
     </WorkspaceAmbientShell>
   );
 }

@@ -12,10 +12,11 @@ import {
   FlashlightOff,
   Image as ImageIcon,
   Loader2,
+  MapPin,
   QrCode,
   RefreshCw,
-  RotateCcw,
   ShieldAlert,
+  Sparkles,
   SwitchCamera,
   Ticket,
   UtensilsCrossed,
@@ -26,6 +27,15 @@ import {
 } from 'lucide-react';
 import { MEAL_THEMES, type MealType } from '../../../../../lib/events/foodCoupons';
 
+export interface ScannerEventOption {
+  id: string;
+  title: string;
+  slug: string;
+  status: string;
+  starts_at: string | null;
+  venue: string | null;
+}
+
 interface ScanResult {
   ok: boolean;
   message: string;
@@ -33,6 +43,7 @@ interface ScanResult {
   isAlreadyRedeemed?: boolean;
   mealTitle?: string;
   offlineQueued?: boolean;
+  resolvedEvent?: ScannerEventOption | null;
 }
 
 interface CachedAttendee {
@@ -54,7 +65,22 @@ interface OfflineQueueItem {
   mode: 'admission' | 'food';
 }
 
-export default function CheckinClient({ eventId }: { eventId: string }) {
+export default function CheckinClient({
+  eventId: initialEventId,
+  activeEvents: initialActiveEvents = [],
+}: {
+  eventId: string;
+  activeEvents?: ScannerEventOption[];
+}) {
+  const [activeEventId, setActiveEventId] = useState<string>(initialEventId);
+  const [eventOptions, setEventOptions] = useState<ScannerEventOption[]>(initialActiveEvents);
+  const [resolvedEvent, setResolvedEvent] = useState<ScannerEventOption | null>(() =>
+    initialEventId !== 'auto'
+      ? initialActiveEvents.find((e) => e.id === initialEventId) ?? null
+      : null
+  );
+  const eventId = activeEventId;
+
   const [mode, setMode] = useState<'admission' | 'food'>('admission');
   const [selectedMeal, setSelectedMeal] = useState<MealType | 'all'>('all');
   const [tokenInput, setTokenInput] = useState('');
@@ -85,11 +111,22 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
   const [syncingQueue, setSyncingQueue] = useState(false);
   const [stats, setStats] = useState<{ total: number; checkedIn: number }>({ total: 0, checkedIn: 0 });
 
-  // Load offline attendees & queue from localStorage on mount
+  // Load active events for Event Toggle + load offline attendees & queue for active event
+  useEffect(() => {
+    if (eventOptions.length > 0) return;
+    fetch('/api/workspace/checkin/auto')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.events && Array.isArray(d.events)) {
+          setEventOptions(d.events);
+        }
+      })
+      .catch(() => {});
+  }, [eventOptions.length]);
+
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    // Monitor network online/offline state & auto-sync on reconnect
     const handleOnline = () => {
       setIsOffline(false);
       void syncOfflineQueue();
@@ -99,7 +136,36 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
     window.addEventListener('offline', handleOffline);
     setIsOffline(!navigator.onLine);
 
-    // Load cached attendees (deduplicated by attendee ID for accurate count)
+    if (eventId === 'auto') {
+      // Aggregate offline roster across cached events for auto-detection fallback
+      const merged: Record<string, CachedAttendee> = {};
+      let totalSum = 0;
+      let checkedInSum = 0;
+      for (const ev of eventOptions) {
+        try {
+          const cachedStr = localStorage.getItem(`edc_attendees_${ev.id}`);
+          if (cachedStr) {
+            const parsed = JSON.parse(cachedStr) as Record<string, CachedAttendee>;
+            const uniqueMap = new Map<string, CachedAttendee>();
+            for (const [k, a] of Object.entries(parsed)) {
+              merged[k] = a;
+              if (a?.id) uniqueMap.set(a.id, a);
+            }
+            const list = Array.from(uniqueMap.values());
+            totalSum += list.length;
+            checkedInSum += list.filter((a) => a.checked_in).length;
+          }
+        } catch {}
+      }
+      setOfflineAttendees(merged);
+      setStats({ total: totalSum, checkedIn: checkedInSum });
+      setOfflineQueue([]);
+      return () => {
+        window.removeEventListener('online', handleOnline);
+        window.removeEventListener('offline', handleOffline);
+      };
+    }
+
     const cachedStr = localStorage.getItem(`edc_attendees_${eventId}`);
     if (cachedStr) {
       try {
@@ -115,28 +181,32 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
           checkedIn: list.filter((a) => a.checked_in).length,
         });
       } catch {}
+    } else {
+      setOfflineAttendees({});
+      setStats({ total: 0, checkedIn: 0 });
     }
 
-    // Load offline queue
     const queueStr = localStorage.getItem(`edc_offline_queue_${eventId}`);
     if (queueStr) {
       try {
         setOfflineQueue(JSON.parse(queueStr));
       } catch {}
+    } else {
+      setOfflineQueue([]);
     }
 
-    // Prefetch fresh attendee roster from API for low-network readiness
-    void refreshRoster();
+    void refreshRoster(eventId);
 
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
     };
-  }, [eventId]);
+  }, [eventId, eventOptions.length]);
 
-  async function refreshRoster() {
+  async function refreshRoster(targetId = eventId) {
+    if (!targetId || targetId === 'auto') return;
     try {
-      const res = await fetch(`/api/events/${eventId}/checkin`);
+      const res = await fetch(`/api/events/${targetId}/checkin`);
       if (res.ok) {
         const data = await res.json();
         if (data.attendees && Array.isArray(data.attendees)) {
@@ -152,7 +222,7 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
             total: data.total || data.attendees.length,
             checkedIn: data.checked_in_count || 0,
           });
-          localStorage.setItem(`edc_attendees_${eventId}`, JSON.stringify(map));
+          localStorage.setItem(`edc_attendees_${targetId}`, JSON.stringify(map));
         }
       }
     } catch {
@@ -212,15 +282,18 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
 
     for (const item of offlineQueue) {
       try {
+        const targetEvId = item.eventId || eventId;
         const endpoint =
-          item.mode === 'food'
-            ? `/api/events/${eventId}/food-coupons/redeem`
-            : `/api/events/${eventId}/checkin`;
+          targetEvId === 'auto'
+            ? '/api/workspace/checkin/auto'
+            : item.mode === 'food'
+              ? `/api/events/${targetEvId}/food-coupons/redeem`
+              : `/api/events/${targetEvId}/checkin`;
 
         const res = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ qr_token: item.qr_token }),
+          body: JSON.stringify({ qr_token: item.qr_token, mode: item.mode }),
         });
 
         if (res.ok || res.status === 409) {
@@ -348,7 +421,57 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 10000);
 
-        if (activeMode === 'food') {
+        if (eventId === 'auto') {
+          const res = await fetch('/api/workspace/checkin/auto', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              qr_token: token,
+              mode: activeMode,
+              expected_meal_type: selectedMeal,
+            }),
+            signal: controller.signal,
+          });
+          clearTimeout(timeoutId);
+          const data = await res.json();
+
+          const evMeta = (data.event as ScannerEventOption | undefined) ?? null;
+          if (evMeta) {
+            setResolvedEvent(evMeta);
+          }
+
+          if (!res.ok) {
+            playFeedback(false);
+            setResult({
+              ok: false,
+              message: data.error ?? 'Verification rejected.',
+              detail: data.participant_name
+                ? `${data.participant_name}${data.ticket_code ? ` (${data.ticket_code})` : ''}`
+                : undefined,
+              isAlreadyRedeemed: Boolean(data.is_already_redeemed),
+              mealTitle: data.meal_title,
+              resolvedEvent: evMeta,
+            });
+          } else {
+            playFeedback(true);
+            setResult({
+              ok: true,
+              message:
+                activeMode === 'food'
+                  ? data.message ?? 'Food Coupon Redeemed Successfully!'
+                  : `Checked in: ${data.participant_name} (${data.ticket_code})`,
+              detail:
+                activeMode === 'food'
+                  ? `${data.meal_title} · ${data.participant_name}`
+                  : data.sheets_synced
+                    ? 'Synced to Google Sheets.'
+                    : evMeta?.title || 'Recorded in portal.',
+              mealTitle: data.meal_title,
+              resolvedEvent: evMeta,
+            });
+            setStats((prev) => ({ ...prev, checkedIn: prev.checkedIn + 1 }));
+          }
+        } else if (activeMode === 'food') {
           const res = await fetch(`/api/events/${eventId}/food-coupons/redeem`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -738,10 +861,87 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
     };
   }, [startCamera]);
 
+  const handleSwitchEvent = (nextId: string) => {
+    setActiveEventId(nextId);
+    setResult(null);
+    if (nextId === 'auto') {
+      setResolvedEvent(null);
+    } else {
+      const matched = eventOptions.find((e) => e.id === nextId) ?? null;
+      setResolvedEvent(matched);
+    }
+  };
+
   return (
-    <div className="mx-auto w-full max-w-xl space-y-3 px-1">
+    <div className="mx-auto w-full max-w-xl space-y-3 px-0.5">
+      {/* 0. TOP EVENT TOGGLE SWITCHER & AUTO-DETECT STATUS */}
+      <div className="rounded-[20px] border border-black/[0.06] dark:border-white/[0.08] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-3 shadow-[0_10px_28px_-16px_rgba(32,32,32,0.12)] space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <div className="text-[10px] font-medium uppercase tracking-wider text-[#777570] dark:text-[#A39E96]">
+              {activeEventId === 'auto' ? 'Smart Mode · Auto-Detect Active' : 'Locked Event Gate'}
+            </div>
+            <div className="font-display text-sm font-medium text-[#202020] dark:text-[#F4F3EF] truncate">
+              {activeEventId === 'auto'
+                ? resolvedEvent
+                  ? `Detected: ${resolvedEvent.title}`
+                  : 'Any Event QR Pass'
+                : eventOptions.find((e) => e.id === activeEventId)?.title || resolvedEvent?.title || 'Selected Event'}
+            </div>
+          </div>
+
+          <select
+            aria-label="Toggle scanner event"
+            value={activeEventId}
+            onChange={(e) => handleSwitchEvent(e.target.value)}
+            className="rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-[#F4F3EF] dark:bg-[#171614] px-3 py-1.5 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] max-w-[165px] truncate focus:border-[#C51E2E] focus:outline-none cursor-pointer"
+          >
+            <option value="auto">Auto-Detect (Any)</option>
+            {eventOptions.map((ev) => (
+              <option key={ev.id} value={ev.id}>
+                {ev.title}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Scrollable Event Toggle Pills */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <button
+            type="button"
+            onClick={() => handleSwitchEvent('auto')}
+            className={`m-0 border-0 inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+              activeEventId === 'auto'
+                ? 'bg-[#C51E2E] text-white'
+                : 'bg-[#EAE7E0] dark:bg-[#2A2825] text-[#4C4943] dark:text-[#D5D1C9] hover:text-[#202020]'
+            }`}
+          >
+            <Sparkles className="h-3 w-3" />
+            <span>Auto-Detect</span>
+          </button>
+
+          {eventOptions.map((ev) => {
+            const isSel = activeEventId === ev.id;
+            return (
+              <button
+                key={ev.id}
+                type="button"
+                onClick={() => handleSwitchEvent(ev.id)}
+                className={`m-0 border-0 rounded-full px-3 py-1 text-[11px] font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                  isSel
+                    ? 'bg-[#242424] text-[#FCFBF8] dark:bg-[#F4F3EF] dark:text-[#202020]'
+                    : 'bg-[#F4F3EF] dark:bg-[#171614] text-[#777570] dark:text-[#A39E96] hover:text-[#202020]'
+                }`}
+              >
+                {ev.title}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {/* 1. TOP STATUS & QUICK MODE BAR */}
-      <div className="flex items-center justify-between gap-2 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-2 shadow-xs">
+      <div className="flex items-center justify-between gap-2 rounded-[18px] border border-black/[0.06] dark:border-white/[0.08] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-2 shadow-xs">
         {/* Mode Selector Tabs */}
         <div className="inline-flex rounded-xl bg-[var(--surface-subtle)] p-1">
           <button
@@ -992,6 +1192,29 @@ export default function CheckinClient({ eventId }: { eventId: string }) {
                 <p className="text-xs text-[var(--color-2-mood)] font-medium">
                   {result.detail}
                 </p>
+              )}
+
+              {result.resolvedEvent && (
+                <div className="mt-1.5 flex flex-wrap items-center gap-2 rounded-[12px] bg-[#FCFBF8]/85 dark:bg-[#1E1D1B]/85 px-2.5 py-1.5 text-[11px] border border-black/[0.06] dark:border-white/[0.08]">
+                  <span className="font-semibold text-[#202020] dark:text-[#F4F3EF]">
+                    {result.resolvedEvent.title}
+                  </span>
+                  {result.resolvedEvent.venue && (
+                    <span className="inline-flex items-center gap-1 text-[#777570]">
+                      <MapPin className="h-3 w-3" />
+                      {result.resolvedEvent.venue}
+                    </span>
+                  )}
+                  {activeEventId === 'auto' && (
+                    <button
+                      type="button"
+                      onClick={() => handleSwitchEvent(result.resolvedEvent!.id)}
+                      className="m-0 border-0 ml-auto rounded-full bg-[#242424] px-2.5 py-0.5 text-[10px] font-medium text-white cursor-pointer"
+                    >
+                      Lock Gate to Event
+                    </button>
+                  )}
+                </div>
               )}
 
               {result.offlineQueued && (

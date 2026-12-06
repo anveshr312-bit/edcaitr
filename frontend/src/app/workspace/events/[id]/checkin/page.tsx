@@ -4,7 +4,7 @@ import { ArrowLeft, QrCode } from 'lucide-react';
 import { createClient } from '../../../../../lib/supabase/server';
 import { getUserRole } from '../../../../../lib/auth/authorization';
 import { getMemberHeaderContext } from '../../../../../lib/analytics/serverAnalytics';
-import CheckinClient from './CheckinClient';
+import CheckinClient, { type ScannerEventOption } from './CheckinClient';
 import EventSubNav from '../../../../../components/workspace/EventSubNav';
 import {
   WorkspaceAmbientShell,
@@ -33,12 +33,27 @@ export default async function EventCheckinPage({
     redirect('/account/dashboard');
   }
 
-  const [identity, { data: event }] = await Promise.all([
+  const [identity, { data: event }, { data: activeEvents }] = await Promise.all([
     getMemberHeaderContext(user.id),
     supabase.from('events').select('id, title, slug, google_sheet_id').eq('id', id).maybeSingle(),
+    supabase
+      .from('events')
+      .select('id, title, slug, status, starts_at, venue')
+      .in('status', ['published', 'ongoing'])
+      .order('starts_at', { ascending: true, nullsFirst: false })
+      .limit(30),
   ]);
 
   if (!event) notFound();
+
+  const normalizedEvents: ScannerEventOption[] = (activeEvents ?? []).map((ev) => ({
+    id: String(ev.id),
+    title: String(ev.title),
+    slug: String(ev.slug),
+    status: String(ev.status),
+    starts_at: ev.starts_at ? String(ev.starts_at) : null,
+    venue: ev.venue ? String(ev.venue) : null,
+  }));
 
   return (
     <WorkspaceAmbientShell>
@@ -64,7 +79,7 @@ export default async function EventCheckinPage({
           </div>
         </div>
 
-        <CheckinClient eventId={id} />
+        <CheckinClient eventId={id} activeEvents={normalizedEvents} />
 
         <div className="rounded-[20px] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-4 border border-black/[0.04] dark:border-white/[0.06]">
           <EventSubNav eventId={id} slug={event.slug} />

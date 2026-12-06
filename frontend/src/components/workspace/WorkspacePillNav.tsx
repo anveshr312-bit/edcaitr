@@ -14,12 +14,13 @@ import {
 } from 'lucide-react';
 import type { AcademicYearOption } from '../../lib/analytics/serverAnalytics';
 import { ThemeToggleButton } from '../ui/ThemeToggle';
+import { SpotlightNavbar } from '../ui/spotlight-navbar';
 
 export const WORKSPACE_NAV_LINKS = [
   { label: 'Hub', href: '/workspace', exact: true },
   { label: 'Events', href: '/workspace/events' },
   { label: 'Calendar', href: '/workspace/calendar' },
-  { label: 'Core Team', href: '/workspace/team' },
+  { label: 'Anchors', href: '/workspace/team' },
   { label: 'Analytics', href: '/workspace/analytics' },
   { label: 'Profile', href: '/workspace/profile' },
 ] as const;
@@ -64,32 +65,11 @@ export function WorkspaceTopBar({
           <span>EDC Workspace</span>
         </Link>
 
-        {/* Center: Unified Single Pill Navigation (Desktop) */}
-        <nav
-          aria-label="Workspace navigation"
-          className="hidden lg:flex items-center rounded-full border border-black/[0.06] dark:border-white/[0.08] bg-[#FCFBF8]/95 dark:bg-[#242321]/95 p-1 shadow-[0_4px_18px_-6px_rgba(32,32,32,0.08)]"
-        >
-          {WORKSPACE_NAV_LINKS.map((item) => {
-            const isActive =
-              'exact' in item && item.exact
-                ? pathname === item.href
-                : pathname === item.href || pathname.startsWith(`${item.href}/`);
-
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`rounded-full px-3.5 py-1.5 text-[13px] font-medium whitespace-nowrap no-underline transition-all duration-150 ${
-                  isActive
-                    ? 'bg-[#242424] text-[#FCFBF8] dark:bg-[#F4F3EF] dark:text-[#202020] shadow-xs'
-                    : 'text-[#66645F] dark:text-[#A4A099] hover:text-[#202020] dark:hover:text-[#F4F3EF]'
-                }`}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
+        {/* Center: Spotlight Pill Navigation (Desktop) */}
+        <SpotlightNavbar
+          items={WORKSPACE_NAV_LINKS}
+          className="hidden lg:flex"
+        />
 
         {/* Right: Floating Controls Cluster */}
         <div className="flex items-center gap-2 shrink-0">
@@ -147,10 +127,10 @@ export function WorkspaceTopBar({
         </div>
       </div>
 
-      {/* Tablet / Mobile Horizontal Pill Nav */}
+      {/* Tablet Horizontal Pill Nav (Mobile uses the floating detached dock) */}
       <nav
-        aria-label="Workspace navigation mobile"
-        className="flex lg:hidden items-center gap-1 overflow-x-auto rounded-full border border-black/[0.06] dark:border-white/[0.08] bg-[#FCFBF8]/95 dark:bg-[#242321]/95 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        aria-label="Workspace navigation tablet"
+        className="hidden md:flex lg:hidden items-center gap-1 overflow-x-auto rounded-full border border-black/[0.06] dark:border-white/[0.08] bg-[#FCFBF8]/95 dark:bg-[#242321]/95 p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {WORKSPACE_NAV_LINKS.map((item) => {
           const isActive =

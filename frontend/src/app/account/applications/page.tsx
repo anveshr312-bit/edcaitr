@@ -78,7 +78,7 @@ export default async function ApplicationsPage() {
               className="inline-flex items-center gap-1.5 text-xs font-medium text-[#777570] dark:text-[#A39E96] hover:text-[#202020] no-underline mb-2"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Core Team Roster</span>
+              <span>Anchors Roster</span>
             </Link>
             <div className="flex items-center gap-2 text-xs font-medium text-[#C51E2E] mb-1">
               <FileCheck2 className="h-3.5 w-3.5" />
