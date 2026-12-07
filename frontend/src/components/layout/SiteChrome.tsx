@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, useMemo } from 'react';
-import { ArrowRight, ArrowUpRight, Globe, LayoutDashboard, Search, X } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Globe, LayoutDashboard, Mail, Search, X } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { createClient } from '../../lib/supabase/client';
 import { EdcLogo } from '../ui/Primitives';
@@ -73,6 +73,28 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     setNavPendingHref(null);
   }, [pathname]);
+
+  const [indoreTime, setIndoreTime] = useState<string>('');
+
+  useEffect(() => {
+    const formatIst = () => {
+      try {
+        setIndoreTime(
+          new Intl.DateTimeFormat('en-IN', {
+            timeZone: 'Asia/Kolkata',
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true,
+          }).format(new Date())
+        );
+      } catch {
+        setIndoreTime('');
+      }
+    };
+    formatIst();
+    const id = window.setInterval(formatIst, 30000);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(() => {
     if (!navPendingHref) return;
@@ -431,7 +453,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
       {/* Footer (Excluded from authenticated workspace routes) */}
       {!isWorkspaceArea && (
-      <footer className="relative z-10 mt-16 px-3 pb-24 sm:mt-24 sm:px-6 md:pb-7">
+      <footer className="relative z-10 mt-14 px-3 pb-24 sm:mt-20 sm:px-6 md:pb-6 lg:px-8">
         {siteContent?.footer?.customPoster?.enabled ? (
           /* USER-DESIGNED GRAPHIC POSTER FOOTER */
           <div
@@ -444,7 +466,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
               backgroundSize: 'cover',
               backgroundPosition: 'center',
             }}
-            className="relative mx-auto max-w-[1240px] overflow-hidden border border-white/10 text-center shadow-2xl"
+            className="relative mx-auto max-w-[1440px] overflow-hidden border border-white/10 text-center shadow-2xl"
           >
             <div
               style={{
@@ -502,130 +524,145 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
             </div>
           </div>
         ) : (
-          <div className="relative mx-auto max-w-[1240px] overflow-hidden rounded-t-[34px] rounded-b-[20px] border border-black/[0.08] bg-[#F5F5F8] text-[#111318] shadow-[0_-10px_40px_-24px_rgba(17,19,24,0.12)] transition-colors duration-200 dark:border-[#303032] dark:bg-[#121316] dark:text-[#F4F5F7] dark:shadow-none sm:rounded-t-[48px]">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit] opacity-[0.045] dark:opacity-[0.07]"
-            >
-              <svg
-                viewBox="0 0 1240 420"
-                fill="none"
-                preserveAspectRatio="xMidYMid slice"
-                className="h-full w-full"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <path
-                  d="M-40 90 C 90 140, 140 280, 260 260 C 380 240, 410 70, 560 95 C 710 120, 740 310, 910 295 C 1060 282, 1140 120, 1290 165"
-                  stroke="currentColor"
-                  strokeWidth="1.25"
-                />
-                <path
-                  d="M-60 210 C 60 170, 170 360, 320 340 C 470 320, 510 160, 680 185 C 850 210, 890 385, 1080 350 C 1180 332, 1230 240, 1300 250"
-                  stroke="currentColor"
-                  strokeWidth="1.25"
-                />
-              </svg>
-            </div>
-            <div className="relative z-10 px-4 pt-5 pb-4 sm:px-10 sm:pt-8 sm:pb-6 lg:px-14">
-              {/* Compact Brand Crest Header & Primary CTA */}
-              <div className="flex flex-row items-center justify-between gap-2.5 border-b border-black/[0.08] pb-4 text-left dark:border-white/10 sm:gap-4 sm:pb-5">
-                <div className="flex min-w-0 items-center gap-2.5 sm:gap-4">
-                  <Link href="/" aria-label="EDC Acropolis Home" className="shrink-0 overflow-visible rounded-xl p-0.5 sm:p-1">
-                    <FooterParticleLogo className="h-auto w-10 sm:w-14" />
+          <div className="mx-auto w-full max-w-[1440px]">
+            <div className="relative overflow-hidden rounded-[24px] border border-black/[0.06] bg-[#F3F3F5] text-[#111318] transition-colors duration-200 dark:border-white/[0.08] dark:bg-[#15161A] dark:text-[#F4F5F7] sm:rounded-[36px] lg:rounded-[44px]">
+              {/* Top Minimal 4-Column Editorial Grid */}
+              <div className="relative z-10 grid grid-cols-2 gap-x-5 gap-y-7 px-5 pt-6 sm:px-10 sm:pt-10 lg:grid-cols-[1.35fr_0.65fr_1.15fr_1fr] lg:gap-8 lg:px-14 lg:pt-12">
+                {/* Column 1: Identity Statement */}
+                <div className="col-span-2 flex items-start gap-3 lg:col-span-1">
+                  <Link href="/" aria-label="EDC Acropolis Home" className="shrink-0 pt-0.5">
+                    <FooterParticleLogo className="h-auto w-9 sm:w-11" />
                   </Link>
                   <div className="min-w-0">
-                    <p className="font-display m-0 truncate text-sm font-semibold leading-tight tracking-tight text-[#111318] dark:text-white sm:text-xl">
-                      EDC Acropolis
+                    <p className="font-display m-0 max-w-[26ch] text-[15px] font-medium leading-[1.35] tracking-[-0.015em] text-[#111318] dark:text-white sm:text-[17px]">
+                      EDC Acropolis empowers the next wave of student founders
                     </p>
-                    <p className="m-0 mt-0.5 truncate text-[11px] font-medium text-[#55565A] dark:text-white/75 sm:text-sm">
+                    <p className="m-0 mt-1.5 text-xs text-[#6B6E76] dark:text-white/55">
                       Acropolis Group of Institutions, Indore
-                    </p>
-                    <p className="m-0 mt-0.5 hidden font-serif text-xs italic tracking-wide text-[#6B6E76] dark:text-white/60 sm:block sm:text-[13px]">
-                      Where student founders take flight
                     </p>
                   </div>
                 </div>
-                <Link
-                  href="/events"
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#C01E30] py-1.5 pl-3 pr-1.5 text-[11px] font-semibold text-white shadow-sm transition-colors hover:bg-[#9E1625] sm:gap-2.5 sm:py-2 sm:pl-4 sm:pr-2 sm:text-xs"
-                >
-                  <span>Events</span>
-                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black/20 sm:h-6 sm:w-6">
-                    <ArrowRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                  </span>
-                </Link>
-              </div>
 
-              {/* Balanced Campus Contact & Social Connect Compact Grid */}
-              <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 sm:mt-6 sm:gap-6">
-                <div className="min-w-0 space-y-1">
-                  <h3 className="font-display text-xs font-semibold tracking-wide text-[#111318] dark:text-white sm:text-sm">Contact</h3>
-                  <p className="text-[11px] leading-snug text-[#55565A] dark:text-white/70 sm:text-xs sm:leading-relaxed">
-                    {siteContent?.footer?.address || 'Bypass Road, Manglia Square, Indore, MP 453771'}
+                {/* Column 2: Explore */}
+                <div className="min-w-0">
+                  <p className="m-0 mb-2.5 text-xs font-medium text-[#6B6E76] dark:text-white/50 sm:mb-3">
+                    Explore
                   </p>
-                  <p className="pt-0.5 text-[11px] sm:text-xs">
-                    <a
-                      href={`mailto:${siteContent?.footer?.email || 'edc@acropolis.in'}`}
-                      className="break-all text-[#111318] underline underline-offset-4 transition-colors hover:text-[#C01E30] dark:text-white/90 dark:hover:text-[#F87171]"
-                    >
-                      {siteContent?.footer?.email || 'edc@acropolis.in'}
-                    </a>
-                  </p>
+                  <nav aria-label="Footer navigation" className="flex flex-col items-start gap-1.5 text-[13px] font-medium">
+                    <Link href="/events" className="text-[#111318] transition-colors hover:text-[#C01E30] dark:text-[#ECEEF2] dark:hover:text-[#FB7185]">
+                      Events
+                    </Link>
+                    <Link href="/team" className="text-[#111318] transition-colors hover:text-[#C01E30] dark:text-[#ECEEF2] dark:hover:text-[#FB7185]">
+                      Core Team
+                    </Link>
+                    <Link href="/about" className="text-[#111318] transition-colors hover:text-[#C01E30] dark:text-[#ECEEF2] dark:hover:text-[#FB7185]">
+                      About
+                    </Link>
+                    <Link href="/#summit" className="text-[#111318] transition-colors hover:text-[#C01E30] dark:text-[#ECEEF2] dark:hover:text-[#FB7185]">
+                      E-Summit 2026
+                    </Link>
+                    <Link href="/workspace" className="text-[#111318] transition-colors hover:text-[#C01E30] dark:text-[#ECEEF2] dark:hover:text-[#FB7185]">
+                      Workspace
+                    </Link>
+                  </nav>
                 </div>
 
-                <div className="min-w-0 space-y-1.5 text-right">
-                  <h3 className="font-display text-xs font-semibold tracking-wide text-[#111318] dark:text-white sm:text-sm">Connect</h3>
-                  <div className="grid grid-cols-1 gap-1.5 text-[11px] sm:flex sm:flex-wrap sm:items-center sm:justify-end sm:gap-x-5 sm:gap-y-2 sm:text-xs">
+                {/* Column 3: Connect Social Pill Chips */}
+                <div className="min-w-0">
+                  <p className="m-0 mb-2.5 text-xs font-medium text-[#6B6E76] dark:text-white/50 sm:mb-3">
+                    Connect
+                  </p>
+                  <div className="flex flex-wrap gap-2">
                     <a
                       href={siteContent?.footer?.instagram || 'https://instagram.com/edc_acropolis'}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center justify-end gap-1 text-[#343435] transition-colors hover:text-[#111318] dark:text-white/85 dark:hover:text-white"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.06] bg-white px-2.5 py-1.5 text-xs font-medium text-[#111318] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors hover:border-[#C01E30]/35 hover:text-[#C01E30] dark:border-white/10 dark:bg-[#1E2026] dark:text-[#F1F0ED] dark:hover:border-[#FB7185]/40"
                     >
-                      Instagram <ArrowUpRight className="h-3 w-3 text-[#C01E30] dark:text-[#FB7185] sm:h-3.5 sm:w-3.5" />
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0 text-[#C01E30] dark:text-[#FB7185]" aria-hidden="true">
+                        <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+                        <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+                      </svg>
+                      <span>@edc_acropolis</span>
                     </a>
                     <a
                       href="https://www.linkedin.com/company/edc-acropolis"
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center justify-end gap-1 text-[#343435] transition-colors hover:text-[#111318] dark:text-white/85 dark:hover:text-white"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.06] bg-white px-2.5 py-1.5 text-xs font-medium text-[#111318] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors hover:border-[#C01E30]/35 hover:text-[#C01E30] dark:border-white/10 dark:bg-[#1E2026] dark:text-[#F1F0ED] dark:hover:border-[#FB7185]/40"
                     >
-                      LinkedIn <ArrowUpRight className="h-3 w-3 text-[#C01E30] dark:text-[#FB7185] sm:h-3.5 sm:w-3.5" />
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" className="shrink-0 text-[#0A66C2] dark:text-[#60A5FA]" aria-hidden="true">
+                        <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+                      </svg>
+                      <span>EDC Acropolis</span>
                     </a>
-                    <Link
-                      href="/#summit"
-                      className="inline-flex items-center justify-end gap-1 text-[#343435] transition-colors hover:text-[#111318] dark:text-white/85 dark:hover:text-white"
+                    <a
+                      href={`mailto:${siteContent?.footer?.email || 'edc@acropolis.in'}`}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.06] bg-white px-2.5 py-1.5 text-xs font-medium text-[#111318] shadow-[0_1px_2px_rgba(0,0,0,0.03)] transition-colors hover:border-[#C01E30]/35 hover:text-[#C01E30] dark:border-white/10 dark:bg-[#1E2026] dark:text-[#F1F0ED] dark:hover:border-[#FB7185]/40"
                     >
-                      E-Summit 2026 <ArrowUpRight className="h-3 w-3 text-[#C01E30] dark:text-[#FB7185] sm:h-3.5 sm:w-3.5" />
-                    </Link>
+                      <Mail className="h-3 w-3 shrink-0 text-[#55565A] dark:text-white/70" aria-hidden="true" />
+                      <span>{siteContent?.footer?.email || 'edc@acropolis.in'}</span>
+                    </a>
                   </div>
+                </div>
+
+                {/* Column 4: Bold Dual Action Links */}
+                <div className="col-span-2 grid grid-cols-2 gap-4 sm:gap-6 lg:col-span-1 lg:grid-cols-1 lg:gap-4">
+                  <Link href="/contact" className="group block focus-visible:outline-none">
+                    <span className="inline-flex items-center gap-2 text-[15px] font-medium text-[#C01E30] dark:text-[#FB7185] sm:text-base">
+                      <span>Partner With Us</span>
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#C01E30] text-white transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 dark:bg-[#E11D48] sm:h-6 sm:w-6">
+                        <ArrowUpRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                      </span>
+                    </span>
+                    <span className="mt-0.5 block text-[11px] text-[#6B6E76] dark:text-white/55 sm:text-xs">
+                      Let&apos;s build something together
+                    </span>
+                  </Link>
+
+                  <Link href="/events" className="group block focus-visible:outline-none">
+                    <span className="inline-flex items-center gap-2 text-[15px] font-medium text-[#111318] dark:text-white sm:text-base">
+                      <span>Explore Events</span>
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#111318] text-white transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 dark:bg-white dark:text-[#111318] sm:h-6 sm:w-6">
+                        <ArrowUpRight className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                      </span>
+                    </span>
+                    <span className="mt-0.5 block text-[11px] text-[#6B6E76] dark:text-white/55 sm:text-xs">
+                      Summits, PitchBiz &amp; workshops
+                    </span>
+                  </Link>
                 </div>
               </div>
 
-              {/* Clean Bottom Utility & Copyright Bar */}
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-black/[0.08] pt-3.5 dark:border-white/10 sm:mt-6 sm:pt-5">
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="text-[11px] text-[#55565A] tabular-nums dark:text-white/60 sm:text-xs">© 2026 EDC Acropolis</span>
-                  <span aria-hidden="true" className="text-black/20 dark:text-white/20">·</span>
-                  <Link
-                    href="/developer"
-                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#55565A] transition-colors hover:text-[#C01E30] dark:text-white/65 dark:hover:text-[#FB7185] sm:text-xs"
-                  >
-                    <span>Meet the Developer</span>
-                    <ArrowUpRight className="h-3 w-3" />
-                  </Link>
-                </div>
-                <div className="inline-flex items-center gap-x-3 rounded-lg border border-black/[0.08] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#111318] dark:border-[#303032] dark:bg-[#202022] dark:text-[#F1F0ED] sm:gap-x-4 sm:px-3.5 sm:py-2 sm:text-xs [&_a]:text-[#111318] dark:[&_a]:text-[#F1F0ED] [&_a:hover]:underline">
-                  <Link href="/team">Core Team</Link>
-                  <Link href="/contact">Contact</Link>
-                  <Link href="/workspace">Workspace</Link>
-                </div>
+              {/* Monumental Edge-to-Edge Hover Wordmark Bleeding at Bottom Edge */}
+              <div className="relative z-10 mt-6 sm:mt-8">
+                <FooterHoverShowcase bleedBottom />
               </div>
             </div>
 
-            {/* Monumental Flush-Bottom Hover Wordmark Showcase */}
-            <div className="relative z-10 border-t border-black/[0.08] px-2 pt-3 dark:border-white/10 sm:px-5 sm:pt-5">
-              <FooterHoverShowcase bleedBottom />
+            {/* Clean External Meta Strip Outside Rounded Card */}
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-1.5 text-[11px] text-[#6B6E76] dark:text-white/50 sm:mt-4 sm:px-2 sm:text-xs">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="tabular-nums">© 2026 EDC Acropolis</span>
+                <span aria-hidden="true" className="opacity-40">·</span>
+                <Link
+                  href="/developer"
+                  className="inline-flex items-center gap-1 transition-colors hover:text-[#111318] dark:hover:text-white"
+                >
+                  <span>Meet the Developer</span>
+                  <ArrowUpRight className="h-3 w-3" />
+                </Link>
+              </div>
+              <div className="flex items-center gap-2 tabular-nums">
+                <span>Manglia Square, Indore</span>
+                {indoreTime && (
+                  <>
+                    <span aria-hidden="true" className="opacity-40">·</span>
+                    <span>{indoreTime} IST</span>
+                  </>
+                )}
+              </div>
             </div>
           </div>
         )}

@@ -290,10 +290,10 @@ export function FooterHoverShowcase({
   const charLen = displayWord.length;
   const wordFontSize = bleedBottom
     ? charLen <= 5
-      ? 'min(32cqi, 21rem)'
+      ? 'min(34cqi, 24rem)'
       : charLen <= 7
-        ? 'min(26cqi, 19.5rem)'
-        : 'min(20cqi, 18.5rem)'
+        ? 'min(29cqi, 22rem)'
+        : 'min(21.4cqi, 21rem)'
     : charLen <= 5
       ? 'min(30cqi, 17.5rem)'
       : charLen <= 7
@@ -388,7 +388,10 @@ export function FooterHoverShowcase({
 
       {/* Monumental Edge-to-Edge Thunder Display Wordmark */}
       <div
-        className="relative z-10 mt-2 w-full overflow-hidden text-center sm:mt-3"
+        className={cn(
+          'relative z-10 w-full overflow-hidden text-center',
+          bleedBottom ? 'mt-3 sm:mt-4' : 'mt-2 sm:mt-3'
+        )}
         style={{ containerType: 'inline-size' }}
       >
         <h2
@@ -401,7 +404,7 @@ export function FooterHoverShowcase({
           className={cn(
             'm-0 flex w-full items-center justify-center font-black uppercase tracking-[-0.015em] select-none',
             bleedBottom
-              ? 'min-h-[0.78em] translate-y-[16%] pt-[0.04em] leading-[0.78] sm:translate-y-[18%]'
+              ? 'min-h-[0.70em] translate-y-[26%] pt-[0.02em] leading-[0.74] sm:translate-y-[30%]'
               : 'min-h-[0.95em] pt-[0.08em] leading-[0.84]'
           )}
         >
@@ -456,7 +459,7 @@ export function FooterHoverShowcase({
         {bleedBottom && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[46%] bg-gradient-to-t from-[#F5F5F8] via-[#F5F5F8]/55 to-transparent dark:from-[#121316] dark:via-[#121316]/55"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[34%] bg-gradient-to-t from-[#F3F3F5]/85 via-[#F3F3F5]/22 to-transparent dark:from-[#15161A]/85 dark:via-[#15161A]/22"
           />
         )}
       </div>
