@@ -1,10 +1,10 @@
 'use client';
 
 import { useMemo, useState, useEffect, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {
   ArrowRight,
-  ArrowUpRight,
   ChevronLeft,
   ChevronRight,
 } from 'lucide-react';
@@ -27,6 +27,11 @@ import { fetchSiteContentCached } from '../../lib/clientCache';
 
 import { LogoLoop, type LogoNodeItem } from '../ui/LogoLoop';
 import { RollingStat } from '../ui/RollingStat';
+
+const InteractiveParticles = dynamic(
+  () => import('../ui/InteractiveParticles').then((m) => m.InteractiveParticles),
+  { ssr: false }
+);
 
 const LEGACY_PARTNER_LOGO_MAP: Record<string, string> = {
   '/company logo/aiih logo (2).png': '/partners/aiih-foundation.png',
@@ -89,7 +94,6 @@ export default function ReferenceHome({
     logo?: string;
   }>;
 
-  const fokusEvent = events.find((event) => event.slug === (summitConfig.slug || 'fokus-x-e-summit-2026'));
   const [partnersPaused, setPartnersPaused] = useState(false);
 
   // Auto-advance mobile Keynote Speakers showcase
@@ -189,99 +193,25 @@ export default function ReferenceHome({
 
       {/* ── Flagship E-Summit Conclave Section ── */}
       {visibility.summit !== false && (
-      <section id="summit" className="border-b border-[var(--border-hairline)] bg-[var(--surface)]">
-        <div className="mx-auto max-w-[1200px] px-5 py-9 sm:px-6 sm:py-16 lg:py-20">
-          {/* Mobile Editorial Layout */}
-          <div className="sm:hidden space-y-5">
-            <div className="space-y-1.5">
-              <p className="m-0 text-xs font-medium text-[var(--ink-muted)]">
-                Acropolis Indore · Flagship Conclave
-              </p>
-              <h2 className="m-0 font-display text-[2.2rem] font-bold leading-[1.02] tracking-[-0.03em] text-[var(--color-2-mood)]">
-                {summitConfig.title || 'E-Summit'}
-              </h2>
-              <p className="m-0 font-display text-base font-normal text-[var(--ink-secondary)]">
-                {summitConfig.subtitle || 'Annual Entrepreneurship Conclave'}
-              </p>
-            </div>
-
-            <p className="m-0 max-w-[46ch] text-[15px] leading-[1.6] text-[var(--ink-secondary)]">
-              {summitConfig.summary ||
-                'Our annual campus conclave bringing founders, keynote speakers, angel investors, and student builders together at Acropolis Group of Institutions, Indore.'}
-            </p>
-
-            <dl className="m-0 grid grid-cols-2 gap-4 border-y border-[var(--border-hairline)] py-3.5">
-              <div>
-                <dt className="text-xs font-medium text-[var(--ink-muted)]">Schedule</dt>
-                <dd className="m-0 mt-1 text-[13px] font-semibold leading-snug text-[#C01E30] dark:text-[#E67C87]">
-                  {summitConfig.datesText || 'Dates to be announced'}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-[var(--ink-muted)]">Venue</dt>
-                <dd className="m-0 mt-1 text-[13px] font-medium leading-snug text-[var(--color-2-mood)]">
-                  {summitConfig.venue || 'Acropolis Main Auditorium, Indore'}
-                </dd>
-              </div>
-            </dl>
-
-            <Link
-              href={fokusEvent ? `/events/${fokusEvent.slug}` : '/events'}
-              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-lg bg-[#C01E30] px-5 text-sm font-semibold text-white hover:bg-[#9E1625] transition-colors"
-            >
-              <span>View conclave details</span>
-              <ArrowUpRight className="h-4 w-4" strokeWidth={1.75} />
-            </Link>
-          </div>
-
-          {/* Tablet & Desktop Layout (Untouched) */}
-          <div className="hidden sm:grid grid-cols-1 items-start gap-4 sm:gap-8 lg:grid-cols-12 lg:gap-12">
-            <div className="lg:col-span-6">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="m-0">
-                  <span className="font-display block text-[clamp(1.85rem,4.2vw,3.4rem)] font-semibold leading-[1.02] tracking-[-0.03em] text-[var(--color-2-mood)]">
-                    {summitConfig.title || 'E-Summit'}
-                  </span>
-                  <span className="mt-1.5 block font-display text-base font-normal text-[var(--ink-secondary)] sm:mt-2.5 sm:text-xl">
-                    {summitConfig.subtitle || 'Annual Entrepreneurship Conclave'}
-                  </span>
-                </h2>
-                <span className="text-xs font-medium text-[var(--ink-muted)]">
-                  EDC Acropolis · Indore
-                </span>
-              </div>
-              <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-[var(--border-hairline)] pt-3.5 sm:mt-8 sm:gap-6 sm:pt-5">
-                <div>
-                  <dt className="text-xs font-medium text-[var(--ink-muted)]">Schedule</dt>
-                  <dd className="mt-0.5 text-[13px] font-medium text-[#C01E30] dark:text-[#E67C87] sm:mt-1 sm:text-[15px]">
-                    {summitConfig.datesText || 'Dates to be announced'}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-[var(--ink-muted)]">Venue</dt>
-                  <dd className="mt-0.5 text-[13px] font-medium text-[var(--color-2-mood)] sm:mt-1 sm:text-[15px]">
-                    {summitConfig.venue || 'Acropolis Main Auditorium, Indore'}
-                  </dd>
-                </div>
-              </dl>
-            </div>
-            <div className="flex flex-col justify-between lg:col-span-6 lg:border-l lg:border-[var(--border-hairline)] lg:pl-10 xl:pl-12">
-              <p className="max-w-[52ch] text-sm leading-[1.6] text-[var(--ink-secondary)] sm:text-[1.0625rem] sm:leading-[1.7]">
-                {summitConfig.summary ||
-                  'Our annual campus conclave bringing founders, keynote speakers, angel investors, and student builders together at Acropolis Group of Institutions, Indore.'}
-              </p>
-              {fokusEvent && (
-                <div className="mt-4 flex flex-wrap items-center gap-4 sm:mt-8">
-                  <Link
-                    href={`/events/${fokusEvent.slug}`}
-                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-[#C01E30] px-4 text-sm font-medium text-white hover:bg-[#9E1625] transition-colors sm:w-auto"
-                  >
-                    <span>View conclave details</span>
-                    <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
-                  </Link>
-                </div>
-              )}
-            </div>
+      <section
+        id="summit"
+        aria-label={summitConfig.title || 'E-Summit 2026'}
+        className="border-b border-[var(--border-hairline)] bg-[#08090C]"
+      >
+        <div className="mx-auto max-w-[1200px] px-3 py-4 sm:px-6 sm:py-8">
+          <div className="h-[220px] w-full overflow-hidden rounded-2xl border border-white/[0.06] bg-[#08090C] sm:h-[340px] lg:h-[420px]">
+            <InteractiveParticles
+              src="/events/e-summit-2026-crest.png"
+              alt="E-Summit 2026"
+              allowUpload={false}
+              background="#08090C"
+              preserveColor={true}
+              maxDimension={260}
+              size={1.2}
+              randomness={0.55}
+              depth={1.4}
+              touchRadius={0.16}
+            />
           </div>
         </div>
       </section>
