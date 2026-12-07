@@ -73,11 +73,9 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
   const tlRef = useRef<gsap.core.Timeline | null>(null);
   const firstRunRef = useRef(true);
   const mediaSizeRef = useRef(320);
-  // Tracks whether pointerDown began on a collapsed panel so focus doesn't cause accidental 1-tap navigation
-  const pointerDownInactiveRef = useRef<number | null>(null);
-  const isPointerGestureRef = useRef(false);
 
   const count = items.length;
+  const [mounted, setMounted] = useState(false);
   const [isCompactMobile, setIsCompactMobile] = useState(false);
   const [prefersReduced, setPrefersReduced] = useState(false);
   const [active, setActive] = useState(() =>
@@ -85,11 +83,12 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
   );
 
   useEffect(() => {
-    const mobileMq = window.matchMedia('(max-width: 639px)');
+    const mobileMq = window.matchMedia('(max-width: 767px)');
     const motionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
     const sync = () => {
       setIsCompactMobile(mobileMq.matches);
       setPrefersReduced(motionMq.matches);
+      setMounted(true);
     };
     sync();
     mobileMq.addEventListener('change', sync);
@@ -110,32 +109,22 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
 
   const applyLayout = useCallback(
     (animate: boolean) => {
+      if (!mounted) return;
       const panels = panelRefs.current.slice(0, count);
       if (!panels.length) return;
 
       tlRef.current?.kill();
 
-      // Mobile (< 640px) uses fast hardware-friendly CSS height transitions instead of GSAP 3D/filter tweens
+      // Mobile / narrow tablets (< 768px) rely solely on clean CSS height transitions; clear any GSAP inline props
       if (isCompactMobile) {
         panels.forEach((panel, i) => {
-          if (panel) {
-            panel.style.flexGrow = '';
-            panel.style.transform = '';
-          }
+          if (panel) gsap.set(panel, { clearProps: 'all' });
           const media = mediaRefs.current[i];
-          if (media) {
-            media.style.transform = '';
-          }
+          if (media) gsap.set(media, { clearProps: 'all' });
           const bar = barRefs.current[i];
           const text = textRefs.current[i];
-          if (bar) {
-            bar.style.opacity = '';
-            bar.style.transform = '';
-          }
-          if (text) {
-            text.style.opacity = '';
-            text.style.transform = '';
-          }
+          if (bar) gsap.set(bar, { clearProps: 'all' });
+          if (text) gsap.set(text, { clearProps: 'all' });
         });
         return;
       }
@@ -195,6 +184,7 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
       tlRef.current = tl;
     },
     [
+      mounted,
       active,
       count,
       expandRatio,
@@ -213,7 +203,7 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
 
   useEffect(() => {
     const el = rootRef.current;
-    if (!el || count === 0) return;
+    if (!el || count === 0 || !mounted) return;
 
     const measure = () => {
       if (isCompactMobile) {
@@ -233,12 +223,13 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [applyLayout, gap, count, expandRatio, vertical, isCompactMobile]);
+  }, [mounted, applyLayout, gap, count, expandRatio, vertical, isCompactMobile]);
 
   useEffect(() => {
+    if (!mounted) return;
     applyLayout(!firstRunRef.current);
     firstRunRef.current = false;
-  }, [applyLayout]);
+  }, [mounted, applyLayout]);
 
   useEffect(
     () => () => {
@@ -252,30 +243,6 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
   const handleEnter = (i: number, e: React.PointerEvent) => {
     if (e.pointerType === 'touch' || isCompactMobile) return;
     if (trigger === 'hover') setActive(i);
-  };
-
-  const handlePointerDown = (i: number) => {
-    isPointerGestureRef.current = true;
-    pointerDownInactiveRef.current = i !== active ? i : null;
-  };
-
-  const handleFocus = (i: number) => {
-    // Only auto-expand on focus for keyboard navigation; taps handle expansion in onClick
-    if (!isPointerGestureRef.current) {
-      setActive(i);
-    }
-    isPointerGestureRef.current = false;
-  };
-
-  const handleClick = (i: number, e: React.MouseEvent) => {
-    const startedInactive = pointerDownInactiveRef.current === i;
-    pointerDownInactiveRef.current = null;
-    isPointerGestureRef.current = false;
-
-    if (startedInactive || i !== active) {
-      e.preventDefault();
-      setActive(i);
-    }
   };
 
   const handleKeyDown = (i: number, e: React.KeyboardEvent) => {
@@ -330,9 +297,10 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
               <span className="ag-panel__overlay" aria-hidden="true" />
             </span>
             {showLabels && (
-              <span className="ag-panel__label" aria-hidden="true">
+              <span className="ag-panel__label">
                 <span
                   className="ag-panel__bar"
+                  aria-hidden="true"
                   ref={(el) => {
                     barRefs.current[i] = el;
                   }}
@@ -346,11 +314,59 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
                   <span className="ag-panel__text">{item.label}</span>
                   {item.sublabel && <span className="ag-panel__subtext">{item.sublabel}</span>}
                 </span>
-                {item.link && <span className="ag-panel__hint">Open ↗</span>}
+                {isCompactMobile && isActive && item.link ? (
+                  isInternal ? (
+                    <Link
+                      href={item.link}
+                      onClick={(e) => e.stopPropagation()}
+                      className="ag-panel__mobile-action ag-panel__mobile-action--open"
+                    >
+                      Open ↗
+                    </Link>
+                  ) : (
+                    <a
+                      href={item.link}
+                      onClick={(e) => e.stopPropagation()}
+                      className="ag-panel__mobile-action ag-panel__mobile-action--open"
+                    >
+                      Open ↗
+                    </a>
+                  )
+                ) : (
+                  <span className="ag-panel__mobile-action ag-panel__mobile-action--expand" aria-hidden="true">
+                    {isActive ? 'Active' : 'View'}
+                  </span>
+                )}
               </span>
             )}
           </>
         );
+
+        // On mobile (< 768px), separate the full-card expand button from the sibling "Open ↗" link
+        // so there are zero nested interactive elements and zero accidental redirects on tap.
+        if (isCompactMobile || !item.link) {
+          return (
+            <div
+              key={`${item.label ?? 'panel'}-${i}`}
+              ref={(el) => {
+                panelRefs.current[i] = el;
+              }}
+              className={panelClass}
+              style={panelStyle}
+              role="listitem"
+            >
+              <button
+                type="button"
+                onClick={() => setActive(i)}
+                onKeyDown={(e) => handleKeyDown(i, e)}
+                aria-expanded={isActive}
+                aria-label={item.label || item.alt || `Initiative ${i + 1}`}
+                className="absolute inset-0 z-10 h-full w-full cursor-pointer border-0 bg-transparent p-0 focus-visible:outline-none"
+              />
+              {content}
+            </div>
+          );
+        }
 
         if (isInternal && item.link) {
           return (
@@ -362,10 +378,14 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
               href={item.link}
               className={panelClass}
               style={panelStyle}
-              onPointerDown={() => handlePointerDown(i)}
+              onClick={(e) => {
+                if (i !== active) {
+                  e.preventDefault();
+                  setActive(i);
+                }
+              }}
               onPointerEnter={(e) => handleEnter(i, e)}
-              onFocus={() => handleFocus(i)}
-              onClick={(e) => handleClick(i, e)}
+              onFocus={() => setActive(i)}
               onKeyDown={(e) => handleKeyDown(i, e)}
               role="listitem"
               aria-current={isActive ? 'true' : undefined}
@@ -376,50 +396,30 @@ export const AccordionGallery: React.FC<AccordionGalleryProps> = ({
           );
         }
 
-        if (item.link) {
-          return (
-            <a
-              key={`${item.label ?? 'panel'}-${i}`}
-              ref={(el) => {
-                panelRefs.current[i] = el;
-              }}
-              href={item.link}
-              className={panelClass}
-              style={panelStyle}
-              onPointerDown={() => handlePointerDown(i)}
-              onPointerEnter={(e) => handleEnter(i, e)}
-              onFocus={() => handleFocus(i)}
-              onClick={(e) => handleClick(i, e)}
-              onKeyDown={(e) => handleKeyDown(i, e)}
-              role="listitem"
-              aria-current={isActive ? 'true' : undefined}
-              aria-label={item.label || item.alt || `Initiative ${i + 1}`}
-            >
-              {content}
-            </a>
-          );
-        }
-
         return (
-          <div
+          <a
             key={`${item.label ?? 'panel'}-${i}`}
             ref={(el) => {
               panelRefs.current[i] = el;
             }}
+            href={item.link}
             className={panelClass}
             style={panelStyle}
-            onPointerDown={() => handlePointerDown(i)}
+            onClick={(e) => {
+              if (i !== active) {
+                e.preventDefault();
+                setActive(i);
+              }
+            }}
             onPointerEnter={(e) => handleEnter(i, e)}
-            onFocus={() => handleFocus(i)}
-            onClick={(e) => handleClick(i, e)}
+            onFocus={() => setActive(i)}
             onKeyDown={(e) => handleKeyDown(i, e)}
             role="listitem"
-            tabIndex={0}
             aria-current={isActive ? 'true' : undefined}
             aria-label={item.label || item.alt || `Initiative ${i + 1}`}
           >
             {content}
-          </div>
+          </a>
         );
       })}
     </div>
