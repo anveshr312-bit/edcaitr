@@ -179,7 +179,7 @@ export default function DeveloperShowcase({
           frontImage="/developer/front.png"
           backImage="/developer/back.png"
           strapImage="/developer/strap.png"
-          strapColor="#C51E2E"
+          strapColor="#111113"
           cardColor="#141010"
           orientation="portrait"
           finish="glossy"
