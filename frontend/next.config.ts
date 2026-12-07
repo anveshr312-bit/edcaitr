@@ -48,6 +48,15 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: '/developer/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=0, must-revalidate',
+          },
+        ],
+      },
     ];
 
     // Strictly protect Vercel preview deployments from indexing

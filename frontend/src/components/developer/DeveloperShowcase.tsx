@@ -178,7 +178,7 @@ export default function DeveloperShowcase({
         <DynamicLanyard
           frontImage="/developer/front.png"
           backImage="/developer/back.png"
-          strapImage="/developer/strap.png"
+          strapImage="/developer/strap.png?v=3"
           strapColor="#111113"
           cardColor="#141010"
           orientation="portrait"
