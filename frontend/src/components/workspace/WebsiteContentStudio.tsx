@@ -275,7 +275,6 @@ export default function WebsiteContentStudio({
   const contact = content.contact;
   const channels = contact?.channels ?? [];
   const footer = content.footer;
-  const showcaseItems = (footer as any)?.showcaseItems ?? [];
 
   return (
     <div className="space-y-5">
@@ -1722,85 +1721,6 @@ export default function WebsiteContentStudio({
               ))}
             </div>
           </div>
-
-          {showcaseItems.length > 0 && (
-            <div className={`${CARD_CLASS} space-y-4`}>
-              <h2 className="m-0 font-display text-lg font-semibold text-[#202020] dark:text-[#F4F3EF]">
-                Footer Interactive Showcase Tiles ({showcaseItems.length})
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-                {showcaseItems.map((tile: any, idx: number) => (
-                  <div
-                    key={tile.id || idx}
-                    className="rounded-2xl border border-black/[0.08] dark:border-white/[0.1] bg-white/75 dark:bg-[#191817]/75 p-3.5 space-y-2"
-                  >
-                    <div className="grid grid-cols-2 gap-2">
-                      <div>
-                        <label className={LABEL_CLASS}>Big Word</label>
-                        <input
-                          type="text"
-                          value={tile.label}
-                          onChange={(e) =>
-                            updateContent((p) => ({
-                              ...p,
-                              footer: {
-                                ...p.footer,
-                                showcaseItems: ((p.footer as any).showcaseItems ?? []).map(
-                                  (item: any, i: number) =>
-                                    i === idx ? { ...item, label: e.target.value.toUpperCase() } : item
-                                ),
-                              },
-                            }))
-                          }
-                          className={INPUT_CLASS}
-                        />
-                      </div>
-                      <div>
-                        <label className={LABEL_CLASS}>Link Path</label>
-                        <input
-                          type="text"
-                          value={tile.href}
-                          onChange={(e) =>
-                            updateContent((p) => ({
-                              ...p,
-                              footer: {
-                                ...p.footer,
-                                showcaseItems: ((p.footer as any).showcaseItems ?? []).map(
-                                  (item: any, i: number) =>
-                                    i === idx ? { ...item, href: e.target.value } : item
-                                ),
-                              },
-                            }))
-                          }
-                          className={INPUT_CLASS}
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <label className={LABEL_CLASS}>Caption Title</label>
-                      <input
-                        type="text"
-                        value={tile.title}
-                        onChange={(e) =>
-                          updateContent((p) => ({
-                            ...p,
-                            footer: {
-                              ...p.footer,
-                              showcaseItems: ((p.footer as any).showcaseItems ?? []).map(
-                                (item: any, i: number) =>
-                                  i === idx ? { ...item, title: e.target.value } : item
-                              ),
-                            },
-                          }))
-                        }
-                        className={INPUT_CLASS}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </div>
       )}
 

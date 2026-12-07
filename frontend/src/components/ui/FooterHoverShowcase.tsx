@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
-import Link from 'next/link';
 import {
   AnimatePresence,
   motion,
@@ -9,127 +8,177 @@ import {
   useReducedMotion,
   useSpring,
 } from 'motion/react';
-import { ArrowUpRight } from 'lucide-react';
 import { cn } from '../../lib/utils';
 
+export type FooterGraphicShapeId =
+  | 'ideate'
+  | 'build'
+  | 'pitch'
+  | 'connect'
+  | 'lead'
+  | 'impact';
+
 export interface FooterShowcaseItem {
-  id: string;
+  id: FooterGraphicShapeId | string;
   /** Short uppercase word shown in the giant kinetic display heading */
   label: string;
-  /** Full accessible title & micro-caption displayed beneath the wordmark */
+  /** Accessible aria-label describing the pillar */
   title: string;
-  /** Preview image URL */
-  image: string;
-  /** Target navigation URL when clicked/activated */
-  href: string;
+  /** Rounded silhouette utility classes */
+  shapeClass: string;
 }
 
 export interface FooterHoverShowcaseProps {
   items?: FooterShowcaseItem[];
   defaultTitle?: string;
-  defaultSubtitle?: string;
   className?: string;
 }
 
 export const DEFAULT_FOOTER_SHOWCASE_ITEMS: FooterShowcaseItem[] = [
   {
-    id: 'summit',
-    label: 'SUMMIT',
-    title: 'E-Summit Flagship Conclave',
-    image: '/Images/events/edc-event-22.webp',
-    href: '/events',
+    id: 'ideate',
+    label: 'IDEATE',
+    title: 'Ideate — Brainstorming and ideation workshops',
+    shapeClass: 'rounded-full',
   },
   {
-    id: 'pitchbiz',
-    label: 'PITCHBIZ',
-    title: 'PitchBiz Investment Arena',
-    image: '/Images/events/edc-event-07.jpg',
-    href: '/events',
+    id: 'build',
+    label: 'BUILD',
+    title: 'Build — MakerSpace and technical prototypes',
+    shapeClass: 'rounded-[11px] sm:rounded-[18px]',
   },
   {
-    id: 'kriyeta',
-    label: 'KRIYETA',
-    title: 'Kriyeta National Hackathon',
-    image: '/Images/events/edc-event-17.jpg',
-    href: '/events',
+    id: 'pitch',
+    label: 'PITCH',
+    title: 'Pitch — Startup presentations and PitchBiz arena',
+    shapeClass: 'rounded-t-full rounded-b-[10px] sm:rounded-b-[16px]',
   },
   {
-    id: 'aiih-lab',
-    label: 'AIIH LAB',
-    title: 'AIIH Foundation Incubation',
-    image: '/Images/events/edc-event-16.jpg',
-    href: '/about',
+    id: 'connect',
+    label: 'CONNECT',
+    title: 'Connect — Keynote speakers and ecosystem networking',
+    shapeClass: 'rounded-full',
   },
   {
-    id: 'virani',
-    label: 'BALAJI',
-    title: 'Chandubhai Virani Masterclass',
-    image: '/Past Speakers/chandu bhai virani.webp',
-    href: '/#speakers',
+    id: 'lead',
+    label: 'LEAD',
+    title: 'Lead — Core Team coordination and student leadership',
+    shapeClass: 'rounded-tl-[16px] rounded-tr-[6px] rounded-br-[16px] rounded-bl-[6px] sm:rounded-tl-[26px] sm:rounded-tr-[10px] sm:rounded-br-[26px] sm:rounded-bl-[10px]',
   },
   {
-    id: 'piyush',
-    label: 'PIYUSH',
-    title: 'Piyush Mishra Cultural Keynote',
-    image: '/Past Speakers/Piyush Mishra.jpg',
-    href: '/#speakers',
-  },
-  {
-    id: 'entalks',
-    label: 'ENTALKS',
-    title: 'enTALKS Founder Dialogues',
-    image: '/Images/events/edc-event-26.webp',
-    href: '/events',
-  },
-  {
-    id: 'anchors',
-    label: 'ANCHORS',
-    title: 'EDC Core Team & Anchors',
-    image: '/Images/events/edc-event-27.webp',
-    href: '/team',
-  },
-  {
-    id: 'founders',
-    label: 'FOUNDERS',
-    title: 'Campus Startup Community',
-    image: '/Images/events/edc-event-12.jpg',
-    href: '/contact',
+    id: 'impact',
+    label: 'IMPACT',
+    title: 'Impact — Flagship summits and auditorium impact',
+    shapeClass: 'rounded-[14px] sm:rounded-[24px]',
   },
 ];
 
+function PillarGraphic({ id, isActive }: { id: string; isActive: boolean }) {
+  const stroke = 'currentColor';
+  const sizeClass = cn(
+    'transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]',
+    isActive
+      ? 'h-6 w-6 scale-110 sm:h-11 sm:w-11'
+      : 'h-4 w-4 min-[375px]:h-[18px] min-[375px]:w-[18px] sm:h-6 sm:w-6'
+  );
+
+  switch (id) {
+    case 'ideate':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={sizeClass} aria-hidden="true">
+          <circle cx="13" cy="14" r="6.5" stroke={stroke} strokeWidth="2.1" />
+          <circle cx="20.5" cy="18.5" r="5" stroke={stroke} strokeWidth="2.1" opacity="0.72" />
+          <circle cx="22.5" cy="8.5" r="2" fill={stroke} />
+        </svg>
+      );
+    case 'build':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={sizeClass} aria-hidden="true">
+          <rect x="6" y="6" width="8.5" height="8.5" rx="3" fill={stroke} />
+          <rect x="17.5" y="6" width="8.5" height="8.5" rx="4.25" stroke={stroke} strokeWidth="2.1" />
+          <rect x="6" y="17.5" width="8.5" height="8.5" rx="4.25" stroke={stroke} strokeWidth="2.1" opacity="0.75" />
+          <rect x="17.5" y="17.5" width="8.5" height="8.5" rx="3" fill={stroke} opacity="0.85" />
+        </svg>
+      );
+    case 'pitch':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={sizeClass} aria-hidden="true">
+          <rect x="6.5" y="18" width="4.5" height="7" rx="2.25" fill={stroke} opacity="0.65" />
+          <rect x="13.75" y="13" width="4.5" height="12" rx="2.25" fill={stroke} opacity="0.85" />
+          <rect x="21" y="7" width="4.5" height="18" rx="2.25" fill={stroke} />
+        </svg>
+      );
+    case 'connect':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={sizeClass} aria-hidden="true">
+          <rect
+            x="5.5"
+            y="11"
+            width="13"
+            height="10"
+            rx="5"
+            stroke={stroke}
+            strokeWidth="2.1"
+          />
+          <rect
+            x="13.5"
+            y="11"
+            width="13"
+            height="10"
+            rx="5"
+            stroke={stroke}
+            strokeWidth="2.1"
+            opacity="0.78"
+          />
+        </svg>
+      );
+    case 'lead':
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={sizeClass} aria-hidden="true">
+          <path
+            d="M8.5 20.5L16 8.5L23.5 20.5"
+            stroke={stroke}
+            strokeWidth="2.4"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <circle cx="16" cy="22.5" r="2.5" fill={stroke} />
+        </svg>
+      );
+    case 'impact':
+    default:
+      return (
+        <svg viewBox="0 0 32 32" fill="none" className={sizeClass} aria-hidden="true">
+          <circle cx="16" cy="16" r="10.5" stroke={stroke} strokeWidth="1.9" opacity="0.55" />
+          <circle cx="16" cy="16" r="6.2" stroke={stroke} strokeWidth="2.1" opacity="0.85" />
+          <circle cx="16" cy="16" r="2.6" fill={stroke} />
+        </svg>
+      );
+  }
+}
+
 /**
- * Original interactive footer showcase featuring expandable square thumbnails,
- * spring-damped cursor follower badge, and split-character Motion wordmark transitions.
+ * Skiper6-inspired interactive footer showcase featuring rounded geometric vector graphics,
+ * spring cursor follower on desktop, tap + slide-scrub touch support on mobile,
+ * and split-character kinetic wordmark transitions with zero redirects.
  */
 export function FooterHoverShowcase({
   items = DEFAULT_FOOTER_SHOWCASE_ITEMS,
-  defaultTitle = 'EDC AITR',
-  defaultSubtitle = 'Hover or focus a pillar to preview · Tap to explore',
+  defaultTitle = 'EDC ACROPOLIS',
   className,
 }: FooterHoverShowcaseProps) {
   const prefersReducedMotion = useReducedMotion();
   const showcaseRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
-  const tileRefs = useRef<Array<HTMLAnchorElement | null>>([]);
   const lastPointerTypeRef = useRef<string>('mouse');
+  const isTouchScrubbingRef = useRef(false);
 
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [badgeVisible, setBadgeVisible] = useState(false);
   const [isCompactMobile, setIsCompactMobile] = useState(false);
-  const isPointerGestureRef = useRef(false);
-  const pointerDownInactiveRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const mq = window.matchMedia('(max-width: 639px)');
-    const sync = () => setIsCompactMobile(mq.matches);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, []);
 
   const headingId = useId();
 
-  // Raw pointer coordinates inside showcaseRef
   const rawX = useMotionValue(0);
   const rawY = useMotionValue(0);
 
@@ -140,12 +189,22 @@ export function FooterHoverShowcase({
   const cursorX = useSpring(rawX, springConfig);
   const cursorY = useSpring(rawY, springConfig);
 
-  // Dismiss touch/keyboard selection when tapping outside the showcase or pressing Escape
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 639px)');
+    const sync = () => setIsCompactMobile(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
+  // Dismiss touch/keyboard selection when tapping outside the rounded strip or pressing Escape
   useEffect(() => {
     if (activeIndex === null) return;
 
     const handleDocPointerDown = (e: PointerEvent) => {
-      if (showcaseRef.current && !showcaseRef.current.contains(e.target as Node)) {
+      const target = e.target as Node | null;
+      const insideStrip = Boolean(target && stripRef.current?.contains(target));
+      if (!insideStrip) {
         setActiveIndex(null);
         setBadgeVisible(false);
       }
@@ -166,29 +225,17 @@ export function FooterHoverShowcase({
     };
   }, [activeIndex]);
 
-  const updateBadgeToTile = useCallback((index: number) => {
-    const container = showcaseRef.current;
-    const tile = tileRefs.current[index];
-    if (!container || !tile) return;
-    const containerRect = container.getBoundingClientRect();
-    const tileRect = tile.getBoundingClientRect();
-    // Anchor top-left of the badge near the tile center so it sits cleanly at bottom-right
-    rawX.set(tileRect.left - containerRect.left + tileRect.width * 0.48);
-    rawY.set(tileRect.top - containerRect.top + tileRect.height * 0.48);
-  }, [rawX, rawY]);
-
   const handleContainerPointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       lastPointerTypeRef.current = e.pointerType;
-      if (e.pointerType === 'touch') return;
+      if (e.pointerType === 'touch' || isCompactMobile) return;
       const container = showcaseRef.current;
       if (!container) return;
       const rect = container.getBoundingClientRect();
-      // Subtle positive offset keeps the portrait center clear under the cursor
-      rawX.set(e.clientX - rect.left + 4);
-      rawY.set(e.clientY - rect.top + 4);
+      rawX.set(e.clientX - rect.left + 8);
+      rawY.set(e.clientY - rect.top + 8);
     },
-    [rawX, rawY]
+    [isCompactMobile, rawX, rawY]
   );
 
   const handleStripPointerLeave = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
@@ -198,58 +245,39 @@ export function FooterHoverShowcase({
   }, []);
 
   const handleTilePointerEnter = useCallback(
-    (index: number, e: React.PointerEvent<HTMLAnchorElement>) => {
+    (index: number, e: React.PointerEvent<HTMLButtonElement>) => {
       lastPointerTypeRef.current = e.pointerType;
-      if (e.pointerType === 'touch') return;
+      if (e.pointerType === 'touch' || isCompactMobile) return;
       setActiveIndex(index);
       setBadgeVisible(true);
     },
-    []
+    [isCompactMobile]
   );
 
-  const handleTileFocus = useCallback(
-    (index: number) => {
-      if (isPointerGestureRef.current) {
-        isPointerGestureRef.current = false;
-        return;
-      }
-      setActiveIndex(index);
-      setBadgeVisible(true);
-      updateBadgeToTile(index);
-    },
-    [updateBadgeToTile]
-  );
-
-  const handleTileBlur = useCallback((e: React.FocusEvent<HTMLAnchorElement>) => {
-    if (stripRef.current && !stripRef.current.contains(e.relatedTarget as Node | null)) {
-      setActiveIndex(null);
-      setBadgeVisible(false);
+  // Mobile touch-scrub: sliding finger across the horizontal strip previews shapes in real time
+  const handleStripTouchMove = useCallback((e: React.TouchEvent<HTMLDivElement>) => {
+    const touch = e.touches[0];
+    if (!touch) return;
+    isTouchScrubbingRef.current = true;
+    const hit = document.elementFromPoint(touch.clientX, touch.clientY);
+    const btn = hit?.closest('[data-showcase-idx]') as HTMLElement | null;
+    if (!btn) return;
+    const idx = Number(btn.dataset.showcaseIdx);
+    if (!Number.isNaN(idx)) {
+      setActiveIndex(idx);
     }
   }, []);
 
   const handleTileClick = useCallback(
-    (index: number, e: React.MouseEvent<HTMLAnchorElement>) => {
-      const startedInactive = pointerDownInactiveRef.current === index;
-      pointerDownInactiveRef.current = null;
-      isPointerGestureRef.current = false;
-
-      // On touch devices / non-hover viewports, first tap expands & previews;
-      // second tap follows the link naturally. Keyboard Enter/Space always follows immediately.
-      const hasFineHover =
-        typeof window !== 'undefined' &&
-        window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-      const isTouchPreviewMode =
-        lastPointerTypeRef.current !== 'keyboard' &&
-        (lastPointerTypeRef.current === 'touch' || !hasFineHover || isCompactMobile);
-
-      if (isTouchPreviewMode && (startedInactive || activeIndex !== index)) {
-        e.preventDefault();
-        setActiveIndex(index);
-        setBadgeVisible(true);
-        window.requestAnimationFrame(() => updateBadgeToTile(index));
+    (index: number) => {
+      if (isTouchScrubbingRef.current) {
+        isTouchScrubbingRef.current = false;
+        return;
       }
+      // Toggle cleanly on click/tap without any redirect
+      setActiveIndex((prev) => (prev === index ? null : index));
     },
-    [activeIndex, isCompactMobile, updateBadgeToTile]
+    []
   );
 
   const activeItem = activeIndex !== null ? items[activeIndex] ?? null : null;
@@ -263,101 +291,98 @@ export function FooterHoverShowcase({
       aria-labelledby={headingId}
       onPointerMove={handleContainerPointerMove}
       className={cn(
-        'relative flex w-full flex-col items-center justify-center overflow-visible pt-2 pb-1 sm:pt-3 sm:pb-2',
+        'relative flex w-full flex-col items-center justify-center overflow-visible py-1 sm:py-2',
         className
       )}
     >
-      {/* Floating Cursor-Tracking Action Circle */}
+      {/* Floating Cursor-Tracking Graphic Orb (Desktop fine-pointer hover only) */}
       <AnimatePresence>
-        {badgeVisible && activeItem && (
+        {!isCompactMobile && badgeVisible && activeItem && (
           <motion.div
-            key="cursor-action-badge"
+            key="cursor-graphic-orb"
             aria-hidden="true"
             initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.45 }}
             animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, scale: 1 }}
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.45 }}
-            transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-            style={{
-              x: cursorX,
-              y: cursorY,
-            }}
-            className="pointer-events-none absolute top-0 left-0 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[#C01E30] text-white shadow-[0_14px_34px_-6px_rgba(192,30,48,0.55)] ring-2 ring-white/25 dark:bg-[#E11D48] dark:shadow-[0_14px_34px_-6px_rgba(225,29,72,0.6)] sm:h-[88px] sm:w-[88px]"
+            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            style={{ x: cursorX, y: cursorY }}
+            className="pointer-events-none absolute top-0 left-0 z-30 hidden h-[76px] w-[76px] items-center justify-center rounded-full bg-[#C01E30]/95 text-white shadow-[0_14px_34px_-6px_rgba(192,30,48,0.5)] ring-2 ring-white/25 dark:bg-[#E11D48]/95 sm:flex"
           >
-            <ArrowUpRight className="h-6 w-6 stroke-[2.25] sm:h-9 sm:w-9" />
+            <PillarGraphic id={activeItem.id} isActive={false} />
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Center-Aligned Expandable Thumbnail Strip */}
-      <nav aria-label="Featured EDC pillars">
-        <div
-          ref={stripRef}
-          onPointerLeave={handleStripPointerLeave}
-          className="relative z-20 flex min-h-[104px] flex-wrap items-center justify-center gap-2 px-1 sm:min-h-[116px] sm:flex-nowrap sm:gap-2.5"
-        >
-          {items.map((item, idx) => {
-            const isActive = activeIndex === idx;
-            return (
-              <Link
-                key={item.id}
-                ref={(el) => {
-                  tileRefs.current[idx] = el;
-                }}
-                href={item.href}
-                aria-label={`${item.title} (${item.label})`}
-                onPointerEnter={(e) => handleTilePointerEnter(idx, e)}
-                onPointerDown={(e) => {
-                  lastPointerTypeRef.current = e.pointerType;
-                  isPointerGestureRef.current = true;
-                  pointerDownInactiveRef.current = activeIndex !== idx ? idx : null;
-                }}
-                onKeyDown={() => {
-                  lastPointerTypeRef.current = 'keyboard';
-                  isPointerGestureRef.current = false;
-                  pointerDownInactiveRef.current = null;
-                }}
-                onFocus={() => handleTileFocus(idx)}
-                onBlur={handleTileBlur}
-                onClick={(e) => handleTileClick(idx, e)}
-                className="group relative block shrink-0 touch-manipulation rounded-[10px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C01E30] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F5F8] dark:focus-visible:ring-[#FB3748] dark:focus-visible:ring-offset-[#121316]"
+      {/* Center-Aligned Single-Row Rounded Graphic Strip (Tap & Slide on Touch, Hover on Desktop) */}
+      <div
+        ref={stripRef}
+        role="group"
+        aria-label="Interactive EDC pillars"
+        onPointerLeave={handleStripPointerLeave}
+        onTouchMove={handleStripTouchMove}
+        onTouchEnd={() => {
+          window.setTimeout(() => {
+            isTouchScrubbingRef.current = false;
+          }, 50);
+        }}
+        className="relative z-20 flex min-h-[66px] w-full flex-nowrap items-center justify-center gap-1.5 touch-pan-y min-[375px]:gap-2 sm:min-h-[116px] sm:gap-3"
+      >
+        {items.map((item, idx) => {
+          const isActive = activeIndex === idx;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              data-showcase-idx={idx}
+              aria-pressed={isActive}
+              aria-label={item.title}
+              onPointerEnter={(e) => handleTilePointerEnter(idx, e)}
+              onPointerDown={(e) => {
+                lastPointerTypeRef.current = e.pointerType;
+              }}
+              onFocus={() => {
+                if (lastPointerTypeRef.current !== 'touch') {
+                  setActiveIndex(idx);
+                }
+              }}
+              onBlur={(e) => {
+                if (stripRef.current && !stripRef.current.contains(e.relatedTarget as Node | null)) {
+                  setActiveIndex(null);
+                  setBadgeVisible(false);
+                }
+              }}
+              onClick={() => handleTileClick(idx)}
+              className="group relative flex shrink-0 touch-manipulation items-center justify-center border-0 bg-transparent p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C01E30] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F5F8] dark:focus-visible:ring-[#FB3748] dark:focus-visible:ring-offset-[#121316]"
+            >
+              <span
+                className={cn(
+                  'relative flex items-center justify-center overflow-hidden border transition-[width,height,background-color,border-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none cursor-pointer',
+                  item.shapeClass,
+                  isActive
+                    ? 'h-[56px] w-[56px] min-[375px]:h-[62px] min-[375px]:w-[62px] border-[#C01E30] bg-[#C01E30] text-white shadow-[0_12px_28px_-8px_rgba(192,30,48,0.55)] sm:h-[108px] sm:w-[108px] dark:border-[#FB7185]/70 dark:bg-[#E11D48]'
+                    : 'h-[36px] w-[36px] min-[375px]:h-[40px] min-[375px]:w-[40px] border-black/10 bg-[#E9EAEF] text-[#171920] hover:border-[#C01E30]/40 sm:h-[54px] sm:w-[54px] dark:border-white/15 dark:bg-[#1E2027] dark:text-[#ECEEF2]'
+                )}
               >
-                <div
-                  className={cn(
-                    'relative overflow-hidden rounded-[10px] border transition-[width,height,border-color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none',
-                    isActive
-                      ? 'h-[72px] w-[72px] border-[#C01E30]/75 shadow-[0_10px_24px_-8px_rgba(192,30,48,0.4)] sm:h-[108px] sm:w-[108px] dark:border-[#FB3748]/80'
-                      : 'h-[44px] w-[44px] border-black/10 bg-black/5 sm:h-[52px] sm:w-[52px] dark:border-white/15 dark:bg-white/5'
-                  )}
-                >
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={item.image}
-                    alt={item.title}
-                    loading="lazy"
-                    className={cn(
-                      'h-full w-full object-cover transition-transform duration-300',
-                      isActive ? 'scale-[1.03]' : 'scale-100'
-                    )}
-                  />
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
+                <PillarGraphic id={item.id} isActive={isActive} />
+              </span>
+            </button>
+          );
+        })}
+      </div>
 
-      {/* Split-Character Kinetic Wordmark Display */}
-      <div className="relative z-10 mt-3 w-full overflow-hidden text-center sm:mt-4">
+      {/* Split-Character Kinetic Wordmark Display (Zero Pills Beneath) */}
+      <div className="relative z-10 mt-2.5 w-full overflow-hidden text-center sm:mt-3.5">
         <h2
           id={headingId}
           aria-live="polite"
-          className="font-display m-0 flex min-h-[1.02em] w-full items-center justify-center text-[clamp(2.9rem,15.2vw,10.75rem)] font-extrabold uppercase leading-[0.9] tracking-[-0.045em] select-none"
+          className="font-display m-0 flex min-h-[1.02em] w-full items-center justify-center text-[clamp(1.85rem,9vw,6.8rem)] font-extrabold uppercase leading-[0.92] tracking-[-0.04em] select-none"
         >
-          <span className="sr-only">
-            {activeItem ? `${activeItem.label} — ${activeItem.title}` : defaultTitle}
-          </span>
+          <span className="sr-only">{activeItem ? activeItem.label : defaultTitle}</span>
 
-          <AnimatePresence mode={isCompactMobile || prefersReducedMotion ? 'wait' : 'popLayout'} initial={false}>
+          <AnimatePresence
+            mode={isCompactMobile || prefersReducedMotion ? 'wait' : 'popLayout'}
+            initial={false}
+          >
             <motion.span
               key={wordKey}
               aria-hidden="true"
@@ -388,7 +413,7 @@ export function FooterHoverShowcase({
                         animate={{ y: '0%', opacity: 1 }}
                         exit={{ y: '-55%', opacity: 0 }}
                         transition={{
-                          duration: 0.26,
+                          duration: 0.24,
                           delay: i * 0.016,
                           ease: [0.22, 1, 0.36, 1],
                         }}
@@ -400,40 +425,6 @@ export function FooterHoverShowcase({
             </motion.span>
           </AnimatePresence>
         </h2>
-
-        {/* Accessible Dynamic Caption / Touch Follow Link */}
-        <div className="mt-2 flex min-h-[26px] items-center justify-center sm:mt-3">
-          <AnimatePresence mode="wait" initial={false}>
-            {activeItem ? (
-              <motion.div
-                key={`caption-${activeItem.id}`}
-                initial={{ opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -4 }}
-                transition={{ duration: 0.18 }}
-              >
-                <Link
-                  href={activeItem.href}
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#C01E30]/25 bg-[#C01E30]/10 px-3 py-0.5 text-xs font-medium text-[#C01E30] transition-colors hover:bg-[#C01E30]/18 dark:border-[#FB7185]/45 dark:bg-[#FB3748]/20 dark:text-[#FFE4E8] dark:hover:bg-[#FB3748]/30"
-                >
-                  <span>{activeItem.title}</span>
-                  <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </motion.div>
-            ) : (
-              <motion.p
-                key="caption-idle"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.18 }}
-                className="m-0 text-xs tracking-wide text-[#55565A] dark:text-white/55"
-              >
-                {defaultSubtitle}
-              </motion.p>
-            )}
-          </AnimatePresence>
-        </div>
       </div>
     </section>
   );
