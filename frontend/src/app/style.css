@@ -15,6 +15,48 @@
   --color-border: var(--border-strong);
 }
 
+@layer components {
+  .home-shell {
+    width: 100%;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  .home-wide {
+    width: 100%;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+
+  @media (min-width: 640px) {
+    .home-shell {
+      width: min(94vw, 1920px);
+      padding-inline: 0;
+    }
+
+    .home-wide {
+      width: min(96vw, 2048px);
+      padding-inline: 0;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .home-shell {
+      width: min(92vw, 1920px);
+    }
+  }
+
+  @media (min-width: 1280px) {
+    .home-shell {
+      width: min(88vw, 1920px);
+    }
+
+    .home-wide {
+      width: min(94vw, 2048px);
+    }
+  }
+}
+
 @layer base {
 /*
  * MOOD: Clean Studio Alabaster (#FAFAFC) + Obsidian Ink (#111318)

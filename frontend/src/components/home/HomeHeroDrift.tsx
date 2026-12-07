@@ -124,7 +124,7 @@ export function HomeHeroDrift({ initialContent }: { initialContent?: any }) {
           aria-hidden="true"
           className="hero-scrim pointer-events-none absolute inset-0"
         />
-        <div className="relative z-10 mx-auto flex max-w-[1200px] flex-col items-center px-4 py-10 text-center sm:px-6 sm:py-20 lg:py-24">
+        <div className="home-shell relative z-10 flex flex-col items-center px-4 py-10 text-center sm:px-0 sm:py-16 lg:py-20">
           <div className="w-full max-w-[1060px] text-[clamp(2rem,4.9vw,4.35rem)]">
             <KineticHeading
               as="h1"

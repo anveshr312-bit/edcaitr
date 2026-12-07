@@ -198,7 +198,7 @@ export default function ReferenceHome({
       <section
         id="summit"
         aria-label={summitConfig.title || 'E-Summit 2026 Coming Soon'}
-        className="mx-auto flex h-[200px] w-full max-w-[1200px] flex-col items-center justify-center gap-1.5 overflow-x-clip bg-[var(--color-1-mood)] px-4 sm:h-[316px] sm:gap-2 sm:px-6 lg:h-[328px]"
+        className="home-shell flex h-[200px] flex-col items-center justify-center gap-1.5 overflow-x-clip bg-[var(--color-1-mood)] px-4 sm:h-[316px] sm:gap-2 sm:px-0 lg:h-[328px]"
       >
         <div className="relative h-[112px] w-full max-w-[330px] sm:h-[188px] sm:max-w-[600px] lg:h-[200px] lg:max-w-[660px]">
           <InteractiveParticles
@@ -227,8 +227,8 @@ export default function ReferenceHome({
       )}
 
       {visibility.metrics !== false && (
-      <section id="metrics" className="mx-auto max-w-[1200px] px-5 py-9 sm:px-6 sm:py-20 lg:py-24">
-        <div className="mb-5 flex flex-col justify-between gap-2 border-b border-[var(--border-hairline)] pb-4 sm:mb-8 sm:gap-4 sm:pb-6 md:flex-row md:items-end">
+      <section id="metrics" className="home-shell py-9 sm:py-12 lg:py-14">
+        <div className="mb-5 flex flex-col justify-between gap-2 border-b border-[var(--border-hairline)] pb-4 sm:mb-7 sm:gap-4 sm:pb-5 md:flex-row md:items-end">
           <h2 className="font-display m-0 text-[1.65rem] sm:text-[clamp(1.5rem,3vw,2.35rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--color-2-mood)]">
             {content.sectionHeaders?.metrics?.title || 'Numbers We Hit'}
           </h2>
@@ -335,45 +335,50 @@ export default function ReferenceHome({
       )}
 
       {visibility.initiatives !== false && (
-      <section id="initiatives" className="mx-auto max-w-[1200px] px-5 py-9 sm:px-6 sm:pb-20 sm:pt-0 lg:pb-24 border-t border-[var(--border-hairline)] sm:border-t-0">
-        <div className="mb-5 flex flex-col justify-between gap-2 border-b border-[var(--border-hairline)] pb-4 sm:mb-8 sm:flex-row sm:items-end sm:gap-4 sm:pb-6">
-          <h2 className="font-display m-0 text-[1.65rem] sm:text-[clamp(1.5rem,3vw,2.35rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--color-2-mood)]">
-            {content.sectionHeaders?.initiatives?.title || 'Our Initiatives'}
-          </h2>
-          <Link href="/events" className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-1.5 self-start whitespace-nowrap text-sm font-medium text-[var(--color-2-mood)] transition-colors hover:text-[#C01E30] sm:self-auto">
-            {content.sectionHeaders?.initiatives?.calendarLinkText || 'View event calendar'} <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
-          </Link>
+      <section id="initiatives" className="w-full py-9 border-t border-[var(--border-hairline)] sm:border-t-0 sm:pt-2 sm:pb-12 lg:pb-14">
+        <div className="home-shell">
+          <div className="mb-5 flex flex-col justify-between gap-2 border-b border-[var(--border-hairline)] pb-4 sm:mb-7 sm:flex-row sm:items-end sm:gap-4 sm:pb-5">
+            <h2 className="font-display m-0 text-[1.65rem] sm:text-[clamp(1.5rem,3vw,2.35rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--color-2-mood)]">
+              {content.sectionHeaders?.initiatives?.title || 'Our Initiatives'}
+            </h2>
+            <Link href="/events" className="inline-flex min-h-[44px] sm:min-h-0 items-center gap-1.5 self-start whitespace-nowrap text-sm font-medium text-[var(--color-2-mood)] transition-colors hover:text-[#C01E30] sm:self-auto">
+              {content.sectionHeaders?.initiatives?.calendarLinkText || 'View event calendar'} <ArrowRight className="h-4 w-4" strokeWidth={1.5} />
+            </Link>
+          </div>
         </div>
 
-        {/* React Bits AccordionGallery (Responsive Horizontal Desktop / Vertical Mobile) */}
-        <AccordionGallery
-          items={galleryItems}
-          defaultIndex={1}
-          expandRatio={0.52}
-          height={460}
-          gap={10}
-          radius={16}
-          accentColor="#C01E30"
-          overlayColor="#060010"
-          textColor="#ffffff"
-          trigger="hover"
-        />
+        {/* React Bits AccordionGallery (Extended fluid width on desktop, preserved mobile) */}
+        <div className="home-wide">
+          <AccordionGallery
+            items={galleryItems}
+            defaultIndex={1}
+            expandRatio={0.52}
+            height={460}
+            gap={10}
+            radius={16}
+            accentColor="#C01E30"
+            overlayColor="#060010"
+            textColor="#ffffff"
+            trigger="hover"
+          />
+        </div>
       </section>
       )}
 
       {/* ── Featured Content: Keynote Speakers Archive ── */}
       {visibility.speakers !== false && (
-      <section id="speakers" className="mx-auto max-w-[1200px] px-5 py-9 sm:px-6 sm:py-20 lg:py-24 border-t border-[var(--border-hairline)] sm:border-t-0">
-        <div className="mb-5 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-3 border-b border-[var(--border-hairline)] pb-4 sm:mb-8 sm:pb-6">
-          <h2 className="font-display m-0 text-[1.65rem] sm:text-[clamp(1.5rem,3vw,2.35rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--color-2-mood)]">
-            {content.sectionHeaders?.speakers?.title || 'Guests We Hosted'}
-          </h2>
-          <span className="text-xs font-medium text-[var(--ink-muted)] tabular-nums shrink-0">
-            {content.sectionHeaders?.speakers?.badge || `${speakersList.length} speakers`}
-          </span>
-        </div>
+      <section id="speakers" className="w-full py-9 border-t border-[var(--border-hairline)] sm:border-t-0 sm:py-12 lg:py-14">
+        <div className="home-shell">
+          <div className="mb-5 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-3 border-b border-[var(--border-hairline)] pb-4 sm:mb-7 sm:pb-5">
+            <h2 className="font-display m-0 text-[1.65rem] sm:text-[clamp(1.5rem,3vw,2.35rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--color-2-mood)]">
+              {content.sectionHeaders?.speakers?.title || 'Guests We Hosted'}
+            </h2>
+            <span className="text-xs font-medium text-[var(--ink-muted)] tabular-nums shrink-0">
+              {content.sectionHeaders?.speakers?.badge || `${speakersList.length} speakers`}
+            </span>
+          </div>
 
-        {/* Mobile Editorial Split Feature & Portrait Strip */}
+          {/* Mobile Editorial Split Feature & Portrait Strip */}
         <div
           className="sm:hidden space-y-4"
           onTouchStart={() => setMobileSpeakerPaused(true)}
@@ -480,11 +485,12 @@ export default function ReferenceHome({
               );
             })}
           </div>
+          </div>
         </div>
 
-        {/* Tablet & Desktop Coverflow (mounted only outside mobile viewports after hydration) */}
+        {/* Tablet & Desktop Coverflow (extends past standard content bounds) */}
         {hydrated && viewport !== 'mobile' && (
-          <div className="hidden sm:block">
+          <div className="hidden sm:block w-full max-w-[2200px] mx-auto overflow-x-clip">
             <GuestCoverflow guests={speakersList} autoplay={!reducedMotion} continuousSpeed={0.38} />
           </div>
         )}
@@ -493,17 +499,18 @@ export default function ReferenceHome({
 
       {/* ── Separate Dedicated Angel Investors & VCs Section ── */}
       {visibility.investors !== false && (
-      <section id="investors" className="mx-auto max-w-[1200px] px-5 py-9 border-t border-[var(--border-hairline)] sm:px-6 sm:py-20 lg:py-24">
-        <div className="mb-5 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-3 border-b border-[var(--border-hairline)] pb-4 sm:mb-8 sm:pb-6">
-          <h2 className="font-display m-0 text-[1.65rem] sm:text-[clamp(1.5rem,3vw,2.35rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--color-2-mood)]">
-            {content.sectionHeaders?.investors?.title || 'Angel Investors & VCs'}
-          </h2>
-          <span className="text-xs font-medium text-[var(--ink-muted)] tabular-nums shrink-0">
-            {content.sectionHeaders?.investors?.badge || `${investorsList.length} partners`}
-          </span>
-        </div>
+      <section id="investors" className="w-full py-9 border-t border-[var(--border-hairline)] sm:py-12 lg:py-14">
+        <div className="home-shell">
+          <div className="mb-5 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between sm:gap-3 border-b border-[var(--border-hairline)] pb-4 sm:mb-7 sm:pb-5">
+            <h2 className="font-display m-0 text-[1.65rem] sm:text-[clamp(1.5rem,3vw,2.35rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--color-2-mood)]">
+              {content.sectionHeaders?.investors?.title || 'Angel Investors & VCs'}
+            </h2>
+            <span className="text-xs font-medium text-[var(--ink-muted)] tabular-nums shrink-0">
+              {content.sectionHeaders?.investors?.badge || `${investorsList.length} partners`}
+            </span>
+          </div>
 
-        {/* Mobile Editorial Horizontal Venture Partner Track */}
+          {/* Mobile Editorial Horizontal Venture Partner Track */}
         <div
           ref={mobileInvestorsRef}
           onTouchStart={() => setMobileInvestorPaused(true)}
@@ -540,11 +547,12 @@ export default function ReferenceHome({
               </div>
             </article>
           ))}
+          </div>
         </div>
 
-        {/* Tablet & Desktop 3D Slideshow (mounted only outside mobile viewports after hydration) */}
+        {/* Tablet & Desktop 3D Slideshow (extends past standard content bounds) */}
         {hydrated && viewport !== 'mobile' && (
-          <div className="hidden sm:flex w-full sm:h-[540px] md:h-[580px] relative items-center justify-center">
+          <div className="hidden sm:flex w-full max-w-[2200px] mx-auto overflow-x-clip sm:h-[510px] md:h-[530px] relative items-center justify-center">
             <Smooth3DSlideshow
               slides={investorSlides}
               cardWidth={viewport === 'tablet' ? 360 : 420}
@@ -565,47 +573,47 @@ export default function ReferenceHome({
       )}
 
       {visibility.partners !== false && (
-      <section className="mb-4 border-y border-[var(--border-hairline)] bg-[var(--surface)] sm:mb-16">
-        <div className="mx-auto max-w-[1200px] px-5 py-9 sm:px-6 sm:py-16 lg:py-20">
-          <div className="mb-5 flex flex-col justify-between gap-2 border-b border-[var(--border-hairline)] pb-4 sm:mb-8 sm:flex-row sm:items-end sm:gap-3 sm:pb-6"><h2 className="font-display m-0 text-[1.65rem] sm:text-[clamp(1.5rem,3vw,2.35rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--color-2-mood)]">{(content.sectionHeaders as any)?.partners?.title || 'Organisations That Back Us'}</h2>{!reducedMotion && <p className="hidden sm:block m-0 text-xs text-[var(--ink-muted)]">Drag or swipe · <button type="button" className="px-1.5 py-0.5 underline" aria-pressed={partnersPaused} onClick={() => setPartnersPaused(value => !value)}>{partnersPaused ? 'Resume motion' : 'Pause motion'}</button></p>}</div>
+      <section className="mb-4 border-y border-[var(--border-hairline)] bg-[var(--surface)] sm:mb-10">
+        <div className="py-9 sm:py-12 lg:py-14">
+          <div className="home-shell">
+            <div className="mb-5 flex flex-col justify-between gap-2 border-b border-[var(--border-hairline)] pb-4 sm:mb-7 sm:flex-row sm:items-end sm:gap-3 sm:pb-5"><h2 className="font-display m-0 text-[1.65rem] sm:text-[clamp(1.5rem,3vw,2.35rem)] font-semibold leading-[1.1] tracking-[-0.025em] text-[var(--color-2-mood)]">{(content.sectionHeaders as any)?.partners?.title || 'Organisations That Back Us'}</h2>{!reducedMotion && <p className="hidden sm:block m-0 text-xs text-[var(--ink-muted)]">Drag or swipe · <button type="button" className="px-1.5 py-0.5 underline" aria-pressed={partnersPaused} onClick={() => setPartnersPaused(value => !value)}>{partnersPaused ? 'Resume motion' : 'Pause motion'}</button></p>}</div>
 
-          {/* Mobile Horizontally Scrollable Architectural Logo Showcase */}
-          <div className="sm:hidden">
-            <div className="-mx-5 flex items-center gap-6 overflow-x-auto snap-x snap-mandatory px-5 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="region" aria-label="Institutional and investor partner organizations">
-              {partnersList.map((partner) => (
-                <div
-                  key={partner.name}
-                  className="flex shrink-0 snap-start items-center gap-3.5 pr-6 border-r border-[var(--border-hairline)] last:border-r-0"
-                >
-                  {partner.logo && (
-                    <div className="flex h-16 w-36 shrink-0 items-center justify-center rounded-xl border border-black/[0.08] bg-white p-2.5 shadow-xs">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={resolvePartnerLogoSrc(partner.logo)}
-                        alt={`${partner.name} logo`}
-                        loading="eager"
-                        decoding="async"
-                        className="h-full w-full object-contain"
-                      />
+            {/* Mobile Horizontally Scrollable Architectural Logo Showcase */}
+            <div className="sm:hidden">
+              <div className="-mx-5 flex items-center gap-6 overflow-x-auto snap-x snap-mandatory px-5 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="region" aria-label="Institutional and investor partner organizations">
+                {partnersList.map((partner) => (
+                  <div
+                    key={partner.name}
+                    className="flex shrink-0 snap-start items-center gap-3.5 pr-6 border-r border-[var(--border-hairline)] last:border-r-0"
+                  >
+                    {partner.logo && (
+                      <div className="flex h-16 w-36 shrink-0 items-center justify-center rounded-xl border border-black/[0.08] bg-white p-2.5 shadow-xs">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={resolvePartnerLogoSrc(partner.logo)}
+                          alt={`${partner.name} logo`}
+                          loading="eager"
+                          decoding="async"
+                          className="h-full w-full object-contain"
+                        />
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <p className="m-0 whitespace-nowrap font-display text-[15px] font-semibold leading-tight text-[var(--color-2-mood)]">
+                        {partner.name}
+                      </p>
+                      <p className="mt-0.5 mb-0 whitespace-nowrap text-xs text-[var(--ink-muted)]">
+                        {partner.role}
+                      </p>
                     </div>
-                  )}
-                  <div className="min-w-0">
-                    <p className="m-0 whitespace-nowrap font-display text-[15px] font-semibold leading-tight text-[var(--color-2-mood)]">
-                      {partner.name}
-                    </p>
-                    <p className="mt-0.5 mb-0 whitespace-nowrap text-xs text-[var(--ink-muted)]">
-                      {partner.role}
-                    </p>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-          </div>
 
-          {/* Tablet & Desktop Partner Display */}
-          <div className="hidden sm:block">
-            {reducedMotion || partnersPaused ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-6 lg:grid-cols-3">
+            {/* Tablet & Desktop Paused / Reduced-Motion Grid */}
+            {(reducedMotion || partnersPaused) && (
+              <div className="hidden sm:grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-6 lg:grid-cols-3">
                 {partnersList.map((partner) => (
                   <div key={partner.name} className="flex items-center gap-4 border-l border-[var(--border-hairline)] py-1.5 pl-4 sm:pl-5">
                     {partner.logo && (
@@ -627,10 +635,15 @@ export default function ReferenceHome({
                   </div>
                 ))}
               </div>
-              ) : hydrated && viewport !== 'mobile' ? (
-                <LogoLoop logos={partnerLogos} speed={36} gap={40} logoHeight={88} hoverSpeed={0} fadeOut={false} scaleOnHover={false} draggable ariaLabel="Institutional and investor partner organizations" />
-              ) : null}
+            )}
           </div>
+
+          {/* Edge-to-edge Tablet & Desktop Partner Marquee */}
+          {!(reducedMotion || partnersPaused) && hydrated && viewport !== 'mobile' && (
+            <div className="hidden sm:block w-full max-w-[2560px] mx-auto overflow-x-clip">
+              <LogoLoop logos={partnerLogos} speed={36} gap={40} logoHeight={88} hoverSpeed={0} fadeOut={false} scaleOnHover={false} draggable ariaLabel="Institutional and investor partner organizations" />
+            </div>
+          )}
         </div>
       </section>
       )}
