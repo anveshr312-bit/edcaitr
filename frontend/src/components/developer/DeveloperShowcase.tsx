@@ -31,8 +31,8 @@ export const DEVELOPER_LINKS: Required<DeveloperLinksConfig> = {
   portfolioUrl: process.env.NEXT_PUBLIC_DEVELOPER_PORTFOLIO || '',
 };
 
-const DESKTOP_ANCHOR: [number, number] = [0, 3.4];
-const MOBILE_ANCHOR: [number, number] = [0, 3.35];
+const DESKTOP_LANYARD_ANCHOR = 0.58;
+const MOBILE_LANYARD_ANCHOR = 0.62;
 
 function GitHubMonoIcon() {
   return (
@@ -173,6 +173,33 @@ export default function DeveloperShowcase({
         </div>
       </motion.div>
 
+      {/* Interactive 3D Hanging Lanyard Stage (Full Viewport — zero edge clipping) */}
+      <div className="pointer-events-auto absolute inset-0 z-20">
+        <DynamicLanyard
+          frontImage="/developer/front.png"
+          backImage="/developer/back.png"
+          strapImage="/developer/strap.png"
+          strapColor="#C51E2E"
+          cardColor="#141010"
+          orientation="portrait"
+          finish="glossy"
+          metal="silver"
+          cornerRadius={0.55}
+          strapWidth={isCompactMobile ? 0.68 : 0.78}
+          size={isCompactMobile ? 0.42 : 0.54}
+          anchor={isCompactMobile ? MOBILE_LANYARD_ANCHOR : DESKTOP_LANYARD_ANCHOR}
+          strapLength={isCompactMobile ? 0.82 : 0.46}
+          breeze={0.35}
+          interactive={true}
+          intro={false}
+          damping={0.55}
+          elasticity={0.5}
+          gravity={1}
+          flipTrigger={flipTrigger}
+          onFlipChange={setIsFlipped}
+        />
+      </div>
+
       {/* 2. Minimal Transparent 3-Part Header */}
       <motion.header
         {...(prefersReducedMotion
@@ -182,11 +209,11 @@ export default function DeveloperShowcase({
               animate: { opacity: 1, y: 0 },
               transition: { duration: 0.45, delay: 0.12, ease: [0.22, 1, 0.36, 1] },
             })}
-        className="relative z-30 mx-auto flex h-14 w-full max-w-[1440px] shrink-0 items-center justify-between px-5 sm:h-16 sm:px-10 lg:px-14"
+        className="pointer-events-none relative z-30 mx-auto flex h-14 w-full max-w-[1440px] shrink-0 items-center justify-between px-5 sm:h-16 sm:px-10 lg:px-14"
       >
         <Link
           href="/"
-          className="inline-flex items-center gap-2 text-xs font-medium text-[#E8E5DF]/80 transition-colors hover:text-[#E8E5DF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C51E2E]/60 rounded-full py-1 px-1 no-underline sm:text-[13px]"
+          className="pointer-events-auto inline-flex items-center gap-2 text-xs font-medium text-[#E8E5DF]/80 transition-colors hover:text-[#E8E5DF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C51E2E]/60 rounded-full py-1 px-1 no-underline sm:text-[13px]"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
           <span>Back to EDC</span>
@@ -194,7 +221,7 @@ export default function DeveloperShowcase({
 
         <Link
           href="/"
-          className="inline-flex items-center gap-2 text-sm font-semibold tracking-tight text-[#E8E5DF] no-underline sm:text-[15px]"
+          className="pointer-events-auto inline-flex items-center gap-2 text-sm font-semibold tracking-tight text-[#E8E5DF] no-underline sm:text-[15px]"
           aria-label="EDC Acropolis Home"
         >
           <EdcMark className="h-4.5 w-auto sm:h-5" color="#C51E2E" ariaHidden />
@@ -209,38 +236,43 @@ export default function DeveloperShowcase({
       </motion.header>
 
       {/* 3. Asymmetric 3-Zone Desktop Stage / Recomposed Mobile Layout */}
-      <main className="relative z-20 mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-[minmax(0,1fr)] items-center px-5 pb-5 pt-1 sm:px-10 lg:grid-cols-12 lg:gap-4 lg:px-14 lg:pb-0 lg:pt-0">
+      <main className="pointer-events-none relative mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-[minmax(0,1fr)] items-center px-5 pb-5 pt-1 sm:px-10 lg:grid-cols-12 lg:gap-4 lg:px-14 lg:pb-0 lg:pt-0">
         {/* Zone 1 (Left ~38%): Headline, Divider, Credit & Social Links */}
         <div className="order-1 flex min-w-0 flex-col items-start justify-center lg:col-span-5 lg:pr-6">
-          <motion.h1
-            {...fadeProps(0.2)}
-            className="font-sans m-0 flex flex-col text-[#E8E5DF] select-none"
-          >
-            <span className="text-[clamp(2.35rem,7.2vw,6.1rem)] font-light leading-[0.98] tracking-[-0.035em] text-[#E8E5DF]">
-              Behind the
-            </span>
-            <span className="text-[clamp(2.75rem,8.4vw,7rem)] font-extrabold leading-[0.9] tracking-[-0.04em] text-[#E8E5DF]">
-              pixels.
-            </span>
-          </motion.h1>
+          <div className="relative z-10 pointer-events-none">
+            <motion.h1
+              {...fadeProps(0.2)}
+              className="font-sans m-0 flex flex-col text-[#E8E5DF] select-none"
+            >
+              <span className="text-[clamp(2.05rem,7.2vw,6.1rem)] font-light leading-[0.98] tracking-[-0.035em] text-[#E8E5DF]">
+                Behind the
+              </span>
+              <span className="text-[clamp(2.45rem,8.4vw,7rem)] font-extrabold leading-[0.9] tracking-[-0.04em] text-[#E8E5DF]">
+                pixels.
+              </span>
+            </motion.h1>
 
-          <motion.div
-            {...fadeProps(0.28)}
-            aria-hidden="true"
-            className="mt-4 h-[2.5px] w-16 rounded-full bg-gradient-to-r from-[#C51E2E] via-[#C51E2E] to-transparent sm:mt-6 sm:w-20"
-          />
+            <motion.div
+              {...fadeProps(0.28)}
+              aria-hidden="true"
+              className="mt-3.5 h-[2.5px] w-14 rounded-full bg-gradient-to-r from-[#C51E2E] via-[#C51E2E] to-transparent sm:mt-6 sm:w-20"
+            />
 
-          <motion.div {...fadeProps(0.35)} className="mt-4 space-y-0.5 text-sm sm:mt-6 sm:text-[17px]">
-            <p className="m-0 font-normal leading-snug text-[#A5A19F]">
-              Designed and developed by
-            </p>
-            <p className="m-0 font-semibold leading-snug text-[#E8E5DF]">
-              Anvesh Rathore.
-            </p>
-          </motion.div>
+            <motion.div {...fadeProps(0.35)} className="mt-3.5 space-y-0.5 text-[13px] sm:mt-6 sm:text-[17px]">
+              <p className="m-0 max-w-[165px] font-normal leading-snug text-[#A5A19F] sm:max-w-none">
+                Designed and developed by
+              </p>
+              <p className="m-0 font-semibold leading-snug text-[#E8E5DF]">
+                Anvesh Rathore.
+              </p>
+            </motion.div>
+          </div>
 
           {/* Desktop Social Links Row (Hidden on mobile where pills sit cleanly below lanyard) */}
-          <motion.div {...fadeProps(0.42)} className="mt-6 hidden flex-wrap items-center gap-2.5 lg:flex">
+          <motion.div
+            {...fadeProps(0.42)}
+            className="pointer-events-auto relative z-30 mt-6 hidden flex-wrap items-center gap-2.5 lg:flex"
+          >
             {socialItems.map((item) =>
               item.url ? (
                 <a
@@ -274,60 +306,36 @@ export default function DeveloperShowcase({
           </motion.div>
 
           {configHint && (
-            <p className="mt-2.5 hidden text-[11px] text-[#A5A19F] lg:block" role="status">
+            <p className="relative z-30 mt-2.5 hidden text-[11px] text-[#A5A19F] lg:block" role="status">
               {configHint}
             </p>
           )}
         </div>
 
-        {/* Zone 2 (Centre-Right ~40%): Interactive 3D Hanging Lanyard */}
-        <div className="relative order-2 flex h-[410px] min-w-0 w-full -mt-3 flex-col items-center justify-center sm:h-[450px] lg:col-span-5 lg:-mt-14 lg:h-[calc(100svh+10px)]">
-          <div className="relative h-full w-full min-w-0">
-            <DynamicLanyard
-              frontImage="/developer/front.png"
-              backImage="/developer/back.png"
-              strapImage="/developer/strap.png"
-              strapColor="#C51E2E"
-              cardColor="#141010"
-              orientation="portrait"
-              finish="glossy"
-              metal="silver"
-              size={isCompactMobile ? 1.04 : 1.0}
-              anchor={isCompactMobile ? MOBILE_ANCHOR : DESKTOP_ANCHOR}
-              strapLength={isCompactMobile ? 2.15 : 2.45}
-              breeze={true}
-              interactive={true}
-              intro={true}
-              damping={0.94}
-              elasticity={0.22}
-              gravity={9.8}
-              flipTrigger={flipTrigger}
-              onFlipChange={setIsFlipped}
-            />
-          </div>
-
+        {/* Zone 2 (Centre-Right ~40%): Flow Spacer & Status Dots (Lanyard renders edge-to-edge above) */}
+        <div className="relative z-10 order-2 flex h-[390px] min-w-0 w-full flex-col items-center justify-end sm:h-[430px] lg:col-span-5 lg:h-[calc(100svh+10px)]">
           {/* Mobile inline subtle hint near badge */}
-          <p className="pointer-events-none -mt-3 mb-2 text-[11px] italic tracking-wide text-[#A5A19F]/85 lg:hidden">
+          <p className="pointer-events-none mb-1.5 text-[11px] italic tracking-wide text-[#A5A19F]/85 lg:hidden">
             Drag, swing or tap to flip the card.
           </p>
+        </div>
 
-          {/* Subtle bottom face indicator dots */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none hidden items-center justify-center gap-2 lg:absolute lg:bottom-8 lg:flex"
-          >
-            <span
-              className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${
-                !isFlipped ? 'bg-[#C51E2E]' : 'bg-white/25'
-              }`}
-            />
-            <span
-              className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${
-                isFlipped ? 'bg-[#C51E2E]' : 'bg-white/25'
-              }`}
-            />
-            <span className="h-1.5 w-1.5 rounded-full bg-white/15" />
-          </div>
+        {/* Subtle bottom face indicator dots aligned under the desktop card anchor */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none relative z-10 hidden items-center justify-center gap-2 lg:absolute lg:bottom-8 lg:left-[58%] lg:flex lg:-translate-x-1/2"
+        >
+          <span
+            className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${
+              !isFlipped ? 'bg-[#C51E2E]' : 'bg-white/25'
+            }`}
+          />
+          <span
+            className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${
+              isFlipped ? 'bg-[#C51E2E]' : 'bg-white/25'
+            }`}
+          />
+          <span className="h-1.5 w-1.5 rounded-full bg-white/15" />
         </div>
 
         {/* Zone 3 (Far-Right ~22%): Handwritten Interaction Annotation */}
@@ -340,7 +348,7 @@ export default function DeveloperShowcase({
                 transition: { duration: 0.6, delay: 0.72, ease: 'easeOut' },
               })}
           aria-hidden="true"
-          className="pointer-events-none order-3 hidden select-none flex-col items-start justify-center lg:col-span-2 lg:flex lg:-translate-x-5 lg:-translate-y-6"
+          className="pointer-events-none relative z-10 order-3 hidden select-none flex-col items-start justify-center lg:col-span-2 lg:flex lg:-translate-x-5 lg:-translate-y-6"
         >
           <p
             className="m-0 -rotate-6 text-[17px] leading-snug tracking-wide text-[#E8E5DF]/85"
@@ -374,7 +382,7 @@ export default function DeveloperShowcase({
         {/* Mobile Bottom Compact Row of Social Pills */}
         <motion.div
           {...fadeProps(0.42)}
-          className="order-4 flex min-w-0 w-full flex-wrap items-center justify-center gap-2 pt-1 lg:hidden"
+          className="pointer-events-auto relative z-30 order-4 flex min-w-0 w-full flex-wrap items-center justify-center gap-2 pt-1 lg:hidden"
         >
           {socialItems.map((item) =>
             item.url ? (

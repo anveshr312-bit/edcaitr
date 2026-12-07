@@ -1,657 +1,1497 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, type CSSProperties } from 'react';
 import * as THREE from 'three';
+
 import './Lanyard.css';
 
 export type LanyardOrientation = 'portrait' | 'landscape';
-export type LanyardFinish = 'glossy' | 'matte';
-export type LanyardMetal = 'silver' | 'gold' | 'dark';
+export type LanyardFinish = 'glossy' | 'matte' | 'holographic' | 'metallic';
+export type LanyardMetal = 'silver' | 'gold' | 'graphite';
+export type LanyardAnchor = 'left' | 'center' | 'right' | number;
 
 export interface LanyardProps {
   frontImage?: string;
   backImage?: string;
-  strapImage?: string;
-  strapColor?: string;
+  imageFit?: 'cover' | 'contain';
   cardColor?: string;
   orientation?: LanyardOrientation;
   finish?: LanyardFinish;
-  metal?: LanyardMetal;
+  cornerRadius?: number;
   size?: number;
-  anchor?: [number, number];
+  anchor?: LanyardAnchor;
   strapLength?: number;
-  breeze?: boolean;
-  interactive?: boolean;
-  intro?: boolean;
+  strapImage?: string;
+  strapColor?: string;
+  strapWidth?: number;
+  metal?: LanyardMetal;
+  gravity?: number;
   damping?: number;
   elasticity?: number;
-  gravity?: number;
+  breeze?: number | boolean;
+  interactive?: boolean;
+  intro?: boolean;
   className?: string;
+  style?: CSSProperties;
   flipTrigger?: number;
-  onFlipChange?: (isFlipped: boolean) => void;
+  onFlipChange?: (flipped: boolean) => void;
 }
 
-const DRAG_THRESHOLD_PX = 6;
-const STRAP_SEGMENTS = 22;
+const CARD_SIZES: Record<LanyardOrientation, [number, number]> = {
+  portrait: [1.6, 2.25],
+  landscape: [2.25, 1.6],
+};
+const ANCHORS: Record<'left' | 'center' | 'right', number> = {
+  left: 0.27,
+  center: 0.5,
+  right: 0.73,
+};
+const THICKNESS = 0.018;
+const BEVEL = 0.007;
+const JOINTS = 4;
+const NODE_WEIGHT = 1 / 0.05;
+const MAX_STEP = 1 / 960;
+const ITERATIONS = 2;
+const SAMPLES = 72;
+const FOV = 24;
+const STRAP_WIDTH = 0.36;
+const RING_RADIUS = 0.095;
+const RING_TUBE = 0.0135;
+const EYELET_RADIUS = 0.036;
+const CLAMP_BODY = 0.15;
+const FACE_WIDTH = 1024;
 
-function createRoundedCardShape(width: number, height: number, radius: number, includeSlot: boolean): THREE.Shape {
-  const hw = width / 2;
-  const hh = height / 2;
-  const r = Math.min(radius, hw * 0.4, hh * 0.4);
+const FINISHES: Record<
+  LanyardFinish,
+  {
+    roughness: number;
+    metalness: number;
+    clearcoat: number;
+    clearcoatRoughness: number;
+    foil: number;
+    anisotropy: number;
+  }
+> = {
+  glossy: { roughness: 0.42, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06, foil: 0, anisotropy: 0 },
+  matte: { roughness: 0.85, metalness: 0, clearcoat: 0, clearcoatRoughness: 0.6, foil: 0, anisotropy: 0 },
+  holographic: { roughness: 0.3, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04, foil: 1, anisotropy: 0 },
+  metallic: { roughness: 0.36, metalness: 0.75, clearcoat: 0.5, clearcoatRoughness: 0.18, foil: 0, anisotropy: 0.7 },
+};
+
+const BAND_COLUMNS = [0, 0.07, 0.93, 1];
+const BAND_BEND = [-0.95, -0.28, 0.28, 0.95];
+const FLIP_SPIN = 9;
+
+const FOIL_VERTEX_HEAD = `
+varying vec2 vFoilUv;
+varying vec3 vFoilX;
+varying vec3 vFoilY;
+`;
+
+const FOIL_VERTEX_BODY = `
+vFoilUv = uv;
+vFoilX = normalize((modelViewMatrix * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
+vFoilY = normalize((modelViewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+`;
+
+const FOIL_FRAGMENT_HEAD = `
+uniform float foilStrength;
+uniform float foilAspect;
+uniform vec3 foilKey;
+uniform vec3 foilFill;
+uniform vec3 foilTop;
+varying vec2 vFoilUv;
+varying vec3 vFoilX;
+varying vec3 vFoilY;
+
+float foilHash(vec2 p) {
+  p = fract(p * vec2(234.34, 435.345));
+  p += dot(p, p + 34.23);
+  return fract(p.x * p.y);
+}
+
+float foilBump(float t, float center, float width) {
+  float x = (t - center) / width;
+  return max(0.0, 1.0 - x * x);
+}
+
+vec3 foilSpectrum(float t) {
+  return vec3(
+    foilBump(t, 0.82, 0.32) + 0.4 * foilBump(t, 0.02, 0.12),
+    foilBump(t, 0.5, 0.26),
+    foilBump(t, 0.18, 0.24)
+  );
+}
+
+vec3 foilGrating(float u, float spacing) {
+  vec3 color = vec3(0.0);
+  for (int m = 1; m <= 2; m++) {
+    float order = float(m);
+    float t = (spacing * abs(u) / order - 0.38) / 0.32;
+    color += foilSpectrum(t) / order;
+  }
+  return color;
+}
+
+vec3 foilShard(vec2 p) {
+  vec2 base = floor(p);
+  float best = 9.0;
+  float edge = 9.0;
+  vec2 id = base;
+  for (int j = -1; j <= 1; j++) {
+    for (int i = -1; i <= 1; i++) {
+      vec2 cell = base + vec2(float(i), float(j));
+      vec2 site = cell + vec2(foilHash(cell), foilHash(cell + 7.31)) * 0.9 + 0.05;
+      float d = length(site - p);
+      if (d < best) {
+        edge = best;
+        best = d;
+        id = cell;
+      } else if (d < edge) {
+        edge = d;
+      }
+    }
+  }
+  return vec3(foilHash(id + 3.17), foilHash(id + 11.73), edge - best);
+}
+`;
+
+const FOIL_FRAGMENT_BODY = `
+if (foilStrength > 0.0) {
+  vec3 foilView = normalize(vViewPosition);
+  vec3 foilNormal = normalize(normal);
+  vec2 foilP = vec2(vFoilUv.x, vFoilUv.y * foilAspect);
+  vec3 shard = foilShard(foilP * 26.0);
+  vec2 ray = foilP - vec2(-1.6, 2.6 * foilAspect);
+  float angle = atan(ray.y, ray.x) + (shard.x - 0.5) * 0.16;
+  vec3 grating = normalize(vFoilX * cos(angle) + vFoilY * sin(angle));
+  float spacing = 1.7 * (0.95 + shard.y * 0.1);
+  vec3 rainbow = foilGrating(dot(foilKey + foilView, grating), spacing);
+  rainbow += 0.6 * foilGrating(dot(foilTop + foilView, grating), spacing);
+  rainbow *= 0.8 + 0.2 * smoothstep(0.0, 0.04, shard.z);
+  rainbow = max(rainbow - 0.35 * min(rainbow.r, min(rainbow.g, rainbow.b)), 0.0);
+  vec2 grid = foilP * 64.0;
+  vec2 cell = floor(grid);
+  vec2 jitter = vec2(foilHash(cell + 1.7), foilHash(cell + 9.2));
+  float flake = smoothstep(0.32, 0.06, length(fract(grid) - jitter * 0.6 - 0.2)) * step(0.45, foilHash(cell + 4.4));
+  vec3 facet = normalize(foilNormal + (vFoilX * (jitter.x - 0.5) + vFoilY * (jitter.y - 0.5)) * 0.8);
+  float glint = pow(max(dot(reflect(-foilKey, facet), foilView), 0.0), 28.0);
+  glint += 0.7 * pow(max(dot(reflect(-foilTop, facet), foilView), 0.0), 28.0);
+  float fine = 1.0 - smoothstep(0.35, 0.9, max(fwidth(grid.x), fwidth(grid.y)));
+  vec3 sparkle = flake * glint * fine * (vec3(0.7) + foilGrating(dot(foilKey + foilView, grating) + jitter.x * 0.4, spacing));
+  float ink = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+  float foil = foilStrength * (0.08 + 0.92 * smoothstep(0.04, 0.7, ink));
+  float facing = clamp(dot(foilNormal, foilView), 0.0, 1.0);
+  float tint = clamp(dot(rainbow, vec3(0.4)), 0.0, 1.0);
+  outgoingLight = outgoingLight * (1.0 - foil * (0.3 + 0.32 * tint)) + (rainbow * 0.62 * (0.4 + 0.6 * facing) + sparkle * 1.6) * foil;
+}
+`;
+
+const METALS: Record<LanyardMetal, { color: string; roughness: number }> = {
+  silver: { color: '#d9dce2', roughness: 0.16 },
+  gold: { color: '#e4b965', roughness: 0.2 },
+  graphite: { color: '#4d4f55', roughness: 0.28 },
+};
+
+type RgbTuple = [number, number, number];
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+
+const parseColor = (value: string, fallback: RgbTuple): RgbTuple => {
+  try {
+    const ctx = document.createElement('canvas').getContext('2d');
+    if (!ctx) return fallback;
+    ctx.fillStyle = '#000000';
+    ctx.fillStyle = value;
+    const resolved = ctx.fillStyle;
+    if (resolved.startsWith('#')) {
+      const n = parseInt(resolved.slice(1), 16);
+      return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+    }
+    const parts = resolved.match(/[\d.]+/g);
+    if (!parts || parts.length < 3) return fallback;
+    return [Number(parts[0]) / 255, Number(parts[1]) / 255, Number(parts[2]) / 255];
+  } catch {
+    return fallback;
+  }
+};
+
+const luminance = (rgb: RgbTuple) => 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+const toCss = (rgb: RgbTuple, alpha = 1) =>
+  `rgba(${Math.round(rgb[0] * 255)}, ${Math.round(rgb[1] * 255)}, ${Math.round(rgb[2] * 255)}, ${alpha})`;
+
+const seeded = (start: number) => {
+  let state = start >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+const traceRoundedRect = (path: THREE.Path, x: number, y: number, width: number, height: number, radius: number) => {
+  const r = Math.max(0, Math.min(radius, width / 2, height / 2));
+  const k = r * 0.4477;
+  path.moveTo(x + r, y);
+  path.lineTo(x + width - r, y);
+  path.bezierCurveTo(x + width - k, y, x + width, y + k, x + width, y + r);
+  path.lineTo(x + width, y + height - r);
+  path.bezierCurveTo(x + width, y + height - k, x + width - k, y + height, x + width - r, y + height);
+  path.lineTo(x + r, y + height);
+  path.bezierCurveTo(x + k, y + height, x, y + height - k, x, y + height - r);
+  path.lineTo(x, y + r);
+  path.bezierCurveTo(x, y + k, x + k, y, x + r, y);
+};
+
+const loadImage = (cache: Map<string, Promise<HTMLImageElement | null>>, url?: string): Promise<HTMLImageElement | null> => {
+  if (!url) return Promise.resolve(null);
+  const cached = cache.get(url);
+  if (cached) return cached;
+  const promise = new Promise<HTMLImageElement | null>((resolve) => {
+    const image = new Image();
+    image.crossOrigin = 'anonymous';
+    image.decoding = 'async';
+    image.onload = () => resolve(image);
+    image.onerror = () => resolve(null);
+    image.src = url;
+  });
+  cache.set(url, promise);
+  return promise;
+};
+
+interface CardLayout {
+  width: number;
+  height: number;
+  radius: number;
+  slot: { width: number; height: number; y: number };
+  ringY: number;
+  hangY: number;
+}
+
+const cardLayout = (orientation: LanyardOrientation, cornerRadius: number): CardLayout => {
+  const [width, height] = CARD_SIZES[orientation] || CARD_SIZES.portrait;
+  const radius = mix(0.03, Math.min(width, height) * 0.2, clamp(cornerRadius, 0, 1));
+  const slot = { width: 0.34, height: 0.07, y: height / 2 - 0.13 };
+  const ringY = height / 2 - 0.055;
+  return { width, height, radius, slot, ringY, hangY: ringY + RING_RADIUS };
+};
+
+const buildCardGeometry = (layout: CardLayout) => {
+  const { width, height, radius, slot } = layout;
+  const outline = new THREE.Shape();
+  traceRoundedRect(
+    outline,
+    -width / 2 + BEVEL,
+    -height / 2 + BEVEL,
+    width - BEVEL * 2,
+    height - BEVEL * 2,
+    Math.max(radius - BEVEL, 0.005)
+  );
+  const hole = new THREE.Path();
+  traceRoundedRect(
+    hole,
+    -slot.width / 2 - BEVEL,
+    slot.y - slot.height / 2 - BEVEL,
+    slot.width + BEVEL * 2,
+    slot.height + BEVEL * 2,
+    slot.height / 2 + BEVEL
+  );
+  outline.holes.push(hole);
+  const body = new THREE.ExtrudeGeometry(outline, {
+    depth: THICKNESS,
+    bevelEnabled: true,
+    bevelThickness: BEVEL,
+    bevelSize: BEVEL,
+    bevelSegments: 5,
+    curveSegments: 24,
+  });
+  body.translate(0, 0, -THICKNESS / 2);
+  const face = new THREE.ShapeGeometry(outline, 24);
+  const position = face.getAttribute('position');
+  const uv = face.getAttribute('uv');
+  for (let i = 0; i < position.count; i++) {
+    uv.setXY(i, (position.getX(i) + width / 2) / width, (position.getY(i) + height / 2) / height);
+  }
+  uv.needsUpdate = true;
+  return { body, face };
+};
+
+const buildClampGeometry = (width: number) => {
   const shape = new THREE.Shape();
+  const w = width * 1.16;
+  traceRoundedRect(shape, -w / 2 + 0.014, -CLAMP_BODY / 2 + 0.014, w - 0.028, CLAMP_BODY - 0.028, 0.024);
+  const geometry = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.02,
+    bevelEnabled: true,
+    bevelThickness: 0.014,
+    bevelSize: 0.014,
+    bevelSegments: 6,
+    curveSegments: 10,
+  });
+  geometry.translate(0, 0, -0.01);
+  return geometry;
+};
 
-  shape.moveTo(-hw + r, -hh);
-  shape.lineTo(hw - r, -hh);
-  shape.quadraticCurveTo(hw, -hh, hw, -hh + r);
-  shape.lineTo(hw, hh - r);
-  shape.quadraticCurveTo(hw, hh, hw - r, hh);
-  shape.lineTo(-hw + r, hh);
-  shape.quadraticCurveTo(-hw, hh, -hw, hh - r);
-  shape.lineTo(-hw, -hh + r);
-  shape.quadraticCurveTo(-hw, -hh, -hw + r, -hh);
-
-  if (includeSlot) {
-    const slotW = width * 0.24;
-    const slotH = height * 0.038;
-    const slotY = hh - height * 0.068;
-    const sr = slotH / 2;
-    const hole = new THREE.Path();
-    hole.moveTo(-slotW / 2 + sr, slotY - sr);
-    hole.lineTo(slotW / 2 - sr, slotY - sr);
-    hole.absarc(slotW / 2 - sr, slotY, sr, -Math.PI / 2, Math.PI / 2, false);
-    hole.lineTo(-slotW / 2 + sr, slotY + sr);
-    hole.absarc(-slotW / 2 + sr, slotY, sr, Math.PI / 2, (Math.PI * 3) / 2, false);
-    shape.holes.push(hole);
+const buildBandGeometry = (count: number) => {
+  const columns = BAND_COLUMNS.length;
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * columns * 3), 3));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(count * columns * 3), 3));
+  geometry.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(count * columns * 2), 2));
+  const index: number[] = [];
+  for (let i = 0; i < count - 1; i++) {
+    for (let c = 0; c < columns - 1; c++) {
+      const a = i * columns + c;
+      index.push(a, a + columns, a + 1, a + 1, a + columns, a + columns + 1);
+    }
   }
+  geometry.setIndex(index);
+  return geometry;
+};
 
-  return shape;
+const buildEnvironment = (renderer: THREE.WebGLRenderer) => {
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0.035, 0.035, 0.04);
+  const geometry = new THREE.PlaneGeometry(1, 1);
+  const materials: THREE.MeshBasicMaterial[] = [];
+  const panel = (intensity: number, position: [number, number, number], scale: [number, number], rotation = 0) => {
+    const material = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(intensity, intensity, intensity),
+      side: THREE.DoubleSide,
+    });
+    materials.push(material);
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.set(...position);
+    mesh.scale.set(scale[0], scale[1], 1);
+    mesh.lookAt(0, 0, 0);
+    mesh.rotateZ(rotation);
+    scene.add(mesh);
+  };
+  panel(2.6, [0, 4.5, 8], [9, 4]);
+  panel(6, [-5.5, 0.5, 7], [0.9, 14]);
+  panel(4, [5, -0.5, 8], [0.6, 14]);
+  panel(3.5, [0, -1, 9], [24, 0.35], Math.PI / 3);
+  panel(2.5, [1, 2.5, 9], [24, 0.2], Math.PI / 3);
+  panel(1.4, [0, 6, -6], [12, 4]);
+  panel(0.5, [0, -7, 1], [16, 6]);
+  panel(0.9, [8, 0, -2], [4, 10]);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const target = pmrem.fromScene(scene, 0.035);
+  pmrem.dispose();
+  geometry.dispose();
+  materials.forEach((material) => material.dispose());
+  return target;
+};
+
+const makeCanvasTexture = (canvas: HTMLCanvasElement, anisotropy: number) => {
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = anisotropy;
+  return texture;
+};
+
+const buildGrainTexture = () => {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return new THREE.CanvasTexture(canvas);
+  const random = seeded(7);
+  const field = Float32Array.from({ length: size * size }, () => random());
+  const height = (x: number, y: number) => {
+    let sum = 0;
+    for (let j = -1; j <= 1; j++) {
+      for (let i = -1; i <= 1; i++) sum += field[((y + j + size) % size) * size + ((x + i + size) % size)];
+    }
+    return (sum / 9) * 1.6;
+  };
+  const image = ctx.createImageData(size, size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const nx = height((x - 1 + size) % size, y) - height((x + 1) % size, y);
+      const ny = height(x, (y - 1 + size) % size) - height(x, (y + 1) % size);
+      const length = Math.hypot(nx, ny, 1);
+      const i = (y * size + x) * 4;
+      image.data[i] = ((nx / length) * 0.5 + 0.5) * 255;
+      image.data[i + 1] = ((ny / length) * 0.5 + 0.5) * 255;
+      image.data[i + 2] = ((1 / length) * 0.5 + 0.5) * 255;
+      image.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.repeat.set(5, 7);
+  return texture;
+};
+
+const buildWeaveTexture = () => {
+  const size = 128;
+  const threads = 8;
+  const random = seeded(19);
+  const fiber = Float32Array.from({ length: size * size }, () => random());
+  const profile = (f: number) => Math.sqrt(Math.max(0, 1 - 4 * f * f));
+  const height = (x: number, y: number) => {
+    const px = ((x % size) + size) % size;
+    const py = ((y % size) + size) % size;
+    const u = (px / size) * threads;
+    const v = (py / size) * threads;
+    const cu = Math.floor(u);
+    const cv = Math.floor(v);
+    const fu = u - cu - 0.5;
+    const fv = v - cv - 0.5;
+    const lift = (cu + cv) % 2 === 0;
+    const warp = profile(fu) * (0.55 + 0.45 * Math.cos(fv * Math.PI * (lift ? 1 : 0.6)));
+    const weft = profile(fv) * (0.55 + 0.45 * Math.cos(fu * Math.PI * (lift ? 0.6 : 1)));
+    return (lift ? Math.max(warp, weft * 0.7) : Math.max(weft, warp * 0.7)) + fiber[py * size + px] * 0.08;
+  };
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const nx = (height(x - 1, y) - height(x + 1, y)) * 1.6;
+      const ny = (height(x, y - 1) - height(x, y + 1)) * 1.6;
+      const length = Math.hypot(nx, ny, 1);
+      const i = (y * size + x) * 4;
+      data[i] = ((nx / length) * 0.5 + 0.5) * 255;
+      data[i + 1] = ((ny / length) * 0.5 + 0.5) * 255;
+      data[i + 2] = ((1 / length) * 0.5 + 0.5) * 255;
+      data[i + 3] = 255;
+    }
+  }
+  const texture = new THREE.DataTexture(data, size, size);
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
+  return texture;
+};
+
+const drawFitted = (
+  ctx: CanvasRenderingContext2D,
+  image: HTMLImageElement,
+  width: number,
+  height: number,
+  fit: 'cover' | 'contain'
+) => {
+  const scale = (fit === 'contain' ? Math.min : Math.max)(width / image.width, height / image.height);
+  const w = image.width * scale;
+  const h = image.height * scale;
+  ctx.drawImage(image, (width - w) / 2, (height - h) / 2, w, h);
+};
+
+const paintFace = (
+  canvas: HTMLCanvasElement,
+  image: HTMLImageElement | null,
+  color: RgbTuple,
+  fit: 'cover' | 'contain'
+) => {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  ctx.fillStyle = toCss(color);
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (image) drawFitted(ctx, image, canvas.width, canvas.height, fit);
+};
+
+const paintStrap = (canvas: HTMLCanvasElement, image: HTMLImageElement | null, color: RgbTuple) => {
+  const across = 192;
+  const along = image ? Math.max(64, Math.round((image.width / image.height) * across)) : across * 2;
+  canvas.width = across;
+  canvas.height = along;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return along / across;
+  ctx.fillStyle = toCss(color);
+  ctx.fillRect(0, 0, across, along);
+  if (image) {
+    ctx.save();
+    ctx.translate(across, 0);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(image, 0, 0, along, across);
+    ctx.restore();
+    return along / across;
+  }
+  const ink: RgbTuple = luminance(color) > 0.5 ? [0, 0, 0] : [1, 1, 1];
+  ctx.fillStyle = toCss(ink, 0.05);
+  for (let y = 0; y < along; y += 4) ctx.fillRect(0, y, across, 1);
+  ctx.fillStyle = toCss(ink, 0.2);
+  for (let y = 0; y < along; y += 14) {
+    ctx.fillRect(across * 0.075, y, 2, 8);
+    ctx.fillRect(across * 0.925 - 2, y, 2, 8);
+  }
+  return along / across;
+};
+
+interface GrabState {
+  local: THREE.Vector3;
+  rotation: THREE.Quaternion;
+  reach: number;
+  from: THREE.Vector3;
+  target: THREE.Vector3;
 }
 
-function createNormalizedFaceGeometry(width: number, height: number, radius: number): THREE.ShapeGeometry {
-  const shape = createRoundedCardShape(width, height, radius, false);
-  const geo = new THREE.ShapeGeometry(shape, 24);
-  const pos = geo.attributes.position;
-  const uvs = new Float32Array(pos.count * 2);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    uvs[i * 2] = (x + width / 2) / width;
-    uvs[i * 2 + 1] = (y + height / 2) / height;
-  }
-  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-  return geo;
+interface SimulationState {
+  nodes: THREE.Vector3[];
+  previous: THREE.Vector3[];
+  velocities: THREE.Vector3[];
+  lengths: Float64Array;
+  impulses: Float64Array;
+  rest: number;
+  anchor: THREE.Vector3;
+  body: {
+    position: THREE.Vector3;
+    previous: THREE.Vector3;
+    velocity: THREE.Vector3;
+    quaternion: THREE.Quaternion;
+    previousQuaternion: THREE.Quaternion;
+    angular: THREE.Vector3;
+    mass: number;
+    inverseInertia: THREE.Vector3;
+    hang: THREE.Vector3;
+  };
+  grab: GrabState | null;
+  turn: number;
+  twist: number;
+  twistRaw: number;
+  calm: number;
 }
 
-function getMetalPalette(metal: LanyardMetal) {
-  if (metal === 'gold') {
-    return { color: 0xd9b86c, metalness: 0.88, roughness: 0.24 };
-  }
-  if (metal === 'dark') {
-    return { color: 0x3b3d42, metalness: 0.72, roughness: 0.34 };
-  }
-  return { color: 0xd6dbe2, metalness: 0.86, roughness: 0.24 };
+interface PhysicsParams {
+  gravity: number;
+  hold: number;
+  stiffness: number;
+  spring: number;
+  bandDamping: number;
+  linearDrag: number;
+  angularDrag: number;
+  air: number;
+  broadside: number;
+  spinAir: number;
+  nodeDrag: number;
+  nodeAir: number;
+  twist: number;
+  twistDamping: number;
+  grip: number;
+  gripDamping: number;
+  breeze: number;
 }
 
-/**
- * Interactive Three.js 3D Lanyard badge with Verlet strap chain,
- * metallic clasp assembly, drag-and-swing physics, and tap-to-flip faces.
- */
-export const Lanyard: React.FC<LanyardProps> = ({
+const createSimulation = (): SimulationState => {
+  const vectors = () => Array.from({ length: JOINTS + 1 }, () => new THREE.Vector3());
+  return {
+    nodes: vectors(),
+    previous: vectors(),
+    velocities: vectors(),
+    lengths: new Float64Array(JOINTS),
+    impulses: new Float64Array(JOINTS),
+    rest: 1,
+    anchor: new THREE.Vector3(),
+    body: {
+      position: new THREE.Vector3(),
+      previous: new THREE.Vector3(),
+      velocity: new THREE.Vector3(),
+      quaternion: new THREE.Quaternion(),
+      previousQuaternion: new THREE.Quaternion(),
+      angular: new THREE.Vector3(),
+      mass: 1,
+      inverseInertia: new THREE.Vector3(1, 1, 1),
+      hang: new THREE.Vector3(),
+    },
+    grab: null,
+    turn: 0,
+    twist: 0,
+    twistRaw: 0,
+    calm: 0,
+  };
+};
+
+const scratch = {
+  a: new THREE.Vector3(),
+  b: new THREE.Vector3(),
+  c: new THREE.Vector3(),
+  d: new THREE.Vector3(),
+  e: new THREE.Vector3(),
+  f: new THREE.Vector3(),
+  g: new THREE.Vector3(),
+  pin: new THREE.Vector3(),
+  q: new THREE.Quaternion(),
+  r: new THREE.Quaternion(),
+};
+
+const applyInverseInertia = (body: SimulationState['body'], vector: THREE.Vector3, out: THREE.Vector3) => {
+  scratch.r.copy(body.quaternion).invert();
+  out.copy(vector).applyQuaternion(scratch.r);
+  out.set(out.x * body.inverseInertia.x, out.y * body.inverseInertia.y, out.z * body.inverseInertia.z);
+  return out.applyQuaternion(body.quaternion);
+};
+
+const rotateBody = (q: THREE.Quaternion, w: THREE.Vector3) => {
+  const { x: qx, y: qy, z: qz, w: qw } = q;
+  q.x += 0.5 * (w.x * qw + w.y * qz - w.z * qy);
+  q.y += 0.5 * (w.y * qw + w.z * qx - w.x * qz);
+  q.z += 0.5 * (w.z * qw + w.x * qy - w.y * qx);
+  q.w += 0.5 * (-w.x * qx - w.y * qy - w.z * qz);
+  q.normalize();
+};
+
+const bodyWeight = (body: SimulationState['body'], r: THREE.Vector3, normal: THREE.Vector3) => {
+  const rn = scratch.c.crossVectors(r, normal);
+  return 1 / body.mass + rn.dot(applyInverseInertia(body, rn, scratch.d));
+};
+
+const pushBody = (body: SimulationState['body'], r: THREE.Vector3, impulse: THREE.Vector3) => {
+  body.position.addScaledVector(impulse, 1 / body.mass);
+  rotateBody(body.quaternion, applyInverseInertia(body, scratch.e.crossVectors(r, impulse), scratch.f));
+};
+
+const solveSegment = (sim: SimulationState, i: number, h: number, physics: PhysicsParams) => {
+  const { nodes, body } = sim;
+  const a = nodes[i];
+  const wa = i === 0 ? 0 : NODE_WEIGHT;
+  const last = i === JOINTS - 1;
+  const r = scratch.g;
+  let b = nodes[i + 1];
+  if (last) {
+    r.copy(body.hang).applyQuaternion(body.quaternion);
+    b = scratch.b.copy(body.position).add(r);
+  }
+  const delta = scratch.a.subVectors(b, a);
+  const length = delta.length();
+  const stretch = length - sim.rest;
+  if (stretch <= 0 || length < 1e-9) return;
+  const normal = delta.divideScalar(length);
+  const wb = last ? bodyWeight(body, r, normal) : NODE_WEIGHT;
+  const rate = (length - sim.lengths[i]) / h;
+  const tension =
+    physics.hold * Math.tanh((physics.stiffness * stretch) / physics.hold) +
+    physics.spring * stretch +
+    physics.bandDamping * Math.max(0, rate);
+  const room = tension * h * h - sim.impulses[i];
+  if (room <= 0) return;
+  const lambda = Math.min(stretch / (wa + wb), room);
+  sim.impulses[i] += lambda;
+  if (wa) a.addScaledVector(normal, lambda * wa);
+  if (last) pushBody(body, r, normal.multiplyScalar(-lambda));
+  else b.addScaledVector(normal, -lambda * wb);
+};
+
+const solvePin = (body: SimulationState['body'], grab: GrabState, target: THREE.Vector3) => {
+  const r = scratch.g.copy(grab.local).applyQuaternion(body.quaternion);
+  const delta = scratch.a.copy(target).sub(body.position).sub(r);
+  const distance = delta.length();
+  if (distance < 1e-9) return;
+  const normal = delta.divideScalar(distance);
+  const lambda = distance / bodyWeight(body, r, normal);
+  pushBody(body, r, normal.multiplyScalar(lambda));
+};
+
+const placeHanging = (sim: SimulationState, layout: CardLayout, intro: boolean) => {
+  const { nodes, previous, velocities, body, anchor } = sim;
+  nodes[0].copy(anchor);
+  for (let i = 1; i <= JOINTS; i++) {
+    nodes[i].copy(nodes[i - 1]);
+    if (intro) nodes[i].x += sim.rest;
+    else nodes[i].y -= sim.rest;
+  }
+  body.quaternion.identity();
+  if (intro) body.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
+  body.hang.set(0, layout.hangY, 0);
+  const offset = scratch.a.copy(body.hang).applyQuaternion(body.quaternion);
+  body.position.copy(nodes[JOINTS]).sub(offset);
+  body.previous.copy(body.position);
+  body.previousQuaternion.copy(body.quaternion);
+  body.velocity.set(0, 0, 0);
+  body.angular.set(0, 0, 0);
+  for (let i = 0; i <= JOINTS; i++) {
+    previous[i].copy(nodes[i]);
+    velocities[i].set(0, 0, 0);
+  }
+  sim.lengths.fill(sim.rest);
+  sim.turn = 0;
+  sim.twist = 0;
+  sim.twistRaw = 0;
+  sim.calm = 0;
+};
+
+const configureSimulation = (sim: SimulationState, layout: CardLayout, length: number) => {
+  sim.rest = length / JOINTS;
+  const { width, height } = layout;
+  const body = sim.body;
+  const t = THICKNESS + BEVEL * 2;
+  body.mass = 1;
+  body.inverseInertia.set(
+    12 / (height * height + t * t),
+    12 / (width * width + t * t),
+    12 / (width * width + height * height)
+  );
+  body.hang.set(0, layout.hangY, 0);
+};
+
+const stepSimulation = (sim: SimulationState, dt: number, physics: PhysicsParams, time: number) => {
+  const steps = Math.max(1, Math.ceil(dt / MAX_STEP - 1e-6));
+  const h = dt / steps;
+  const { nodes, previous, velocities, body } = sim;
+  const windX = physics.breeze * (Math.sin(time * 0.53) * 0.7 + Math.sin(time * 1.31 + 1.7) * 0.3) * 3;
+  const windZ = physics.breeze * Math.sin(time * 0.37 + 0.6) * 2;
+  const grab = sim.grab;
+  const pin = scratch.pin;
+  const nodeDrag = Math.exp(-physics.nodeDrag * h);
+  const linearDrag = Math.exp(-physics.linearDrag * h);
+  const angularDrag = Math.exp(-physics.angularDrag * h);
+
+  for (let s = 0; s < steps; s++) {
+    for (let i = 1; i < JOINTS; i++) {
+      const v = velocities[i];
+      v.y -= physics.gravity * h;
+      v.x += windX * h;
+      v.z += windZ * h;
+      previous[i].copy(nodes[i]);
+      nodes[i].addScaledVector(v, h);
+    }
+
+    body.previous.copy(body.position);
+    body.previousQuaternion.copy(body.quaternion);
+    const q = body.quaternion;
+    if (grab) {
+      const turn = scratch.q.copy(grab.rotation).multiply(scratch.r.copy(q).invert());
+      if (turn.w < 0) turn.set(-turn.x, -turn.y, -turn.z, -turn.w);
+      const torque = scratch.a.set(turn.x, turn.y, turn.z).multiplyScalar(2 * physics.grip);
+      torque.addScaledVector(body.angular, -physics.gripDamping);
+      body.angular.addScaledVector(applyInverseInertia(body, torque, scratch.b), h);
+    }
+    const up = scratch.a.set(0, 1, 0).applyQuaternion(q);
+    const front = scratch.b.set(-up.x * up.z, -up.y * up.z, 1 - up.z * up.z);
+    if (front.lengthSq() > 1e-3) {
+      const facing = scratch.d.set(0, 0, 1).applyQuaternion(q);
+      const raw = Math.atan2(scratch.e.crossVectors(front, facing).dot(up), front.dot(facing));
+      let turned = raw - sim.twistRaw;
+      if (turned > Math.PI) turned -= Math.PI * 2;
+      else if (turned < -Math.PI) turned += Math.PI * 2;
+      sim.twist += turned;
+      sim.twistRaw = raw;
+    }
+    if (!grab) {
+      const spin = body.angular.dot(up);
+      body.angular.addScaledVector(up, (physics.twist * (sim.turn - sim.twist) - physics.twistDamping * spin) * h);
+    }
+    body.velocity.y -= physics.gravity * h;
+    body.velocity.x += windX * 0.35 * h;
+    body.velocity.z += windZ * 0.35 * h;
+    body.position.addScaledVector(body.velocity, h);
+    rotateBody(body.quaternion, scratch.f.copy(body.angular).multiplyScalar(h));
+
+    sim.impulses.fill(0);
+    if (grab) pin.lerpVectors(grab.from, grab.target, (s + 1) / steps);
+    for (let iteration = 0; iteration < ITERATIONS; iteration++) {
+      for (let i = 0; i < JOINTS; i++) solveSegment(sim, i, h, physics);
+      if (grab) solvePin(body, grab, pin);
+    }
+
+    for (let i = 1; i < JOINTS; i++) {
+      const v = velocities[i].subVectors(nodes[i], previous[i]).divideScalar(h).multiplyScalar(nodeDrag);
+      v.multiplyScalar(1 / (1 + physics.nodeAir * v.length() * h));
+    }
+    body.velocity.subVectors(body.position, body.previous).divideScalar(h);
+    const dq = scratch.q.copy(body.previousQuaternion).invert().premultiply(body.quaternion);
+    body.angular.set(dq.x, dq.y, dq.z).multiplyScalar((2 / h) * (dq.w < 0 ? -1 : 1));
+
+    const normal = scratch.a.set(0, 0, 1).applyQuaternion(body.quaternion);
+    const across = body.velocity.dot(normal);
+    const along = scratch.b.copy(body.velocity).addScaledVector(normal, -across);
+    along.multiplyScalar(1 / (1 + physics.air * along.length() * h));
+    body.velocity
+      .copy(along)
+      .addScaledVector(normal, across / (1 + physics.broadside * Math.abs(across) * h))
+      .multiplyScalar(linearDrag);
+    body.angular.multiplyScalar(angularDrag / (1 + physics.spinAir * body.angular.length() * h));
+    if (body.velocity.lengthSq() > 3600) body.velocity.setLength(60);
+    if (body.angular.lengthSq() > 1600) body.angular.setLength(40);
+
+    nodes[JOINTS].copy(body.hang).applyQuaternion(body.quaternion).add(body.position);
+    for (let i = 0; i < JOINTS; i++) sim.lengths[i] = nodes[i].distanceTo(nodes[i + 1]);
+  }
+
+  if (grab) grab.from.copy(grab.target);
+
+  let energy = body.velocity.lengthSq() + body.angular.lengthSq() * 0.3;
+  for (let i = 1; i < JOINTS; i++) energy += velocities[i].lengthSq() * 0.05;
+  sim.calm = energy < 2e-4 ? sim.calm + dt : 0;
+};
+
+interface LanyardSettings {
+  frontImage?: string;
+  backImage?: string;
+  imageFit: 'cover' | 'contain';
+  cardColor: string;
+  orientation: LanyardOrientation;
+  finish: LanyardFinish;
+  cornerRadius: number;
+  size: number;
+  anchor: LanyardAnchor;
+  strapLength: number;
+  strapImage?: string;
+  strapColor: string;
+  strapWidth: number;
+  metal: LanyardMetal;
+  gravity: number;
+  damping: number;
+  elasticity: number;
+  breeze: number;
+  interactive: boolean;
+  intro: boolean;
+}
+
+const Lanyard: React.FC<LanyardProps> = ({
   frontImage = '/developer/front.png',
   backImage = '/developer/back.png',
-  strapImage = '/developer/strap.png',
-  strapColor = '#C51E2E',
+  imageFit = 'cover',
   cardColor = '#141010',
   orientation = 'portrait',
   finish = 'glossy',
+  cornerRadius = 0.3,
+  size = 0.56,
+  anchor = 'center',
+  strapLength = 0.5,
+  strapImage = '/developer/strap.png',
+  strapColor = '#C51E2E',
+  strapWidth = 0.65,
   metal = 'silver',
-  size = 1,
-  anchor = [0, 3.6],
-  strapLength = 2.45,
-  breeze = true,
+  gravity = 1,
+  damping = 0.5,
+  elasticity = 0.5,
+  breeze = 0.5,
   interactive = true,
   intro = true,
-  damping = 0.94,
-  elasticity = 0.22,
-  gravity = 9.8,
   className = '',
+  style,
   flipTrigger = 0,
   onFlipChange,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const anchorX = anchor[0];
-  const anchorY = anchor[1];
-  const [webglUnavailable, setWebglUnavailable] = useState(false);
-  const [flipped, setFlipped] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
-  const [isHoveringCard, setIsHoveringCard] = useState(false);
-
-  const flipTargetRef = useRef(0);
+  const settingsRef = useRef<LanyardSettings | null>(null);
+  const applyRef = useRef<(() => void) | null>(null);
+  const triggerFlipRef = useRef<(() => void) | null>(null);
   const onFlipChangeRef = useRef(onFlipChange);
   onFlipChangeRef.current = onFlipChange;
 
+  const [webglUnavailable, setWebglUnavailable] = useState(false);
+  const [flipped, setFlipped] = useState(false);
+
+  const numericBreeze = typeof breeze === 'boolean' ? (breeze ? 0.45 : 0) : breeze;
+
+  settingsRef.current = {
+    frontImage,
+    backImage,
+    imageFit: imageFit === 'contain' ? 'contain' : 'cover',
+    cardColor,
+    orientation: orientation === 'landscape' ? 'landscape' : 'portrait',
+    finish,
+    cornerRadius,
+    size,
+    anchor,
+    strapLength,
+    strapImage,
+    strapColor,
+    strapWidth,
+    metal,
+    gravity,
+    damping,
+    elasticity,
+    breeze: numericBreeze,
+    interactive,
+    intro,
+  };
+
+  useEffect(() => {
+    applyRef.current?.();
+  });
+
   useEffect(() => {
     if (flipTrigger > 0) {
-      setFlipped((prev) => {
-        const next = !prev;
-        flipTargetRef.current = next ? Math.PI : 0;
-        onFlipChangeRef.current?.(next);
-        return next;
-      });
-    }
-  }, [flipTrigger]);
-
-  useEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    const reducedMotion =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        antialias: true,
-        alpha: true,
-        powerPreference: 'high-performance',
-      });
-    } catch {
-      setWebglUnavailable(true);
-      return;
-    }
-
-    const maxDpr = window.innerWidth < 768 ? 1.75 : 2;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
-    renderer.domElement.className = 'lanyard-canvas';
-    container.appendChild(renderer.domElement);
-
-    const scene = new THREE.Scene();
-
-    const width0 = container.clientWidth || 480;
-    const height0 = container.clientHeight || 640;
-    const camera = new THREE.PerspectiveCamera(38, width0 / height0, 0.1, 40);
-    camera.position.set(0, -0.1, 8.8);
-
-    const handleResize = () => {
-      const w = container.clientWidth || 480;
-      const h = container.clientHeight || 640;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h, false);
-    };
-    handleResize();
-
-    // 3-point Dark Studio Lighting
-    const ambient = new THREE.AmbientLight(0xffffff, 1.35);
-    scene.add(ambient);
-
-    const keyLight = new THREE.DirectionalLight(0xfff5ed, 2.2);
-    keyLight.position.set(2.8, 4.4, 5.2);
-    scene.add(keyLight);
-
-    const rimCrimson = new THREE.PointLight(0xc51e2e, 4.2, 12);
-    rimCrimson.position.set(2.4, -1.2, 2.6);
-    scene.add(rimCrimson);
-
-    const rimCool = new THREE.DirectionalLight(0xd9e4ff, 0.95);
-    rimCool.position.set(-3.2, 1.8, 3.0);
-    scene.add(rimCool);
-
-    // Dimensions
-    const baseW = orientation === 'landscape' ? 2.25 : 1.72;
-    const baseH = orientation === 'landscape' ? 1.6 : 2.42;
-    const cardW = baseW * size;
-    const cardH = baseH * size;
-    const cardDepth = 0.044 * size;
-    const cardRadius = 0.11 * size;
-
-    const metalSpec = getMetalPalette(metal);
-    const metalMaterial = new THREE.MeshStandardMaterial({
-      color: metalSpec.color,
-      metalness: metalSpec.metalness,
-      roughness: metalSpec.roughness,
-    });
-
-    const cardBodyMaterial = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(cardColor),
-      metalness: 0.25,
-      roughness: finish === 'glossy' ? 0.32 : 0.68,
-    });
-
-    const rimBodyMaterial = new THREE.MeshStandardMaterial({
-      color: metalSpec.color,
-      metalness: 0.78,
-      roughness: 0.28,
-    });
-
-    // Badge Root Group pivoted right at top slot hole
-    const badgePivot = new THREE.Group();
-    scene.add(badgePivot);
-
-    const cardHolder = new THREE.Group();
-    // Slot sits near top center; drop card downward relative to clasp pivot
-    const slotOffsetY = cardH / 2 - cardH * 0.068;
-    cardHolder.position.set(0, -slotOffsetY - 0.14 * size, 0);
-    badgePivot.add(cardHolder);
-
-    // Card extruded body with authentic slot hole
-    const bodyShape = createRoundedCardShape(cardW, cardH, cardRadius, true);
-    const bodyGeo = new THREE.ExtrudeGeometry(bodyShape, {
-      depth: cardDepth,
-      bevelEnabled: true,
-      bevelSegments: 4,
-      steps: 1,
-      bevelSize: 0.012 * size,
-      bevelThickness: 0.012 * size,
-    });
-    bodyGeo.translate(0, 0, -cardDepth / 2);
-    const bodyMesh = new THREE.Mesh(bodyGeo, [cardBodyMaterial, rimBodyMaterial]);
-    cardHolder.add(bodyMesh);
-
-    // Load Front, Back & Strap Textures
-    const loader = new THREE.TextureLoader();
-    const maxAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
-
-    const frontTex = loader.load(frontImage);
-    frontTex.colorSpace = THREE.SRGBColorSpace;
-    frontTex.anisotropy = maxAnisotropy;
-
-    const backTex = loader.load(backImage);
-    backTex.colorSpace = THREE.SRGBColorSpace;
-    backTex.anisotropy = maxAnisotropy;
-
-    const strapTex = strapImage ? loader.load(strapImage) : null;
-    if (strapTex) {
-      strapTex.colorSpace = THREE.SRGBColorSpace;
-      strapTex.wrapS = THREE.ClampToEdgeWrapping;
-      strapTex.wrapT = THREE.RepeatWrapping;
-      strapTex.repeat.set(1, 2.2);
-      strapTex.anisotropy = maxAnisotropy;
-    }
-
-    const faceGeo = createNormalizedFaceGeometry(cardW * 0.992, cardH * 0.992, cardRadius * 0.96);
-    const frontMat = new THREE.MeshPhysicalMaterial({
-      map: frontTex,
-      roughness: finish === 'glossy' ? 0.34 : 0.72,
-      metalness: 0.06,
-      clearcoat: finish === 'glossy' ? 0.62 : 0.08,
-      clearcoatRoughness: finish === 'glossy' ? 0.24 : 0.6,
-    });
-    const frontMesh = new THREE.Mesh(faceGeo, frontMat);
-    frontMesh.position.z = cardDepth / 2 + 0.014 * size;
-    cardHolder.add(frontMesh);
-
-    const backMat = new THREE.MeshPhysicalMaterial({
-      map: backTex,
-      roughness: finish === 'glossy' ? 0.38 : 0.74,
-      metalness: 0.06,
-      clearcoat: finish === 'glossy' ? 0.55 : 0.08,
-      clearcoatRoughness: 0.26,
-    });
-    const backMesh = new THREE.Mesh(faceGeo, backMat);
-    backMesh.rotation.y = Math.PI;
-    backMesh.position.z = -(cardDepth / 2 + 0.014 * size);
-    cardHolder.add(backMesh);
-
-    // Metallic Clasp Assembly at top of card
-    const claspGroup = new THREE.Group();
-    claspGroup.position.set(0, -0.02 * size, 0);
-    badgePivot.add(claspGroup);
-
-    const ringGeo = new THREE.TorusGeometry(0.068 * size, 0.018 * size, 12, 24);
-    const hookRing = new THREE.Mesh(ringGeo, metalMaterial);
-    hookRing.position.set(0, -0.1 * size, 0);
-    hookRing.rotation.y = Math.PI / 2;
-    claspGroup.add(hookRing);
-
-    const barrelGeo = new THREE.CylinderGeometry(0.042 * size, 0.048 * size, 0.13 * size, 16);
-    const barrelMesh = new THREE.Mesh(barrelGeo, metalMaterial);
-    barrelMesh.position.set(0, -0.01 * size, 0);
-    claspGroup.add(barrelMesh);
-
-    const clampGeo = new THREE.BoxGeometry(0.28 * size, 0.13 * size, 0.065 * size);
-    const clampMesh = new THREE.Mesh(clampGeo, metalMaterial);
-    clampMesh.position.set(0, 0.068 * size, 0);
-    claspGroup.add(clampMesh);
-
-    // Articulated Crimson Woven Strap Ribbon
-    const strapWidth = 0.34 * size;
-    const strapMat = new THREE.MeshStandardMaterial({
-      color: strapTex ? new THREE.Color('#ffffff') : new THREE.Color(strapColor),
-      map: strapTex,
-      roughness: 0.78,
-      metalness: 0.04,
-      side: THREE.DoubleSide,
-    });
-
-    const strapPositions = new Float32Array((STRAP_SEGMENTS + 1) * 2 * 3);
-    const strapUvs = new Float32Array((STRAP_SEGMENTS + 1) * 2 * 2);
-    const strapIndices: number[] = [];
-
-    for (let i = 0; i <= STRAP_SEGMENTS; i++) {
-      const v = i / STRAP_SEGMENTS;
-      strapUvs[i * 4] = 0;
-      strapUvs[i * 4 + 1] = 1 - v;
-      strapUvs[i * 4 + 2] = 1;
-      strapUvs[i * 4 + 3] = 1 - v;
-      if (i < STRAP_SEGMENTS) {
-        const a = i * 2;
-        const b = i * 2 + 1;
-        const c = (i + 1) * 2;
-        const d = (i + 1) * 2 + 1;
-        strapIndices.push(a, c, b, b, c, d);
-      }
-    }
-
-    const strapGeo = new THREE.BufferGeometry();
-    strapGeo.setAttribute('position', new THREE.BufferAttribute(strapPositions, 3));
-    strapGeo.setAttribute('uv', new THREE.BufferAttribute(strapUvs, 2));
-    strapGeo.setIndex(strapIndices);
-    const strapMesh = new THREE.Mesh(strapGeo, strapMat);
-    scene.add(strapMesh);
-
-    // Verlet Strap + Pendulum State
-    const anchorVec = new THREE.Vector3(anchorX, anchorY, 0);
-    const segLen = strapLength / STRAP_SEGMENTS;
-    const nodes: THREE.Vector3[] = [];
-    const prevNodes: THREE.Vector3[] = [];
-    const introDropY = intro && !reducedMotion ? 1.4 : 0;
-    const introOffsetX = intro && !reducedMotion ? 0.1 : 0;
-
-    for (let i = 0; i <= STRAP_SEGMENTS; i++) {
-      const frac = i / STRAP_SEGMENTS;
-      const p = new THREE.Vector3(
-        anchorVec.x + introOffsetX * frac,
-        anchorVec.y - frac * strapLength + introDropY * frac * 0.4,
-        0
-      );
-      nodes.push(p.clone());
-      prevNodes.push(p.clone());
-    }
-
-    let angularVelZ = intro && !reducedMotion ? -0.35 : 0;
-    let rotZ = intro && !reducedMotion ? -0.04 : 0;
-    let rotX = intro && !reducedMotion ? 0.04 : 0;
-    let flipCurrent = 0;
-    let flipVelocity = 0;
-
-    // Interactive Dragging & Raycasting
-    const raycaster = new THREE.Raycaster();
-    const pointerNdc = new THREE.Vector2();
-    const hitTargets = [bodyMesh, frontMesh, backMesh, claspGroup];
-
-    let dragging = false;
-    let pointerDownPos = { x: 0, y: 0 };
-    let maxDragTravel = 0;
-    const dragTarget = new THREE.Vector3();
-    const dragPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
-
-    const setNdc = (clientX: number, clientY: number) => {
-      const rect = renderer.domElement.getBoundingClientRect();
-      pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
-      pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
-    };
-
-    const hitBadge = (clientX: number, clientY: number) => {
-      setNdc(clientX, clientY);
-      raycaster.setFromCamera(pointerNdc, camera);
-      return raycaster.intersectObjects(hitTargets, true).length > 0;
-    };
-
-    const onPointerDown = (e: PointerEvent) => {
-      if (!interactive) return;
-      if (!hitBadge(e.clientX, e.clientY)) return;
-
-      renderer.domElement.style.touchAction = 'none';
-      dragging = true;
-      pointerDownPos = { x: e.clientX, y: e.clientY };
-      maxDragTravel = 0;
-      setIsDragging(true);
-
-      setNdc(e.clientX, e.clientY);
-      raycaster.setFromCamera(pointerNdc, camera);
-      raycaster.ray.intersectPlane(dragPlane, dragTarget);
-
-      if (renderer.domElement.setPointerCapture) {
-        try {
-          renderer.domElement.setPointerCapture(e.pointerId);
-        } catch {
-          // ignore capture failure on synthetic pointers
-        }
-      }
-    };
-
-    const onTouchStart = (e: TouchEvent) => {
-      if (!interactive || e.touches.length === 0) return;
-      const touch = e.touches[0];
-      if (hitBadge(touch.clientX, touch.clientY)) {
-        e.preventDefault();
-      }
-    };
-
-    const onPointerMove = (e: PointerEvent) => {
-      if (!interactive) return;
-      if (dragging) {
-        const dx = e.clientX - pointerDownPos.x;
-        const dy = e.clientY - pointerDownPos.y;
-        maxDragTravel = Math.max(maxDragTravel, Math.hypot(dx, dy));
-
-        setNdc(e.clientX, e.clientY);
-        raycaster.setFromCamera(pointerNdc, camera);
-        const intersection = new THREE.Vector3();
-        if (raycaster.ray.intersectPlane(dragPlane, intersection)) {
-          dragTarget.copy(intersection);
-          dragTarget.y = Math.min(anchorVec.y - 0.65, dragTarget.y);
-        }
-      } else if (e.pointerType !== 'touch') {
-        const over = hitBadge(e.clientX, e.clientY);
-        setIsHoveringCard(over);
-      }
-    };
-
-    const finishPointer = (e: PointerEvent) => {
-      if (!dragging) return;
-      renderer.domElement.style.touchAction = 'pan-y';
-      dragging = false;
-      setIsDragging(false);
-
-      if (renderer.domElement.hasPointerCapture?.(e.pointerId)) {
-        try {
-          renderer.domElement.releasePointerCapture(e.pointerId);
-        } catch {
-          // ignore
-        }
-      }
-
-      // Distinguishes real click/tap vs drag (> 6px)
-      if (maxDragTravel <= DRAG_THRESHOLD_PX) {
+      if (webglUnavailable) {
         setFlipped((prev) => {
           const next = !prev;
-          flipTargetRef.current = next ? Math.PI : 0;
-          flipVelocity += next ? 5.2 : -5.2;
-          angularVelZ += next ? 0.65 : -0.65;
           onFlipChangeRef.current?.(next);
           return next;
         });
+      } else {
+        triggerFlipRef.current?.();
       }
+    }
+  }, [flipTrigger, webglUnavailable]);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return undefined;
+
+    let renderer: THREE.WebGLRenderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    } catch {
+      setWebglUnavailable(true);
+      return undefined;
+    }
+
+    renderer.setClearColor(0x000000, 0);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1;
+    const canvas = renderer.domElement;
+    canvas.className = 'lanyard-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    container.appendChild(canvas);
+
+    const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const scene = new THREE.Scene();
+    const environment = buildEnvironment(renderer);
+    scene.environment = environment.texture;
+    const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 200);
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.6);
+    keyLight.position.set(-2.5, 4, 6);
+    const fillLight = new THREE.DirectionalLight(0xffffff, 0.35);
+    fillLight.position.set(3, -1, 4);
+    scene.add(keyLight, fillLight);
+
+    const imageCache = new Map<string, Promise<HTMLImageElement | null>>();
+    const images: {
+      front: HTMLImageElement | null;
+      back: HTMLImageElement | null;
+      strap: HTMLImageElement | null;
+    } = { front: null, back: null, strap: null };
+    const frontCanvas = document.createElement('canvas');
+    const backCanvas = document.createElement('canvas');
+    const strapCanvas = document.createElement('canvas');
+    const frontTexture = makeCanvasTexture(frontCanvas, anisotropy);
+    const backTexture = makeCanvasTexture(backCanvas, anisotropy);
+    const strapTexture = makeCanvasTexture(strapCanvas, anisotropy);
+    strapTexture.wrapS = THREE.ClampToEdgeWrapping;
+    strapTexture.wrapT = THREE.RepeatWrapping;
+    const grain = buildGrainTexture();
+    const weave = buildWeaveTexture();
+    const foilUniforms = {
+      foilStrength: { value: 0 },
+      foilAspect: { value: 1.4 },
+      foilKey: { value: new THREE.Vector3() },
+      foilFill: { value: new THREE.Vector3() },
+      foilTop: { value: new THREE.Vector3() },
+    };
+    const injectFoil = (shader: { uniforms: Record<string, THREE.IUniform>; vertexShader: string; fragmentShader: string }) => {
+      Object.assign(shader.uniforms, foilUniforms);
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', `#include <common>\n${FOIL_VERTEX_HEAD}`)
+        .replace('#include <project_vertex>', `#include <project_vertex>\n${FOIL_VERTEX_BODY}`);
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>\n${FOIL_FRAGMENT_HEAD}`)
+        .replace('#include <opaque_fragment>', `${FOIL_FRAGMENT_BODY}\n#include <opaque_fragment>`);
     };
 
-    renderer.domElement.addEventListener('pointerdown', onPointerDown);
-    renderer.domElement.addEventListener('touchstart', onTouchStart, { passive: false });
-    window.addEventListener('pointermove', onPointerMove);
-    window.addEventListener('pointerup', finishPointer);
-    window.addEventListener('pointercancel', finishPointer);
+    const frontMaterial = new THREE.MeshPhysicalMaterial({
+      map: frontTexture,
+      normalMap: grain,
+      normalScale: new THREE.Vector2(0.06, 0.06),
+    });
+    const backMaterial = new THREE.MeshPhysicalMaterial({
+      map: backTexture,
+      normalMap: grain,
+      normalScale: new THREE.Vector2(0.06, 0.06),
+    });
+    frontMaterial.onBeforeCompile = injectFoil;
+    backMaterial.onBeforeCompile = injectFoil;
+    const edgeMaterial = new THREE.MeshPhysicalMaterial();
+    const metalMaterial = new THREE.MeshStandardMaterial({ metalness: 1 });
+    const bandMaterial = new THREE.MeshPhysicalMaterial({
+      map: strapTexture,
+      normalMap: weave,
+      normalScale: new THREE.Vector2(0.7, 0.7),
+      roughness: 0.68,
+      sheen: 1,
+      sheenRoughness: 0.42,
+      sheenColor: new THREE.Color(0.32, 0.32, 0.34),
+      side: THREE.DoubleSide,
+    });
 
-    const ro = new ResizeObserver(handleResize);
-    ro.observe(container);
+    const cardGroup = new THREE.Group();
+    const bodyMesh = new THREE.Mesh(undefined, edgeMaterial);
+    const frontMesh = new THREE.Mesh(undefined, frontMaterial);
+    const backMesh = new THREE.Mesh(undefined, backMaterial);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(RING_RADIUS, RING_TUBE, 18, 72), metalMaterial);
+    ring.rotation.y = Math.PI / 2 - 0.7;
+    cardGroup.add(bodyMesh, frontMesh, backMesh, ring);
+    scene.add(cardGroup);
 
-    let rafId = 0;
-    let lastTime = performance.now();
-    let elapsed = 0;
+    const bandGeometry = buildBandGeometry(SAMPLES);
+    const band = new THREE.Mesh(bandGeometry, bandMaterial);
+    band.frustumCulled = false;
+    scene.add(band);
+
+    const clampGroup = new THREE.Group();
+    const clampMesh = new THREE.Mesh(buildClampGeometry(STRAP_WIDTH), metalMaterial);
+    clampMesh.position.y = EYELET_RADIUS + CLAMP_BODY / 2 - 0.004;
+    const eyelet = new THREE.Mesh(new THREE.TorusGeometry(EYELET_RADIUS, 0.0105, 14, 40), metalMaterial);
+    clampGroup.add(clampMesh, eyelet);
+    scene.add(clampGroup);
+
+    const sim = createSimulation();
+    const controls: THREE.Vector3[] = [];
+    const mouth = new THREE.Vector3();
+    const tuck = new THREE.Vector3();
+    const curve = new THREE.CatmullRomCurve3(controls, false, 'centripetal');
+    const view = { width: 1, height: 1 };
+    let layout = cardLayout('portrait', 0.3);
+    let applied: {
+      layoutKey?: string;
+      framingKey?: string;
+      imageKey?: string;
+      faceKey?: string;
+      strapColor?: string;
+      strapScale?: number;
+    } = {};
+    let strapScale = STRAP_WIDTH;
+    let tileRatio = 2;
+    let raf = 0;
+    let last = performance.now();
+    let time = 0;
+    let visible = true;
+    let alive = true;
+    let placed = false;
+    let hovering = false;
+    let press: { x: number; y: number; time: number; point: THREE.Vector3 } | null = null;
+    let imageToken = 0;
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+
+    const paintFaces = () => {
+      const s = settingsRef.current!;
+      const color = parseColor(s.cardColor, [1, 1, 1]);
+      const width = FACE_WIDTH;
+      const height = Math.round((FACE_WIDTH * layout.height) / layout.width);
+      if (frontCanvas.width !== width || frontCanvas.height !== height) {
+        frontCanvas.width = width;
+        frontCanvas.height = height;
+        backCanvas.width = width;
+        backCanvas.height = height;
+        frontTexture.dispose();
+        backTexture.dispose();
+      }
+      paintFace(frontCanvas, images.front, color, s.imageFit);
+      paintFace(backCanvas, images.back || images.front, color, s.imageFit);
+      frontTexture.needsUpdate = true;
+      backTexture.needsUpdate = true;
+      start();
+    };
+
+    const repaintStrap = () => {
+      const s = settingsRef.current!;
+      tileRatio = paintStrap(strapCanvas, images.strap, parseColor(s.strapColor, [0.07, 0.07, 0.07]));
+      weave.repeat.set(2, 2 * tileRatio);
+      strapTexture.dispose();
+      strapTexture.needsUpdate = true;
+      start();
+    };
+
+    const frameView = () => {
+      const s = settingsRef.current!;
+      const aspect = view.width / view.height;
+      let viewHeight = layout.height / clamp(s.size, 0.15, 0.9);
+      const minimumWidth = layout.width / 0.72;
+      if (viewHeight * aspect < minimumWidth) viewHeight = minimumWidth / aspect;
+      const viewWidth = viewHeight * aspect;
+      camera.aspect = aspect;
+      camera.position.set(0, 0, viewHeight / 2 / Math.tan((FOV * Math.PI) / 360));
+      camera.lookAt(0, 0, 0);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+      foilUniforms.foilKey.value.set(-2.5, 4, 6).normalize().transformDirection(camera.matrixWorldInverse);
+      foilUniforms.foilFill.value.set(3, -1, 4).normalize().transformDirection(camera.matrixWorldInverse);
+      foilUniforms.foilTop.value.set(0.5, 4.5, 8).normalize().transformDirection(camera.matrixWorldInverse);
+
+      const anchorPos =
+        typeof s.anchor === 'number' ? clamp(s.anchor, 0.1, 0.9) : (ANCHORS[s.anchor] ?? 0.5);
+      const anchorX = (anchorPos - 0.5) * viewWidth;
+      const anchorY = viewHeight / 2 + 0.2;
+      const cardTop = viewHeight / 2 - viewHeight * mix(0.12, 0.42, clamp(s.strapLength, 0, 1));
+      const hangTop = cardTop + (layout.hangY - layout.height / 2);
+      sim.anchor.set(anchorX, anchorY, 0);
+      configureSimulation(sim, layout, anchorY - hangTop);
+      sim.nodes[0].copy(sim.anchor);
+      sim.previous[0].copy(sim.anchor);
+    };
+
+    const apply = () => {
+      const s = settingsRef.current!;
+      const layoutKey = `${s.orientation}|${s.cornerRadius}`;
+      if (layoutKey !== applied.layoutKey) {
+        layout = cardLayout(s.orientation, s.cornerRadius);
+        const geometry = buildCardGeometry(layout);
+        bodyMesh.geometry.dispose();
+        frontMesh.geometry.dispose();
+        backMesh.geometry.dispose();
+        bodyMesh.geometry = geometry.body;
+        frontMesh.geometry = geometry.face;
+        backMesh.geometry = geometry.face.clone();
+        frontMesh.position.z = THICKNESS / 2 + BEVEL + 0.0006;
+        backMesh.rotation.y = Math.PI;
+        backMesh.position.z = -(THICKNESS / 2 + BEVEL + 0.0006);
+        ring.position.set(0, layout.ringY, 0);
+        applied.framingKey = '';
+      }
+      const framingKey = `${layoutKey}|${s.size}|${s.anchor}|${s.strapLength}|${view.width}|${view.height}`;
+      if (framingKey !== applied.framingKey) {
+        frameView();
+        if (!placed) {
+          placeHanging(sim, layout, s.intro && !reducedMotion);
+          placed = true;
+        } else if (layoutKey !== applied.layoutKey) {
+          placeHanging(sim, layout, false);
+        }
+      }
+
+      const imageKey = `${s.frontImage}|${s.backImage}|${s.strapImage}`;
+      if (imageKey !== applied.imageKey) {
+        const token = ++imageToken;
+        Promise.all([
+          loadImage(imageCache, s.frontImage),
+          loadImage(imageCache, s.backImage),
+          loadImage(imageCache, s.strapImage),
+        ]).then(([front, back, strap]) => {
+          if (!alive || token !== imageToken) return;
+          images.front = front;
+          images.back = back;
+          images.strap = strap;
+          paintFaces();
+          repaintStrap();
+        });
+      }
+      const faceKey = `${layoutKey}|${s.cardColor}|${s.imageFit}`;
+      if (faceKey !== applied.faceKey) paintFaces();
+      if (s.strapColor !== applied.strapColor) repaintStrap();
+
+      const finishLook = FINISHES[s.finish] || FINISHES.glossy;
+      const card = parseColor(s.cardColor, [1, 1, 1]);
+      [frontMaterial, backMaterial].forEach((material) => {
+        material.roughness = finishLook.roughness;
+        material.metalness = finishLook.metalness;
+        material.clearcoat = finishLook.clearcoat;
+        material.clearcoatRoughness = finishLook.clearcoatRoughness;
+        material.anisotropy = finishLook.anisotropy;
+      });
+      foilUniforms.foilStrength.value = finishLook.foil;
+      foilUniforms.foilAspect.value = layout.height / layout.width;
+      edgeMaterial.color.setRGB(card[0] * 0.92, card[1] * 0.92, card[2] * 0.92, THREE.SRGBColorSpace);
+      edgeMaterial.roughness = Math.min(finishLook.roughness, 0.35);
+      edgeMaterial.metalness = finishLook.metalness;
+      edgeMaterial.clearcoat = 1;
+      edgeMaterial.clearcoatRoughness = 0.08;
+      const metalLook = METALS[s.metal] || METALS.silver;
+      metalMaterial.color.set(metalLook.color);
+      metalMaterial.roughness = metalLook.roughness;
+      strapScale = STRAP_WIDTH * clamp(s.strapWidth, 0.4, 2);
+      if (strapScale !== applied.strapScale) {
+        clampMesh.geometry.dispose();
+        clampMesh.geometry = buildClampGeometry(strapScale);
+      }
+      canvas.style.touchAction = s.interactive ? 'pan-y' : 'auto';
+
+      applied = { layoutKey, framingKey, imageKey, faceKey, strapColor: s.strapColor, strapScale };
+      start();
+    };
+
+    const points = Array.from({ length: SAMPLES }, () => new THREE.Vector3());
+    const sides = Array.from({ length: SAMPLES }, () => new THREE.Vector3());
+    const bends = BAND_BEND.map((angle) => [Math.cos(angle), Math.sin(angle)]);
+    const work = {
+      tangent: new THREE.Vector3(),
+      toCamera: new THREE.Vector3(),
+      basis: new THREE.Matrix4(),
+      up: new THREE.Vector3(),
+      across: new THREE.Vector3(),
+      facing: new THREE.Vector3(),
+      end: new THREE.Vector3(),
+    };
+
+    const updateBand = () => {
+      const hang = sim.nodes[JOINTS];
+      const reach = EYELET_RADIUS + CLAMP_BODY + 0.05;
+      let guide = JOINTS - 1;
+      while (guide > 0 && sim.nodes[guide].distanceTo(hang) < reach * 1.1) guide--;
+      const axis = work.up.subVectors(sim.nodes[guide], hang);
+      if (axis.lengthSq() < 1e-8) axis.set(0, 1, 0).applyQuaternion(sim.body.quaternion);
+      axis.normalize();
+      mouth.copy(hang).addScaledVector(axis, reach);
+      tuck.copy(hang).addScaledVector(axis, EYELET_RADIUS + CLAMP_BODY * 0.35);
+      controls.length = 0;
+      for (let i = 0; i <= guide; i++) controls.push(sim.nodes[i]);
+      controls.push(mouth, tuck);
+      curve.updateArcLengths();
+      for (let i = 0; i < SAMPLES; i++) curve.getPointAt(i / (SAMPLES - 1), points[i]);
+      const length = curve.getLength();
+      const held = 1 - mouth.distanceTo(tuck) / Math.max(length, 0.001);
+      const position = bandGeometry.getAttribute('position') as THREE.BufferAttribute;
+      const normal = bandGeometry.getAttribute('normal') as THREE.BufferAttribute;
+      const uv = bandGeometry.getAttribute('uv') as THREE.BufferAttribute;
+      const columns = BAND_COLUMNS.length;
+      const restLength = sim.rest * JOINTS;
+      const repeats = restLength / (strapScale * tileRatio);
+      const width = strapScale / Math.pow(Math.max(1, length / Math.max(restLength, 0.001)), 0.35);
+      const { tangent, toCamera, across, facing } = work;
+      for (let i = 0; i < SAMPLES; i++) {
+        tangent.subVectors(points[Math.min(SAMPLES - 1, i + 1)], points[Math.max(0, i - 1)]);
+        if (tangent.lengthSq() < 1e-12) tangent.set(0, -1, 0);
+        tangent.normalize();
+        toCamera.subVectors(camera.position, points[i]).normalize();
+        const side = sides[i].crossVectors(toCamera, tangent);
+        if (side.lengthSq() < 1e-10) side.copy(i > 0 ? sides[i - 1] : scratch.a.set(1, 0, 0));
+        side.normalize();
+        if (i > 0 && side.dot(sides[i - 1]) < 0) side.negate();
+        const angle = -sim.twist * Math.pow(Math.min(1, i / (SAMPLES - 1) / held), 1.3);
+        facing.crossVectors(tangent, side);
+        across.copy(side).multiplyScalar(Math.cos(angle)).addScaledVector(facing, Math.sin(angle));
+        facing.crossVectors(tangent, across);
+        const p = points[i];
+        const v = (1 - i / (SAMPLES - 1)) * repeats;
+        for (let c = 0; c < columns; c++) {
+          const k = i * columns + c;
+          const offset = (BAND_COLUMNS[c] - 0.5) * width;
+          const [bendCos, bendSin] = bends[c];
+          position.setXYZ(k, p.x + across.x * offset, p.y + across.y * offset, p.z + across.z * offset);
+          normal.setXYZ(
+            k,
+            facing.x * bendCos + across.x * bendSin,
+            facing.y * bendCos + across.y * bendSin,
+            facing.z * bendCos + across.z * bendSin
+          );
+          uv.setXY(k, BAND_COLUMNS[c], v);
+        }
+      }
+      work.end.copy(across);
+      position.needsUpdate = true;
+      normal.needsUpdate = true;
+      uv.needsUpdate = true;
+
+      across.copy(work.end).addScaledVector(axis, -work.end.dot(axis)).normalize();
+      facing.crossVectors(across, axis).normalize();
+      work.basis.makeBasis(across, axis, facing);
+      clampGroup.quaternion.setFromRotationMatrix(work.basis);
+      clampGroup.position.copy(hang);
+    };
+
+    const render = () => {
+      cardGroup.position.copy(sim.body.position);
+      cardGroup.quaternion.copy(sim.body.quaternion);
+      updateBand();
+      renderer.render(scene, camera);
+    };
+
+    const physics = (): PhysicsParams => {
+      const s = settingsRef.current!;
+      const grav = 40 * clamp(s.gravity, 0, 3);
+      const weight = Math.max(grav, 20);
+      const springy = clamp(s.elasticity, 0, 1);
+      const settle = clamp(s.damping, 0, 1);
+      return {
+        gravity: grav,
+        hold: weight * mix(2.2, 5.5, springy),
+        stiffness: weight * 10 * JOINTS,
+        spring: weight * mix(0.1, 0.4, springy) * JOINTS,
+        bandDamping: weight * mix(0.3, 0.08, springy) * JOINTS,
+        linearDrag: 0.25 * Math.pow(16, settle),
+        angularDrag: 0.5 * Math.pow(12, settle),
+        air: 0.15,
+        broadside: 0.5,
+        spinAir: 0.03,
+        nodeDrag: 2,
+        nodeAir: 0.2,
+        twist: 30,
+        twistDamping: 3,
+        grip: 40,
+        gripDamping: 6,
+        breeze: reducedMotion ? 0 : clamp(s.breeze, 0, 1),
+      };
+    };
 
     const tick = (now: number) => {
-      const dt = Math.min(0.032, Math.max(0.004, (now - lastTime) / 1000));
-      lastTime = now;
-      elapsed += dt;
-
-      const tipIndex = STRAP_SEGMENTS;
-      const dampFactor = THREE.MathUtils.clamp(damping, 0.8, 0.99);
-
-      if (!reducedMotion) {
-        // Verlet integration along strap nodes
-        for (let i = 1; i <= tipIndex; i++) {
-          const curr = nodes[i];
-          const prev = prevNodes[i];
-          const vx = (curr.x - prev.x) * dampFactor;
-          const vy = (curr.y - prev.y) * dampFactor;
-          const vz = (curr.z - prev.z) * dampFactor;
-
-          prev.copy(curr);
-          const breezeForce = breeze ? Math.sin(elapsed * 1.15 + i * 0.14) * 0.0022 : 0;
-          curr.x += vx + breezeForce;
-          curr.y += vy - gravity * dt * dt * 1.35;
-          curr.z += vz * 0.92;
-        }
-
-        if (dragging) {
-          const tip = nodes[tipIndex];
-          const pullStrength = 0.28 + elasticity * 0.45;
-          tip.x += (dragTarget.x - tip.x) * pullStrength;
-          tip.y += (dragTarget.y + slotOffsetY * 0.72 - tip.y) * pullStrength;
-          tip.z += (0.28 - tip.z) * 0.22;
-        }
-
-        // Distance constraint relaxation
-        for (let iter = 0; iter < 10; iter++) {
-          nodes[0].copy(anchorVec);
-          for (let i = 0; i < tipIndex; i++) {
-            const p1 = nodes[i];
-            const p2 = nodes[i + 1];
-            const delta = new THREE.Vector3().subVectors(p2, p1);
-            const dist = delta.length() || 0.0001;
-            const diff = (dist - segLen) / dist;
-            if (i === 0) {
-              p2.addScaledVector(delta, -diff);
-            } else {
-              p1.addScaledVector(delta, diff * 0.48);
-              p2.addScaledVector(delta, -diff * 0.48);
-            }
-          }
-        }
+      raf = 0;
+      if (!alive) return;
+      const dt = Math.min(1 / 30, Math.max(1 / 240, (now - last) / 1000));
+      last = now;
+      time += dt;
+      const current = physics();
+      stepSimulation(sim, dt, current, time);
+      const body = sim.body;
+      if (!Number.isFinite(body.position.x + body.position.y + body.position.z + body.quaternion.w)) {
+        sim.grab = null;
+        placeHanging(sim, layout, false);
       }
-
-      // Position card at tip node with pendulum tilt + gentle rotation
-      const tip = nodes[tipIndex];
-      const upper = nodes[tipIndex - 2] || nodes[0];
-      const dx = tip.x - upper.x;
-      const dy = tip.y - upper.y;
-      const strapAngle = Math.atan2(dx, -dy);
-
-      const springRotTarget = strapAngle * 0.75;
-      const rotAccel = (springRotTarget - rotZ) * (18 + elasticity * 36) - angularVelZ * 4.2;
-      angularVelZ += rotAccel * dt;
-      rotZ += angularVelZ * dt;
-
-      const targetTiltX = dragging ? THREE.MathUtils.clamp((tip.y - (anchorVec.y - strapLength)) * -0.18, -0.22, 0.22) : 0.025;
-      rotX += (targetTiltX - rotX) * 0.12;
-
-      // Damped spring flip rotation
-      const flipForce = (flipTargetRef.current - flipCurrent) * 78 - flipVelocity * 11.5;
-      flipVelocity += flipForce * dt;
-      flipCurrent += flipVelocity * dt;
-
-      badgePivot.position.copy(tip);
-      badgePivot.rotation.set(rotX, flipCurrent, rotZ);
-
-      // Update ribbon mesh vertices with smoothed tangents so edges are silky smooth
-      const halfW = strapWidth / 2;
-      const posAttr = strapGeo.getAttribute('position') as THREE.BufferAttribute;
-      for (let i = 0; i <= STRAP_SEGMENTS; i++) {
-        const p = nodes[i];
-        const nextP = nodes[Math.min(i + 2, STRAP_SEGMENTS)];
-        const prevP = nodes[Math.max(i - 2, 0)];
-        const tan = new THREE.Vector3().subVectors(nextP, prevP);
-        if (tan.lengthSq() < 1e-6) tan.set(0, -1, 0);
-        tan.normalize();
-        const cardTwist = (i / STRAP_SEGMENTS) * Math.sin(flipCurrent) * 0.22;
-        const side = new THREE.Vector3(-tan.y, tan.x, cardTwist).normalize().multiplyScalar(halfW);
-
-        posAttr.setXYZ(i * 2, p.x - side.x, p.y - side.y, p.z - side.z);
-        posAttr.setXYZ(i * 2 + 1, p.x + side.x, p.y + side.y, p.z + side.z);
-      }
-      posAttr.needsUpdate = true;
-      strapGeo.computeVertexNormals();
-
-      renderer.render(scene, camera);
-      rafId = requestAnimationFrame(tick);
+      render();
+      const resting = sim.calm > 1.2 && !sim.grab && current.breeze === 0;
+      if (visible && !resting) raf = requestAnimationFrame(tick);
     };
 
-    rafId = requestAnimationFrame(tick);
+    const start = () => {
+      if (raf || !visible || !alive) return;
+      sim.calm = 0;
+      last = performance.now();
+      raf = requestAnimationFrame(tick);
+    };
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+
+    const toPointer = (event: { clientX: number; clientY: number }) => {
+      const rect = canvas.getBoundingClientRect();
+      pointer.set(
+        ((event.clientX - rect.left) / rect.width) * 2 - 1,
+        -((event.clientY - rect.top) / rect.height) * 2 + 1
+      );
+      raycaster.setFromCamera(pointer, camera);
+    };
+
+    const pickCard = () => {
+      cardGroup.updateMatrixWorld();
+      const hits = raycaster.intersectObjects([bodyMesh, frontMesh, backMesh], false);
+      return hits[0] || null;
+    };
+
+    const setCursor = (value: string) => {
+      if (canvas.style.cursor !== value) canvas.style.cursor = value;
+    };
+
+    const flip = (point?: THREE.Vector3) => {
+      const body = sim.body;
+      const up = scratch.a.set(0, 1, 0).applyQuaternion(body.quaternion);
+      let direction = sim.turn > 0 ? -1 : 1;
+      if (sim.turn === 0 && point) {
+        const away = scratch.c.subVectors(point, camera.position).normalize();
+        direction = scratch.b.subVectors(point, body.position).cross(away).dot(up) < 0 ? -1 : 1;
+      }
+      sim.turn = sim.turn === 0 ? Math.PI * direction : 0;
+      body.angular.addScaledVector(up, FLIP_SPIN * direction);
+      const isNowFlipped = sim.turn !== 0;
+      setFlipped(isNowFlipped);
+      onFlipChangeRef.current?.(isNowFlipped);
+      start();
+    };
+
+    triggerFlipRef.current = () => flip();
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (!settingsRef.current!.interactive || event.button > 0) return;
+      toPointer(event);
+      const hit = pickCard();
+      if (!hit) return;
+      sim.grab = {
+        local: hit.point.clone().sub(sim.body.position).applyQuaternion(sim.body.quaternion.clone().invert()),
+        rotation: sim.body.quaternion.clone(),
+        reach: hit.distance,
+        from: hit.point.clone(),
+        target: hit.point.clone(),
+      };
+      press = { x: event.clientX, y: event.clientY, time: performance.now(), point: hit.point.clone() };
+      canvas.setPointerCapture?.(event.pointerId);
+      setCursor('grabbing');
+      event.preventDefault();
+      start();
+    };
+
+    const onPointerMove = (event: PointerEvent) => {
+      if (!settingsRef.current!.interactive) return;
+      toPointer(event);
+      if (sim.grab) {
+        if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 6) press = null;
+        raycaster.ray.at(sim.grab.reach, sim.grab.target);
+        start();
+        return;
+      }
+      if (event.pointerType === 'touch') return;
+      hovering = !!pickCard();
+      setCursor(hovering ? 'grab' : '');
+    };
+
+    const onPointerUp = (event: PointerEvent) => {
+      if (!sim.grab) return;
+      sim.grab = null;
+      if (press && event.type === 'pointerup' && performance.now() - press.time < 450) flip(press.point);
+      press = null;
+      canvas.releasePointerCapture?.(event.pointerId);
+      setCursor(hovering && event.pointerType !== 'touch' ? 'grab' : '');
+      start();
+    };
+
+    const onTouchStart = (event: TouchEvent) => {
+      if (!settingsRef.current!.interactive || event.touches.length !== 1) return;
+      toPointer(event.touches[0]);
+      if (pickCard()) event.preventDefault();
+    };
+
+    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointermove', onPointerMove);
+    canvas.addEventListener('pointerup', onPointerUp);
+    canvas.addEventListener('pointercancel', onPointerUp);
+    canvas.addEventListener('lostpointercapture', onPointerUp);
+    canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+
+    const resize = () => {
+      view.width = Math.max(1, container.clientWidth);
+      view.height = Math.max(1, container.clientHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(view.width, view.height, false);
+      apply();
+      render();
+    };
+
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(container);
+    const intersectionObserver = new IntersectionObserver(([entry]) => {
+      visible = Boolean(entry?.isIntersecting);
+      if (visible) start();
+    });
+    intersectionObserver.observe(container);
+    const onVisibility = () => {
+      if (!document.hidden) start();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    applyRef.current = apply;
+    resize();
 
     return () => {
-      cancelAnimationFrame(rafId);
-      ro.disconnect();
-      renderer.domElement.removeEventListener('pointerdown', onPointerDown);
-      renderer.domElement.removeEventListener('touchstart', onTouchStart);
-      window.removeEventListener('pointermove', onPointerMove);
-      window.removeEventListener('pointerup', finishPointer);
-      window.removeEventListener('pointercancel', finishPointer);
-      frontTex.dispose();
-      backTex.dispose();
-      strapTex?.dispose();
-      bodyGeo.dispose();
-      faceGeo.dispose();
-      strapGeo.dispose();
-      ringGeo.dispose();
-      barrelGeo.dispose();
-      clampGeo.dispose();
-      frontMat.dispose();
-      backMat.dispose();
-      strapMat.dispose();
-      metalMaterial.dispose();
-      cardBodyMaterial.dispose();
-      rimBodyMaterial.dispose();
+      alive = false;
+      cancelAnimationFrame(raf);
+      applyRef.current = null;
+      triggerFlipRef.current = null;
+      resizeObserver.disconnect();
+      intersectionObserver.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
+      canvas.removeEventListener('pointerdown', onPointerDown);
+      canvas.removeEventListener('pointermove', onPointerMove);
+      canvas.removeEventListener('pointerup', onPointerUp);
+      canvas.removeEventListener('pointercancel', onPointerUp);
+      canvas.removeEventListener('lostpointercapture', onPointerUp);
+      canvas.removeEventListener('touchstart', onTouchStart);
+      [bodyMesh, frontMesh, backMesh, ring, clampMesh, eyelet, band].forEach((mesh) => mesh.geometry?.dispose());
+      [frontMaterial, backMaterial, edgeMaterial, metalMaterial, bandMaterial].forEach((material) => material.dispose());
+      [frontTexture, backTexture, strapTexture, grain, weave].forEach((texture) => texture.dispose());
+      environment.dispose();
       renderer.dispose();
-      if (renderer.domElement.parentNode === container) {
-        container.removeChild(renderer.domElement);
-      }
+      if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
     };
-  }, [
-    anchorX,
-    anchorY,
-    backImage,
-    breeze,
-    cardColor,
-    damping,
-    elasticity,
-    finish,
-    frontImage,
-    gravity,
-    interactive,
-    intro,
-    metal,
-    orientation,
-    size,
-    strapColor,
-    strapImage,
-    strapLength,
-  ]);
+  }, []);
 
   if (webglUnavailable) {
     return (
-      <div className={`lanyard-stage ${className}`} role="region" aria-label="Interactive Developer Credential">
+      <div
+        className={`lanyard ${className}`.trim()}
+        style={style}
+        data-flipped={flipped}
+        role="region"
+        aria-label="Interactive Developer Credential"
+      >
         <div className="lanyard-fallback">
-          <div
-            className="lanyard-fallback__strap"
-            style={{
-              backgroundColor: strapColor,
-              backgroundImage: strapImage ? `url(${strapImage})` : undefined,
-            }}
-          />
+          <div className="lanyard-fallback__strap" style={{ backgroundColor: strapColor }} />
           <div className="lanyard-fallback__clasp" />
           <button
             type="button"
@@ -682,26 +1522,9 @@ export const Lanyard: React.FC<LanyardProps> = ({
   return (
     <div
       ref={containerRef}
-      tabIndex={interactive ? 0 : undefined}
-      role="button"
-      aria-label="Interactive 3D developer lanyard badge. Drag to swing, or press Enter or tap to flip."
-      onKeyDown={(e) => {
-        if (interactive && (e.key === 'Enter' || e.key === ' ')) {
-          e.preventDefault();
-          setFlipped((prev) => {
-            const next = !prev;
-            flipTargetRef.current = next ? Math.PI : 0;
-            onFlipChangeRef.current?.(next);
-            return next;
-          });
-        }
-      }}
-      data-dragging={isDragging}
       data-flipped={flipped}
-      style={{
-        cursor: interactive ? (isDragging ? 'grabbing' : isHoveringCard ? 'grab' : 'default') : 'default',
-      }}
-      className={`lanyard-stage focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#C51E2E]/60 rounded-2xl ${className}`}
+      className={`lanyard ${className}`.trim()}
+      style={style}
     />
   );
 };
