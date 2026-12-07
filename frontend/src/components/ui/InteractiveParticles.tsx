@@ -100,6 +100,9 @@ precision highp float;
 uniform sampler2D uTexture;
 uniform vec3 uColor;
 uniform float uPreserveColor;
+uniform vec3 uNeutralColor;
+uniform float uAdaptNeutral;
+uniform float uLightMode;
 
 varying vec2 vPUv;
 varying vec2 vUv;
@@ -108,16 +111,26 @@ void main() {
   vec4 colA = texture2D(uTexture, vPUv);
   float grey = colA.r * 0.21 + colA.g * 0.71 + colA.b * 0.07;
   float peak = max(colA.r, max(colA.g, colA.b));
+  float valley = min(colA.r, min(colA.g, colA.b));
+  float chroma = peak - valley;
 
   float radius = 0.5;
-  float border = 0.36;
+  float border = 0.34;
   float dist = radius - distance(vUv, vec2(0.5));
   float softCircle = smoothstep(0.0, border, dist);
 
+  // Shift neutral white typography toward theme ink while keeping colored emblem & red numerals intact
+  float neutralWeight = (1.0 - smoothstep(0.05, 0.20, chroma)) * smoothstep(0.52, 0.85, peak);
+  vec3 adaptedColor = mix(colA.rgb, uNeutralColor, neutralWeight * uAdaptNeutral);
+
+  // Gently preserve definition on bright yellow/amber emblem highlights against light surfaces
+  float highLumColor = smoothstep(0.68, 0.94, grey) * (1.0 - neutralWeight) * uLightMode;
+  adaptedColor = mix(adaptedColor, adaptedColor * 0.86, highLumColor);
+
   vec3 monoRgb = vec3(grey) * uColor;
-  vec3 colorRgb = colA.rgb;
-  vec3 rgb = mix(monoRgb, colorRgb, uPreserveColor);
-  float visibility = mix(0.58 + 0.42 * peak, 1.0, colA.a);
+  vec3 rgb = mix(monoRgb, adaptedColor, uPreserveColor);
+  float baseVis = mix(0.68 + 0.32 * peak, 1.0, colA.a);
+  float visibility = mix(baseVis, max(baseVis, 0.86), uLightMode * smoothstep(0.06, 0.24, colA.a));
   float alpha = softCircle * colA.a * visibility;
 
   if (alpha < 0.02) discard;
@@ -233,6 +246,14 @@ export interface InteractiveParticlesProps {
   color?: string;
   /** Preserve original artwork RGB colors instead of monochrome tinting. Defaults to true. */
   preserveColor?: boolean;
+  /** Adapt neutral bright typography/highlights to `neutralColor` for theme contrast. */
+  adaptNeutral?: boolean;
+  /** Target ink color used for neutral white pixels when `adaptNeutral` is true. */
+  neutralColor?: string;
+  /** Hint that the parent background is light so bright emblem highlights stay crisp. */
+  lightMode?: boolean;
+  /** Force static accessible fallback (combined with OS prefers-reduced-motion). */
+  reducedMotion?: boolean;
   size?: number;
   randomness?: number;
   depth?: number;
@@ -252,6 +273,10 @@ export function InteractiveParticles({
   background = '#090A0E',
   color = '#ffffff',
   preserveColor = true,
+  adaptNeutral = false,
+  neutralColor = '#ffffff',
+  lightMode = false,
+  reducedMotion: reducedMotionProp = false,
   size = 1.44,
   randomness = 0.08,
   depth = 0.35,
@@ -262,18 +287,125 @@ export function InteractiveParticles({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const objectUrlRef = useRef<string | null>(null);
+  const uniformsRef = useRef<Record<string, THREE.IUniform> | null>(null);
 
   const [uploadedSrc, setUploadedSrc] = useState<string | null>(null);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const [osReducedMotion, setOsReducedMotion] = useState(false);
+  const [webglUnsupported, setWebglUnsupported] = useState(false);
+  const [fallbackSrc, setFallbackSrc] = useState<string | null>(null);
   const effectiveSrc = uploadedSrc ?? src ?? null;
+  const useStaticFallback = Boolean(reducedMotionProp || osReducedMotion || webglUnsupported);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const sync = () => setReducedMotion(mq.matches);
+    const sync = () => setOsReducedMotion(mq.matches);
     sync();
     mq.addEventListener('change', sync);
     return () => mq.removeEventListener('change', sync);
   }, []);
+
+  // Dynamically update theme/color uniforms without recreating the WebGL context
+  useEffect(() => {
+    const u = uniformsRef.current;
+    if (!u) return;
+    if (u.uColor?.value instanceof THREE.Color) u.uColor.value.set(color);
+    if (u.uNeutralColor?.value instanceof THREE.Color) u.uNeutralColor.value.set(neutralColor);
+    if (u.uAdaptNeutral) u.uAdaptNeutral.value = adaptNeutral ? 1.0 : 0.0;
+    if (u.uLightMode) u.uLightMode.value = lightMode ? 1.0 : 0.0;
+  }, [color, neutralColor, adaptNeutral, lightMode]);
+
+  // Build theme-adapted, tightly cropped static image for reduced-motion / non-WebGL fallback
+  useEffect(() => {
+    if (!useStaticFallback || !effectiveSrc) {
+      setFallbackSrc(null);
+      return;
+    }
+
+    let cancelled = false;
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if (cancelled) return;
+      try {
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+        if (!w || !h) return;
+
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        const ctx = c.getContext('2d');
+        if (!ctx) return;
+
+        ctx.drawImage(img, 0, 0, w, h);
+        const imgData = ctx.getImageData(0, 0, w, h);
+        const d = imgData.data;
+
+        const targetRgb = new THREE.Color(neutralColor);
+        const tr = Math.round(targetRgb.r * 255);
+        const tg = Math.round(targetRgb.g * 255);
+        const tb = Math.round(targetRgb.b * 255);
+
+        let minX = w;
+        let minY = h;
+        let maxX = -1;
+        let maxY = -1;
+
+        for (let i = 0; i < d.length; i += 4) {
+          const a = d[i + 3];
+          if (a <= threshold) continue;
+          const px = (i >> 2) % w;
+          const py = Math.floor((i >> 2) / w);
+          if (px < minX) minX = px;
+          if (px > maxX) maxX = px;
+          if (py < minY) minY = py;
+          if (py > maxY) maxY = py;
+
+          if (adaptNeutral) {
+            const r = d[i] / 255;
+            const g = d[i + 1] / 255;
+            const b = d[i + 2] / 255;
+            const peak = Math.max(r, g, b);
+            const chroma = peak - Math.min(r, g, b);
+            const chromaFactor = 1 - Math.min(1, Math.max(0, (chroma - 0.05) / 0.15));
+            const lumFactor = Math.min(1, Math.max(0, (peak - 0.52) / 0.33));
+            const nw = chromaFactor * lumFactor;
+            if (nw > 0.01) {
+              d[i] = Math.round(d[i] + (tr - d[i]) * nw);
+              d[i + 1] = Math.round(d[i + 1] + (tg - d[i + 1]) * nw);
+              d[i + 2] = Math.round(d[i + 2] + (tb - d[i + 2]) * nw);
+            }
+          }
+        }
+
+        ctx.putImageData(imgData, 0, 0);
+
+        if (maxX >= minX && maxY >= minY) {
+          const cw = maxX - minX + 1;
+          const ch = maxY - minY + 1;
+          const crop = document.createElement('canvas');
+          crop.width = cw;
+          crop.height = ch;
+          const cctx = crop.getContext('2d');
+          if (cctx) {
+            cctx.drawImage(c, minX, minY, cw, ch, 0, 0, cw, ch);
+            setFallbackSrc(crop.toDataURL('image/png'));
+            return;
+          }
+        }
+        setFallbackSrc(c.toDataURL('image/png'));
+      } catch {
+        setFallbackSrc(effectiveSrc);
+      }
+    };
+    img.onerror = () => {
+      if (!cancelled) setFallbackSrc(effectiveSrc);
+    };
+    img.src = effectiveSrc;
+    return () => {
+      cancelled = true;
+    };
+  }, [useStaticFallback, effectiveSrc, adaptNeutral, neutralColor, threshold]);
 
   const handleFile = (file: File | undefined) => {
     if (!file || !file.type.startsWith('image/')) return;
@@ -290,8 +422,11 @@ export function InteractiveParticles({
     };
   }, []);
 
+  const themePropsRef = useRef({ color, neutralColor, adaptNeutral, lightMode });
+  themePropsRef.current = { color, neutralColor, adaptNeutral, lightMode };
+
   useEffect(() => {
-    if (reducedMotion) return;
+    if (useStaticFallback) return;
     const container = containerRef.current;
     const canvas = canvasRef.current;
     if (!container || !canvas || !effectiveSrc) return;
@@ -316,8 +451,21 @@ export function InteractiveParticles({
         powerPreference: 'high-performance',
       });
     } catch {
+      setWebglUnsupported(true);
       return;
     }
+
+    if (!renderer.capabilities.isWebGL2 && !renderer.extensions.get('ANGLE_instanced_arrays')) {
+      renderer.dispose();
+      setWebglUnsupported(true);
+      return;
+    }
+
+    const onContextLost = (e: Event) => {
+      e.preventDefault();
+      setWebglUnsupported(true);
+    };
+    canvas.addEventListener('webglcontextlost', onContextLost, false);
 
     const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
     renderer.setPixelRatio(dpr);
@@ -341,6 +489,10 @@ export function InteractiveParticles({
     let uniforms: Record<string, THREE.IUniform> | null = null;
     let imgWidth = 0;
     let imgHeight = 0;
+    let contentWidth = 0;
+    let contentHeight = 0;
+    let contentCenterX = 0;
+    let contentCenterY = 0;
 
     // Smoothed pointer coordinates avoid sharp cursor teleports
     const pointerTarget = { x: 0.5, y: 0.5, active: false };
@@ -373,70 +525,108 @@ export function InteractiveParticles({
 
     const applyScale = () => {
       if (!object3D || !hitArea || !imgWidth || !imgHeight) return;
-      const scaleX = (fovWidth * 0.84) / imgWidth;
-      const scaleY = (fovHeight * 0.74) / imgHeight;
+      const fitW = contentWidth > 0 ? contentWidth : imgWidth;
+      const fitH = contentHeight > 0 ? contentHeight : imgHeight;
+      const scaleX = (fovWidth * 0.90) / fitW;
+      const scaleY = (fovHeight * 0.86) / fitH;
       const fitScale = Math.min(scaleX, scaleY);
       object3D.scale.set(fitScale, fitScale, 1);
       hitArea.scale.set(fitScale, fitScale, 1);
+      container3D.position.set(
+        (imgWidth * 0.5 - contentCenterX) * fitScale,
+        (imgHeight * 0.5 - contentCenterY) * fitScale,
+        0
+      );
     };
 
     let loadedTexture: THREE.Texture | null = null;
     const loader = new THREE.TextureLoader();
     loader.setCrossOrigin('anonymous');
-    loader.load(effectiveSrc, (texture) => {
-      if (disposed) {
-        texture.dispose();
-        return;
-      }
-      loadedTexture = texture;
-      texture.minFilter = THREE.LinearFilter;
-      texture.magFilter = THREE.LinearFilter;
-
-      const image = texture.image as HTMLImageElement;
-      const adaptiveMax = view.width < 640 ? Math.min(maxDimension, 240) : maxDimension;
-      const longest = Math.max(image.width, image.height);
-      const scaleDown = longest > adaptiveMax ? adaptiveMax / longest : 1;
-      imgWidth = Math.max(1, Math.round(image.width * scaleDown));
-      imgHeight = Math.max(1, Math.round(image.height * scaleDown));
-      const numPoints = imgWidth * imgHeight;
-
-      const readCanvas = document.createElement('canvas');
-      readCanvas.width = imgWidth;
-      readCanvas.height = imgHeight;
-      const rctx = readCanvas.getContext('2d')!;
-      rctx.scale(1, -1);
-      rctx.drawImage(image, 0, 0, imgWidth, imgHeight * -1);
-      const pixelData = rctx.getImageData(0, 0, imgWidth, imgHeight).data;
-
-      // Detect whether artwork uses alpha transparency (logos) or opaque brightness
-      let hasTransparency = false;
-      for (let i = 3; i < pixelData.length; i += 16) {
-        if (pixelData[i] < 245) {
-          hasTransparency = true;
-          break;
+    loader.load(
+      effectiveSrc,
+      (texture) => {
+        if (disposed) {
+          texture.dispose();
+          return;
         }
-      }
+        loadedTexture = texture;
+        texture.minFilter = THREE.LinearFilter;
+        texture.magFilter = THREE.LinearFilter;
 
-      let numVisible = 0;
-      for (let i = 0; i < numPoints; i++) {
-        const idx = i * 4;
-        const val = hasTransparency
-          ? pixelData[idx + 3]
-          : pixelData[idx] * 0.21 + pixelData[idx + 1] * 0.71 + pixelData[idx + 2] * 0.07;
-        if (val > threshold) numVisible++;
-      }
+        const image = texture.image as HTMLImageElement;
+        const adaptiveMax = view.width < 640 ? Math.min(maxDimension, 240) : maxDimension;
+        const longest = Math.max(image.width, image.height);
+        const scaleDown = longest > adaptiveMax ? adaptiveMax / longest : 1;
+        imgWidth = Math.max(1, Math.round(image.width * scaleDown));
+        imgHeight = Math.max(1, Math.round(image.height * scaleDown));
+        const numPoints = imgWidth * imgHeight;
 
-      uniforms = {
-        uTime: { value: 0 },
-        uRandom: { value: randomness * 1.6 },
-        uDepth: { value: 18.0 },
-        uSize: { value: 0.4 },
-        uTextureSize: { value: new THREE.Vector2(imgWidth, imgHeight) },
-        uTexture: { value: texture },
-        uTouch: { value: null },
-        uColor: { value: new THREE.Color(color) },
-        uPreserveColor: { value: preserveColor ? 1.0 : 0.0 },
-      };
+        const readCanvas = document.createElement('canvas');
+        readCanvas.width = imgWidth;
+        readCanvas.height = imgHeight;
+        const rctx = readCanvas.getContext('2d')!;
+        rctx.scale(1, -1);
+        rctx.drawImage(image, 0, 0, imgWidth, imgHeight * -1);
+        const pixelData = rctx.getImageData(0, 0, imgWidth, imgHeight).data;
+
+        // Detect whether artwork uses alpha transparency (logos) or opaque brightness
+        let hasTransparency = false;
+        for (let i = 3; i < pixelData.length; i += 16) {
+          if (pixelData[i] < 245) {
+            hasTransparency = true;
+            break;
+          }
+        }
+
+        let numVisible = 0;
+        let minX = imgWidth;
+        let minY = imgHeight;
+        let maxX = -1;
+        let maxY = -1;
+        for (let i = 0; i < numPoints; i++) {
+          const idx = i * 4;
+          const val = hasTransparency
+            ? pixelData[idx + 3]
+            : pixelData[idx] * 0.21 + pixelData[idx + 1] * 0.71 + pixelData[idx + 2] * 0.07;
+          if (val > threshold) {
+            numVisible++;
+            const px = i % imgWidth;
+            const py = Math.floor(i / imgWidth);
+            if (px < minX) minX = px;
+            if (px > maxX) maxX = px;
+            if (py < minY) minY = py;
+            if (py > maxY) maxY = py;
+          }
+        }
+
+        if (maxX >= minX && maxY >= minY) {
+          contentWidth = maxX - minX + 1;
+          contentHeight = maxY - minY + 1;
+          contentCenterX = (minX + maxX) * 0.5;
+          contentCenterY = (minY + maxY) * 0.5;
+        } else {
+          contentWidth = imgWidth;
+          contentHeight = imgHeight;
+          contentCenterX = imgWidth * 0.5;
+          contentCenterY = imgHeight * 0.5;
+        }
+
+        const tp = themePropsRef.current;
+        uniforms = {
+          uTime: { value: 0 },
+          uRandom: { value: randomness * 1.6 },
+          uDepth: { value: 18.0 },
+          uSize: { value: 0.4 },
+          uTextureSize: { value: new THREE.Vector2(imgWidth, imgHeight) },
+          uTexture: { value: texture },
+          uTouch: { value: null },
+          uColor: { value: new THREE.Color(tp.color) },
+          uPreserveColor: { value: preserveColor ? 1.0 : 0.0 },
+          uNeutralColor: { value: new THREE.Color(tp.neutralColor) },
+          uAdaptNeutral: { value: tp.adaptNeutral ? 1.0 : 0.0 },
+          uLightMode: { value: tp.lightMode ? 1.0 : 0.0 },
+        };
+        uniformsRef.current = uniforms;
 
       const material = new THREE.RawShaderMaterial({
         uniforms,
@@ -500,6 +690,8 @@ export function InteractiveParticles({
       gsap.to(uniforms.uSize, { value: size, duration: 0.9, ease: 'power3.out' });
       gsap.to(uniforms.uRandom, { value: randomness, duration: 1.0, ease: 'power3.out' });
       gsap.to(uniforms.uDepth, { value: depth, duration: 1.2, ease: 'power3.out' });
+    }, undefined, () => {
+      if (!disposed) setWebglUnsupported(true);
     });
 
     const applySize = () => {
@@ -562,9 +754,11 @@ export function InteractiveParticles({
 
     return () => {
       disposed = true;
+      uniformsRef.current = null;
       renderer.setAnimationLoop(null);
       visibilityObserver.disconnect();
       document.removeEventListener('visibilitychange', onVisibilityChange);
+      canvas.removeEventListener('webglcontextlost', onContextLost, false);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointerleave', onPointerLeave);
@@ -585,9 +779,8 @@ export function InteractiveParticles({
       renderer.dispose();
     };
   }, [
-    reducedMotion,
+    useStaticFallback,
     effectiveSrc,
-    color,
     preserveColor,
     size,
     randomness,
@@ -597,15 +790,22 @@ export function InteractiveParticles({
     maxDimension,
   ]);
 
-  if (reducedMotion && effectiveSrc) {
+  if (useStaticFallback && effectiveSrc) {
     return (
       <div
         ref={containerRef}
-        className={cn('relative flex h-full w-full items-center justify-center overflow-hidden p-6', className)}
+        className={cn('relative flex h-full w-full items-center justify-center overflow-hidden p-2', className)}
         style={{ background }}
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={effectiveSrc} alt={alt} className="max-h-[82%] max-w-[88%] object-contain" />
+        <img
+          src={fallbackSrc ?? effectiveSrc}
+          alt={alt}
+          className={cn(
+            'max-h-[86%] max-w-[90%] object-contain transition-opacity duration-150',
+            fallbackSrc ? 'opacity-100' : 'opacity-0'
+          )}
+        />
       </div>
     );
   }
