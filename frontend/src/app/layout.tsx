@@ -22,13 +22,12 @@ const sans = localFont({
   variable: '--font-dm-sans',
 });
 
-const thunder = localFont({
-  src: [
-    { path: './fonts/Thunder-ExtraBoldLC.woff2', weight: '800', style: 'normal' },
-    { path: './fonts/Thunder-BlackLC.woff2', weight: '900', style: 'normal' },
-  ],
+const bigShouldersDisplay = localFont({
+  src: '../../node_modules/@fontsource/big-shoulders-display/files/big-shoulders-display-latin-900-normal.woff2',
   display: 'swap',
-  variable: '--font-thunder',
+  weight: '900',
+  style: 'normal',
+  variable: '--font-big-shoulders',
 });
 
 const baseUrl = getBaseUrl();
@@ -114,7 +113,7 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable} ${thunder.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${display.variable} ${sans.variable} ${bigShouldersDisplay.variable}`} suppressHydrationWarning>
       <head>
         <GlobalStructuredData />
         {/* Instant theme sync without blocking page paint */}

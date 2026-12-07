@@ -178,6 +178,7 @@ export function FooterHoverShowcase({
 
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const [badgeVisible, setBadgeVisible] = useState(false);
+  const [wordHovered, setWordHovered] = useState(false);
   const [isCompactMobile, setIsCompactMobile] = useState(false);
 
   const headingId = useId();
@@ -290,15 +291,15 @@ export function FooterHoverShowcase({
   const charLen = displayWord.length;
   const wordFontSize = bleedBottom
     ? charLen <= 5
-      ? 'min(34cqi, 24rem)'
+      ? 'min(30cqi, 22.5rem)'
       : charLen <= 7
-        ? 'min(29cqi, 22rem)'
-        : 'min(21.4cqi, 21rem)'
+        ? 'min(25cqi, 20.5rem)'
+        : 'min(17.2cqi, 17rem)'
     : charLen <= 5
-      ? 'min(30cqi, 17.5rem)'
+      ? 'min(27cqi, 17.5rem)'
       : charLen <= 7
-        ? 'min(25cqi, 16.5rem)'
-        : 'min(18cqi, 15.5rem)';
+        ? 'min(22cqi, 16rem)'
+        : 'min(15.2cqi, 13.5rem)';
 
   return (
     <section
@@ -329,7 +330,7 @@ export function FooterHoverShowcase({
         )}
       </AnimatePresence>
 
-      {/* Center-Aligned Compact Hover / Touch-Scrub Strip */}
+      {/* Tightly Anchored Bottom-Aligned Hover / Touch-Scrub Strip */}
       <div
         ref={stripRef}
         role="group"
@@ -341,10 +342,11 @@ export function FooterHoverShowcase({
             isTouchScrubbingRef.current = false;
           }, 50);
         }}
-        className="relative z-20 flex min-h-[50px] w-full flex-nowrap items-center justify-center gap-1 touch-pan-y min-[375px]:gap-1.5 sm:min-h-[80px] sm:gap-2"
+        className="relative z-20 flex h-[48px] w-full flex-nowrap items-end justify-center gap-1 touch-pan-y min-[375px]:h-[52px] min-[375px]:gap-1.5 sm:h-[76px] sm:gap-2"
       >
         {items.map((item, idx) => {
           const isActive = activeIndex === idx;
+          const isWordSynced = !isCompactMobile && wordHovered && activeIndex === null;
           return (
             <button
               key={item.id}
@@ -371,12 +373,17 @@ export function FooterHoverShowcase({
               className="group relative flex shrink-0 touch-manipulation items-center justify-center border-0 bg-transparent p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C01E30] focus-visible:ring-offset-2 focus-visible:ring-offset-[#F5F5F8] dark:focus-visible:ring-[#FB3748] dark:focus-visible:ring-offset-[#121316]"
             >
               <span
+                style={{
+                  transitionDelay: isWordSynced && !prefersReducedMotion ? `${idx * 26}ms` : '0ms',
+                }}
                 className={cn(
-                  'relative flex items-center justify-center overflow-hidden border transition-[width,height,background-color,border-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none cursor-pointer',
+                  'relative flex items-center justify-center overflow-hidden border transition-[width,height,transform,background-color,border-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:transform-none cursor-pointer',
                   item.shapeClass,
                   isActive
                     ? 'h-[44px] w-[44px] min-[375px]:h-[48px] min-[375px]:w-[48px] border-[#C01E30] bg-[#C01E30] text-white shadow-[0_10px_22px_-6px_rgba(192,30,48,0.55)] sm:h-[72px] sm:w-[72px] dark:border-[#FB7185]/70 dark:bg-[#E11D48]'
-                    : 'h-[26px] w-[26px] min-[375px]:h-[30px] min-[375px]:w-[30px] border-black/10 bg-[#E9EAEF] text-[#171920] hover:border-[#C01E30]/40 sm:h-[36px] sm:w-[36px] dark:border-white/15 dark:bg-[#1E2027] dark:text-[#ECEEF2]'
+                    : isWordSynced
+                      ? 'h-[26px] w-[26px] min-[375px]:h-[30px] min-[375px]:w-[30px] -translate-y-1.5 scale-110 border-[#C01E30]/55 bg-[#F4E6E8] text-[#C01E30] shadow-[0_6px_14px_-4px_rgba(192,30,48,0.28)] sm:h-[36px] sm:w-[36px] dark:border-[#FB7185]/60 dark:bg-[#2A191F] dark:text-[#FB7185]'
+                      : 'h-[26px] w-[26px] min-[375px]:h-[30px] min-[375px]:w-[30px] border-black/10 bg-[#E9EAEF] text-[#171920] hover:border-[#C01E30]/40 sm:h-[36px] sm:w-[36px] dark:border-white/15 dark:bg-[#1E2027] dark:text-[#ECEEF2]'
                 )}
               >
                 <PillarGraphic id={item.id} isActive={isActive} />
@@ -386,82 +393,95 @@ export function FooterHoverShowcase({
         })}
       </div>
 
-      {/* Monumental Edge-to-Edge Thunder Display Wordmark */}
+      {/* Monumental Edge-to-Edge Big Shoulders Display Wordmark */}
       <div
         className={cn(
           'relative z-10 w-full overflow-hidden text-center',
-          bleedBottom ? 'mt-3 sm:mt-4' : 'mt-2 sm:mt-3'
+          bleedBottom ? 'mt-2 sm:mt-2.5' : 'mt-2 sm:mt-2.5'
         )}
         style={{ containerType: 'inline-size' }}
+        onPointerEnter={(e) => {
+          if (e.pointerType !== 'touch' && !isCompactMobile) {
+            setWordHovered(true);
+          }
+        }}
+        onPointerLeave={() => setWordHovered(false)}
       >
-        <h2
-          id={headingId}
-          aria-live="polite"
-          style={{
-            fontSize: wordFontSize,
-            fontFamily: 'var(--font-thunder), var(--font-bricolage), sans-serif',
-          }}
+        <div
+          style={{ fontSize: wordFontSize }}
           className={cn(
-            'm-0 flex w-full items-center justify-center font-black uppercase tracking-[-0.015em] select-none',
-            bleedBottom
-              ? 'min-h-[0.70em] translate-y-[26%] pt-[0.02em] leading-[0.74] sm:translate-y-[30%]'
-              : 'min-h-[0.95em] pt-[0.08em] leading-[0.84]'
+            'relative w-full overflow-hidden',
+            bleedBottom ? 'h-[0.62em] sm:h-[0.64em]' : 'h-auto'
           )}
         >
-          <span className="sr-only">{activeItem ? activeItem.label : defaultTitle}</span>
-
-          <AnimatePresence
-            mode={isCompactMobile || prefersReducedMotion ? 'wait' : 'popLayout'}
-            initial={false}
+          <h2
+            id={headingId}
+            aria-live="polite"
+            style={{
+              fontFamily: 'var(--font-big-shoulders), var(--font-bricolage), sans-serif',
+              fontWeight: 900,
+            }}
+            className={cn(
+              'm-0 flex w-full items-start justify-center text-[1em] font-black uppercase tracking-[-0.02em] select-none transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none motion-reduce:transform-none',
+              bleedBottom ? 'pt-[0.03em] leading-[0.84]' : 'pt-[0.04em] leading-[0.88]',
+              wordHovered && !activeItem && !prefersReducedMotion && '-translate-y-[2px]'
+            )}
           >
-            <motion.span
-              key={wordKey}
-              aria-hidden="true"
-              initial={
-                isCompactMobile || prefersReducedMotion ? { opacity: 0.4, y: 6 } : undefined
-              }
-              animate={
-                isCompactMobile || prefersReducedMotion ? { opacity: 1, y: 0 } : undefined
-              }
-              exit={
-                isCompactMobile || prefersReducedMotion ? { opacity: 0.2, y: -6 } : undefined
-              }
-              transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
-              className={cn(
-                'inline-flex flex-nowrap items-center justify-center whitespace-nowrap transition-colors duration-150',
-                activeItem
-                  ? 'text-[#C01E30] dark:text-[#F43F5E]'
-                  : 'text-[#111318] dark:text-[#F8F8FA]'
-              )}
+            <span className="sr-only">{activeItem ? activeItem.label : defaultTitle}</span>
+
+            <AnimatePresence
+              mode={isCompactMobile || prefersReducedMotion ? 'wait' : 'popLayout'}
+              initial={false}
             >
-              {isCompactMobile || prefersReducedMotion
-                ? displayWord
-                : characters.map((char, i) => (
-                    <span key={`${wordKey}-${i}`} className="inline-block overflow-hidden py-[0.04em]">
-                      <motion.span
-                        className="inline-block will-change-transform"
-                        initial={{ y: '55%', opacity: 0 }}
-                        animate={{ y: '0%', opacity: 1 }}
-                        exit={{ y: '-55%', opacity: 0 }}
-                        transition={{
-                          duration: 0.24,
-                          delay: i * 0.016,
-                          ease: [0.22, 1, 0.36, 1],
-                        }}
-                      >
-                        {char === ' ' ? '\u00A0' : char}
-                      </motion.span>
-                    </span>
-                  ))}
-            </motion.span>
-          </AnimatePresence>
-        </h2>
-        {bleedBottom && (
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[34%] bg-gradient-to-t from-[#F3F3F5]/85 via-[#F3F3F5]/22 to-transparent dark:from-[#15161A]/85 dark:via-[#15161A]/22"
-          />
-        )}
+              <motion.span
+                key={wordKey}
+                aria-hidden="true"
+                initial={
+                  isCompactMobile || prefersReducedMotion ? { opacity: 0.4, y: 6 } : undefined
+                }
+                animate={
+                  isCompactMobile || prefersReducedMotion ? { opacity: 1, y: 0 } : undefined
+                }
+                exit={
+                  isCompactMobile || prefersReducedMotion ? { opacity: 0.2, y: -6 } : undefined
+                }
+                transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                className={cn(
+                  'inline-flex flex-nowrap items-center justify-center whitespace-nowrap transition-colors duration-200',
+                  activeItem || wordHovered
+                    ? 'text-[#C01E30] dark:text-[#F43F5E]'
+                    : 'text-[#111318] dark:text-[#F8F8FA]'
+                )}
+              >
+                {isCompactMobile || prefersReducedMotion
+                  ? displayWord
+                  : characters.map((char, i) => (
+                      <span key={`${wordKey}-${i}`} className="inline-block overflow-hidden">
+                        <motion.span
+                          className="inline-block will-change-transform"
+                          initial={{ y: '55%', opacity: 0 }}
+                          animate={{ y: '0%', opacity: 1 }}
+                          exit={{ y: '-55%', opacity: 0 }}
+                          transition={{
+                            duration: 0.24,
+                            delay: i * 0.016,
+                            ease: [0.22, 1, 0.36, 1],
+                          }}
+                        >
+                          {char === ' ' ? '\u00A0' : char}
+                        </motion.span>
+                      </span>
+                    ))}
+              </motion.span>
+            </AnimatePresence>
+          </h2>
+          {bleedBottom && (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[34%] bg-gradient-to-t from-[#F3F3F5]/85 via-[#F3F3F5]/22 to-transparent dark:from-[#15161A]/85 dark:via-[#15161A]/22"
+            />
+          )}
+        </div>
       </div>
     </section>
   );
