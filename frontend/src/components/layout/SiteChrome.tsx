@@ -228,6 +228,10 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
     { id: '6', title: 'Kriyeta National Hackathon', category: 'Events', url: '/events' },
   ];
 
+  if (pathname === '/developer' || pathname.startsWith('/developer/')) {
+    return <>{children}</>;
+  }
+
   return (
     <div className="relative flex min-h-screen flex-col overflow-x-clip bg-[var(--color-1-mood)] text-[var(--color-2-mood)] transition-colors duration-200">
       {/* Staff Public Website Awareness Banner */}
@@ -605,7 +609,17 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
               {/* Clean Bottom Utility & Copyright Bar */}
               <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-black/[0.08] pt-3.5 dark:border-white/10 sm:mt-6 sm:pt-5">
-                <span className="text-[11px] text-[#55565A] tabular-nums dark:text-white/60 sm:text-xs">© 2026 EDC Acropolis</span>
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="text-[11px] text-[#55565A] tabular-nums dark:text-white/60 sm:text-xs">© 2026 EDC Acropolis</span>
+                  <span aria-hidden="true" className="text-black/20 dark:text-white/20">·</span>
+                  <Link
+                    href="/developer"
+                    className="inline-flex items-center gap-1 text-[11px] font-medium text-[#55565A] transition-colors hover:text-[#C01E30] dark:text-white/65 dark:hover:text-[#FB7185] sm:text-xs"
+                  >
+                    <span>Meet the Developer</span>
+                    <ArrowUpRight className="h-3 w-3" />
+                  </Link>
+                </div>
                 <div className="inline-flex items-center gap-x-3 rounded-lg border border-black/[0.08] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#111318] dark:border-[#303032] dark:bg-[#202022] dark:text-[#F1F0ED] sm:gap-x-4 sm:px-3.5 sm:py-2 sm:text-xs [&_a]:text-[#111318] dark:[&_a]:text-[#F1F0ED] [&_a:hover]:underline">
                   <Link href="/team">Core Team</Link>
                   <Link href="/contact">Contact</Link>

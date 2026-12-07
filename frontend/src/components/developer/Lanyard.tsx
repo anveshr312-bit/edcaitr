@@ -119,6 +119,8 @@ export const Lanyard: React.FC<LanyardProps> = ({
   onFlipChange,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const anchorX = anchor[0];
+  const anchorY = anchor[1];
   const [webglUnavailable, setWebglUnavailable] = useState(false);
   const [flipped, setFlipped] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
@@ -171,8 +173,8 @@ export const Lanyard: React.FC<LanyardProps> = ({
 
     const width0 = container.clientWidth || 480;
     const height0 = container.clientHeight || 640;
-    const camera = new THREE.PerspectiveCamera(34, width0 / height0, 0.1, 40);
-    camera.position.set(0, 0.1, 7.2);
+    const camera = new THREE.PerspectiveCamera(38, width0 / height0, 0.1, 40);
+    camera.position.set(0, -0.1, 8.8);
 
     const handleResize = () => {
       const w = container.clientWidth || 480;
@@ -267,7 +269,7 @@ export const Lanyard: React.FC<LanyardProps> = ({
       strapTex.colorSpace = THREE.SRGBColorSpace;
       strapTex.wrapS = THREE.ClampToEdgeWrapping;
       strapTex.wrapT = THREE.RepeatWrapping;
-      strapTex.repeat.set(1, 2.6);
+      strapTex.repeat.set(1, 2.2);
       strapTex.anisotropy = maxAnisotropy;
     }
 
@@ -317,7 +319,7 @@ export const Lanyard: React.FC<LanyardProps> = ({
     claspGroup.add(clampMesh);
 
     // Articulated Crimson Woven Strap Ribbon
-    const strapWidth = 0.24 * size;
+    const strapWidth = 0.34 * size;
     const strapMat = new THREE.MeshStandardMaterial({
       color: strapTex ? new THREE.Color('#ffffff') : new THREE.Color(strapColor),
       map: strapTex,
@@ -353,27 +355,27 @@ export const Lanyard: React.FC<LanyardProps> = ({
     scene.add(strapMesh);
 
     // Verlet Strap + Pendulum State
-    const anchorVec = new THREE.Vector3(anchor[0], anchor[1], 0);
+    const anchorVec = new THREE.Vector3(anchorX, anchorY, 0);
     const segLen = strapLength / STRAP_SEGMENTS;
     const nodes: THREE.Vector3[] = [];
     const prevNodes: THREE.Vector3[] = [];
-    const introDropY = intro && !reducedMotion ? 2.6 : 0;
-    const introOffsetX = intro && !reducedMotion ? 0.34 : 0;
+    const introDropY = intro && !reducedMotion ? 1.4 : 0;
+    const introOffsetX = intro && !reducedMotion ? 0.1 : 0;
 
     for (let i = 0; i <= STRAP_SEGMENTS; i++) {
       const frac = i / STRAP_SEGMENTS;
       const p = new THREE.Vector3(
         anchorVec.x + introOffsetX * frac,
-        anchorVec.y - frac * strapLength + introDropY * frac * 0.55,
+        anchorVec.y - frac * strapLength + introDropY * frac * 0.4,
         0
       );
       nodes.push(p.clone());
       prevNodes.push(p.clone());
     }
 
-    let angularVelZ = intro && !reducedMotion ? -0.9 : 0;
-    let rotZ = intro && !reducedMotion ? -0.09 : 0;
-    let rotX = intro && !reducedMotion ? 0.06 : 0;
+    let angularVelZ = intro && !reducedMotion ? -0.35 : 0;
+    let rotZ = intro && !reducedMotion ? -0.04 : 0;
+    let rotX = intro && !reducedMotion ? 0.04 : 0;
     let flipCurrent = 0;
     let flipVelocity = 0;
 
@@ -565,14 +567,16 @@ export const Lanyard: React.FC<LanyardProps> = ({
       badgePivot.position.copy(tip);
       badgePivot.rotation.set(rotX, flipCurrent, rotZ);
 
-      // Update ribbon mesh vertices dynamically from nodes
+      // Update ribbon mesh vertices with smoothed tangents so edges are silky smooth
       const halfW = strapWidth / 2;
       const posAttr = strapGeo.getAttribute('position') as THREE.BufferAttribute;
       for (let i = 0; i <= STRAP_SEGMENTS; i++) {
         const p = nodes[i];
-        const nextP = nodes[Math.min(i + 1, STRAP_SEGMENTS)];
-        const prevP = nodes[Math.max(i - 1, 0)];
-        const tan = new THREE.Vector3().subVectors(nextP, prevP).normalize();
+        const nextP = nodes[Math.min(i + 2, STRAP_SEGMENTS)];
+        const prevP = nodes[Math.max(i - 2, 0)];
+        const tan = new THREE.Vector3().subVectors(nextP, prevP);
+        if (tan.lengthSq() < 1e-6) tan.set(0, -1, 0);
+        tan.normalize();
         const cardTwist = (i / STRAP_SEGMENTS) * Math.sin(flipCurrent) * 0.22;
         const side = new THREE.Vector3(-tan.y, tan.x, cardTwist).normalize().multiplyScalar(halfW);
 
@@ -617,7 +621,8 @@ export const Lanyard: React.FC<LanyardProps> = ({
       }
     };
   }, [
-    anchor,
+    anchorX,
+    anchorY,
     backImage,
     breeze,
     cardColor,
@@ -692,6 +697,7 @@ export const Lanyard: React.FC<LanyardProps> = ({
         }
       }}
       data-dragging={isDragging}
+      data-flipped={flipped}
       style={{
         cursor: interactive ? (isDragging ? 'grabbing' : isHoveringCard ? 'grab' : 'default') : 'default',
       }}

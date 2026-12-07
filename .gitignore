@@ -28,3 +28,4 @@ Thumbs.db
 # Verification screenshots
 fullpage_*.png
 *.png
+!frontend/public/developer/*.png

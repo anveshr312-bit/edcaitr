@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { ArrowUpRight } from 'lucide-react';
 import { getPublicTeamProfiles, type PublicTeamMember } from '../../lib/events/events';
 import { createPageMetadata } from '../../lib/seo';
 import { BreadcrumbStructuredData } from '../../components/StructuredData';
@@ -62,6 +64,17 @@ export default async function TeamPage() {
 
       {/* Roster Sections */}
       <AnchorsSection members={currentTeam} />
+
+      {/* Subtle Developer Credit */}
+      <div className="pt-4 border-t border-border/50 flex justify-center sm:justify-end">
+        <Link
+          href="/developer"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-[#C01E30] transition-colors"
+        >
+          <span>Meet the Developer</span>
+          <ArrowUpRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
     </div>
   );
 }

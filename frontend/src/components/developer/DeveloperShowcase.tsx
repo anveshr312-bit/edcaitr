@@ -31,6 +31,9 @@ export const DEVELOPER_LINKS: Required<DeveloperLinksConfig> = {
   portfolioUrl: process.env.NEXT_PUBLIC_DEVELOPER_PORTFOLIO || '',
 };
 
+const DESKTOP_ANCHOR: [number, number] = [0, 3.4];
+const MOBILE_ANCHOR: [number, number] = [0, 3.35];
+
 function GitHubMonoIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -82,7 +85,7 @@ export default function DeveloperShowcase({
         };
 
   const pillClass =
-    'inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-transparent px-3.5 py-1.5 text-xs font-medium text-[#E8E5DF] transition-colors duration-200 hover:border-[#C51E2E]/70 hover:bg-white/[0.04] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C51E2E]/60 no-underline cursor-pointer';
+    'inline-flex items-center gap-1 rounded-full border border-white/[0.12] bg-transparent px-2.5 py-1.5 text-[11px] sm:gap-1.5 sm:px-3.5 sm:text-xs font-medium text-[#E8E5DF] transition-colors duration-200 hover:border-[#C51E2E]/70 hover:bg-white/[0.04] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C51E2E]/60 no-underline cursor-pointer';
 
   const socialItems = [
     {
@@ -206,9 +209,9 @@ export default function DeveloperShowcase({
       </motion.header>
 
       {/* 3. Asymmetric 3-Zone Desktop Stage / Recomposed Mobile Layout */}
-      <main className="relative z-20 mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 items-center px-5 pb-5 pt-1 sm:px-10 lg:grid-cols-12 lg:gap-4 lg:px-14 lg:pb-0 lg:pt-0">
+      <main className="relative z-20 mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-[minmax(0,1fr)] items-center px-5 pb-5 pt-1 sm:px-10 lg:grid-cols-12 lg:gap-4 lg:px-14 lg:pb-0 lg:pt-0">
         {/* Zone 1 (Left ~38%): Headline, Divider, Credit & Social Links */}
-        <div className="order-1 flex flex-col items-start justify-center lg:col-span-5 lg:pr-6">
+        <div className="order-1 flex min-w-0 flex-col items-start justify-center lg:col-span-5 lg:pr-6">
           <motion.h1
             {...fadeProps(0.2)}
             className="font-sans m-0 flex flex-col text-[#E8E5DF] select-none"
@@ -278,8 +281,8 @@ export default function DeveloperShowcase({
         </div>
 
         {/* Zone 2 (Centre-Right ~40%): Interactive 3D Hanging Lanyard */}
-        <div className="relative order-2 flex h-[390px] w-full flex-col items-center justify-center sm:h-[460px] lg:col-span-5 lg:-mt-16 lg:h-[calc(100svh+12px)]">
-          <div className="relative h-full w-full">
+        <div className="relative order-2 flex h-[410px] min-w-0 w-full -mt-3 flex-col items-center justify-center sm:h-[450px] lg:col-span-5 lg:-mt-14 lg:h-[calc(100svh+10px)]">
+          <div className="relative h-full w-full min-w-0">
             <DynamicLanyard
               frontImage="/developer/front.png"
               backImage="/developer/back.png"
@@ -289,9 +292,9 @@ export default function DeveloperShowcase({
               orientation="portrait"
               finish="glossy"
               metal="silver"
-              size={isCompactMobile ? 0.86 : 1.02}
-              anchor={isCompactMobile ? [0, 3.05] : [0, 3.65]}
-              strapLength={isCompactMobile ? 2.0 : 2.38}
+              size={isCompactMobile ? 1.04 : 1.0}
+              anchor={isCompactMobile ? MOBILE_ANCHOR : DESKTOP_ANCHOR}
+              strapLength={isCompactMobile ? 2.15 : 2.45}
               breeze={true}
               interactive={true}
               intro={true}
@@ -337,7 +340,7 @@ export default function DeveloperShowcase({
                 transition: { duration: 0.6, delay: 0.72, ease: 'easeOut' },
               })}
           aria-hidden="true"
-          className="pointer-events-none order-3 hidden select-none flex-col items-start justify-center lg:col-span-2 lg:flex lg:-translate-x-4 lg:-translate-y-4"
+          className="pointer-events-none order-3 hidden select-none flex-col items-start justify-center lg:col-span-2 lg:flex lg:-translate-x-5 lg:-translate-y-6"
         >
           <p
             className="m-0 -rotate-6 text-[17px] leading-snug tracking-wide text-[#E8E5DF]/85"
@@ -371,7 +374,7 @@ export default function DeveloperShowcase({
         {/* Mobile Bottom Compact Row of Social Pills */}
         <motion.div
           {...fadeProps(0.42)}
-          className="order-4 flex flex-wrap items-center justify-center gap-2 pt-1 lg:hidden"
+          className="order-4 flex min-w-0 w-full flex-wrap items-center justify-center gap-2 pt-1 lg:hidden"
         >
           {socialItems.map((item) =>
             item.url ? (
