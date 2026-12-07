@@ -287,11 +287,10 @@ export function FooterHoverShowcase({
   const charLen = displayWord.length;
   const wordFontSize =
     charLen <= 5
-      ? 'min(23.5cqi, 13.5rem)'
+      ? 'min(30cqi, 17.5rem)'
       : charLen <= 7
-        ? 'min(19cqi, 12.5rem)'
-        : '13.2cqi';
-  const verticalStretch = charLen > 7 ? 1.38 : 1.24;
+        ? 'min(25cqi, 16.5rem)'
+        : 'min(18cqi, 15.5rem)';
 
   return (
     <section
@@ -378,9 +377,9 @@ export function FooterHoverShowcase({
         })}
       </div>
 
-      {/* Monumental Edge-to-Edge Kinetic Wordmark Display */}
+      {/* Monumental Edge-to-Edge Thunder Display Wordmark */}
       <div
-        className="relative z-10 mt-2 w-full overflow-x-clip overflow-y-visible text-center sm:mt-3"
+        className="relative z-10 mt-2 w-full overflow-hidden text-center sm:mt-3"
         style={{ containerType: 'inline-size' }}
       >
         <h2
@@ -388,10 +387,9 @@ export function FooterHoverShowcase({
           aria-live="polite"
           style={{
             fontSize: wordFontSize,
-            transform: `scaleY(${verticalStretch})`,
-            transformOrigin: 'center center',
+            fontFamily: 'var(--font-thunder), var(--font-bricolage), sans-serif',
           }}
-          className="font-display m-0 flex min-h-[1.22em] w-full items-center justify-center py-[0.18em] font-black uppercase leading-[0.88] tracking-[-0.055em] select-none"
+          className="m-0 flex min-h-[0.95em] w-full items-center justify-center pt-[0.08em] font-black uppercase leading-[0.84] tracking-[-0.015em] select-none"
         >
           <span className="sr-only">{activeItem ? activeItem.label : defaultTitle}</span>
 

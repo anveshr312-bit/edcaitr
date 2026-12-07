@@ -22,6 +22,15 @@ const sans = localFont({
   variable: '--font-dm-sans',
 });
 
+const thunder = localFont({
+  src: [
+    { path: './fonts/Thunder-ExtraBoldLC.woff2', weight: '800', style: 'normal' },
+    { path: './fonts/Thunder-BlackLC.woff2', weight: '900', style: 'normal' },
+  ],
+  display: 'swap',
+  variable: '--font-thunder',
+});
+
 const baseUrl = getBaseUrl();
 const isProd = isProductionDeployment();
 
@@ -105,7 +114,7 @@ export const metadata: Metadata = {
 
 export default function Layout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${sans.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${display.variable} ${sans.variable} ${thunder.variable}`} suppressHydrationWarning>
       <head>
         <GlobalStructuredData />
         {/* Instant theme sync without blocking page paint */}
