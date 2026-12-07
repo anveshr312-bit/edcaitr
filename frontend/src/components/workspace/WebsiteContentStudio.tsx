@@ -1060,7 +1060,7 @@ export default function WebsiteContentStudio({
                         name: 'New Partner Organisation',
                         role: 'Ecosystem & Venture Partner',
                         focus: 'Mentorship & deal-flow',
-                        logo: '/company logo/aiih logo (2).png',
+                        logo: '/partners/aiih-foundation.png',
                       },
                     ],
                   }))

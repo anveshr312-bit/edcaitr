@@ -17,6 +17,15 @@ function isPlainObject(val: unknown): val is Record<string, unknown> {
   return Boolean(val) && typeof val === 'object' && !Array.isArray(val);
 }
 
+const LEGACY_PARTNER_LOGO_MAP: Record<string, string> = {
+  '/company logo/aiih logo (2).png': '/partners/aiih-foundation.png',
+  '/company logo/tie logo.png': '/partners/tie-mp.png',
+  '/company logo/Lead angels.webp': '/partners/lead-angels.webp',
+  '/company logo/mp angel logo.jpg': '/partners/mp-angel-network.jpg',
+  '/company logo/iiclogo.png': '/partners/iic-moe.png',
+  '/company logo/headstart.png': '/partners/headstart.png',
+};
+
 /**
  * Merges stored CMS content onto bundled defaults so partial updates
  * never lose required structure or fallback keys.
@@ -36,6 +45,14 @@ export function mergeSiteContent(
     } else {
       out[key] = val;
     }
+  }
+
+  if (Array.isArray(out.partners)) {
+    out.partners = out.partners.map((entry: any) =>
+      entry && typeof entry === 'object' && typeof entry.logo === 'string' && LEGACY_PARTNER_LOGO_MAP[entry.logo]
+        ? { ...entry, logo: LEGACY_PARTNER_LOGO_MAP[entry.logo] }
+        : entry
+    );
   }
 
   return out as SiteContentPayload;

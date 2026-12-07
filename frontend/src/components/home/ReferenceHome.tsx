@@ -28,6 +28,20 @@ import { fetchSiteContentCached } from '../../lib/clientCache';
 import { LogoLoop, type LogoNodeItem } from '../ui/LogoLoop';
 import { RollingStat } from '../ui/RollingStat';
 
+const LEGACY_PARTNER_LOGO_MAP: Record<string, string> = {
+  '/company logo/aiih logo (2).png': '/partners/aiih-foundation.png',
+  '/company logo/tie logo.png': '/partners/tie-mp.png',
+  '/company logo/Lead angels.webp': '/partners/lead-angels.webp',
+  '/company logo/mp angel logo.jpg': '/partners/mp-angel-network.jpg',
+  '/company logo/iiclogo.png': '/partners/iic-moe.png',
+  '/company logo/headstart.png': '/partners/headstart.png',
+};
+
+function resolvePartnerLogoSrc(src?: string) {
+  if (!src) return '';
+  return encodeURI(LEGACY_PARTNER_LOGO_MAP[src] ?? src);
+}
+
 function getInitials(name: string) {
   const clean = name.replace(/^(Dr\.|Prof\.)\s+/i, '').trim();
   const parts = clean.split(/\s+/).filter(Boolean);
@@ -118,7 +132,7 @@ export default function ReferenceHome({
               <div className="flex h-16 w-40 shrink-0 items-center justify-center rounded-xl border border-black/[0.08] bg-white p-2.5 shadow-xs sm:h-20 sm:w-48 sm:p-3">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={encodeURI(partner.logo)}
+                  src={resolvePartnerLogoSrc(partner.logo)}
                   alt={`${partner.name} logo`}
                   loading="eager"
                   decoding="async"
@@ -628,7 +642,7 @@ export default function ReferenceHome({
                     <div className="flex h-16 w-36 shrink-0 items-center justify-center rounded-xl border border-black/[0.08] bg-white p-2.5 shadow-xs">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
-                        src={encodeURI(partner.logo)}
+                        src={resolvePartnerLogoSrc(partner.logo)}
                         alt={`${partner.name} logo`}
                         loading="eager"
                         decoding="async"
@@ -659,7 +673,7 @@ export default function ReferenceHome({
                       <div className="flex h-16 w-36 shrink-0 items-center justify-center rounded-xl border border-black/[0.08] bg-white p-2.5 shadow-xs">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
-                          src={encodeURI(partner.logo)}
+                          src={resolvePartnerLogoSrc(partner.logo)}
                           alt={`${partner.name} logo`}
                           loading="eager"
                           decoding="async"

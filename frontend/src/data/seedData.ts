@@ -394,37 +394,37 @@ export const PARTNER_ORGANIZATIONS = [
     name: 'AIIH Foundation',
     role: 'Acropolis Institutional Incubation Hub',
     focus: 'Pre-incubation, prototyping lab & grant facilitation',
-    logo: '/company logo/aiih logo (2).png',
+    logo: '/partners/aiih-foundation.png',
   },
   {
     name: 'TiE MP',
     role: 'Regional Entrepreneur Network',
     focus: 'Founder mentorship & PitchBiz jury',
-    logo: '/company logo/tie logo.png',
+    logo: '/partners/tie-mp.png',
   },
   {
     name: 'Lead Angels Network',
     role: 'Early-Stage Investor Syndicate',
     focus: 'Seed capital & investment readiness',
-    logo: '/company logo/Lead angels.webp',
+    logo: '/partners/lead-angels.webp',
   },
   {
     name: 'MP Angel Network',
     role: 'State Angel Collective',
     focus: 'Central India startup deal-flow',
-    logo: '/company logo/mp angel logo.jpg',
+    logo: '/partners/mp-angel-network.jpg',
   },
   {
     name: 'IIC (MoE Innovation Cell)',
     role: 'Ministry of Education Initiative',
     focus: 'National innovation framework & IP clinics',
-    logo: '/company logo/iiclogo.png',
+    logo: '/partners/iic-moe.png',
   },
   {
     name: 'Headstart',
     role: 'Grassroots Startup Community',
     focus: 'Founder meetups & ecosystem outreach',
-    logo: '/company logo/headstart.png',
+    logo: '/partners/headstart.png',
   },
 ];
 

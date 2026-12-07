@@ -2,8 +2,8 @@
 
 import defaultSiteContent from '../data/siteContent.json';
 
-const CONTENT_CACHE_KEY = 'edc_site_content_cache_v3';
-const CONTENT_TS_KEY = 'edc_site_content_ts_v3';
+const CONTENT_CACHE_KEY = 'edc_site_content_cache_v4';
+const CONTENT_TS_KEY = 'edc_site_content_ts_v4';
 const CONTENT_TTL_MS = 60_000;
 
 let inMemoryContent: any = null;
