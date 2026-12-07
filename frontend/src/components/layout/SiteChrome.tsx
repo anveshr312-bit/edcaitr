@@ -526,7 +526,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
                 />
               </svg>
             </div>
-            <div className="relative z-10 px-4 pt-5 pb-5 sm:px-10 sm:pt-8 sm:pb-8 lg:px-14">
+            <div className="relative z-10 px-4 pt-5 pb-4 sm:px-10 sm:pt-8 sm:pb-6 lg:px-14">
               {/* Compact Brand Crest Header & Primary CTA */}
               <div className="flex flex-row items-center justify-between gap-2.5 border-b border-black/[0.08] pb-4 text-left dark:border-white/10 sm:gap-4 sm:pb-5">
                 <div className="flex min-w-0 items-center gap-2.5 sm:gap-4">
@@ -556,13 +556,8 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
                 </Link>
               </div>
 
-              {/* Interactive Cursor-Tracking & Kinetic Wordmark Showcase */}
-              <div className="py-3 sm:py-5">
-                <FooterHoverShowcase />
-              </div>
-
               {/* Balanced Campus Contact & Social Connect Compact Grid */}
-              <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-4 border-t border-black/[0.08] pt-4 dark:border-white/10 sm:gap-6 sm:pt-6">
+              <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 sm:mt-6 sm:gap-6">
                 <div className="min-w-0 space-y-1">
                   <h3 className="font-display text-xs font-semibold tracking-wide text-[#111318] dark:text-white sm:text-sm">Contact</h3>
                   <p className="text-[11px] leading-snug text-[#55565A] dark:text-white/70 sm:text-xs sm:leading-relaxed">
@@ -626,6 +621,11 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
                   <Link href="/workspace">Workspace</Link>
                 </div>
               </div>
+            </div>
+
+            {/* Monumental Flush-Bottom Hover Wordmark Showcase */}
+            <div className="relative z-10 border-t border-black/[0.08] px-2 pt-3 dark:border-white/10 sm:px-5 sm:pt-5">
+              <FooterHoverShowcase bleedBottom />
             </div>
           </div>
         )}

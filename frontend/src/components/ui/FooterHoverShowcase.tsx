@@ -31,6 +31,8 @@ export interface FooterShowcaseItem {
 export interface FooterHoverShowcaseProps {
   items?: FooterShowcaseItem[];
   defaultTitle?: string;
+  /** Enlarges the display wordmark edge-to-edge, crops slightly past the bottom edge, and adds a subtle bottom fade. */
+  bleedBottom?: boolean;
   className?: string;
 }
 
@@ -165,6 +167,7 @@ function PillarGraphic({ id, isActive }: { id: string; isActive: boolean }) {
 export function FooterHoverShowcase({
   items = DEFAULT_FOOTER_SHOWCASE_ITEMS,
   defaultTitle = 'EDC ACROPOLIS',
+  bleedBottom = false,
   className,
 }: FooterHoverShowcaseProps) {
   const prefersReducedMotion = useReducedMotion();
@@ -285,8 +288,13 @@ export function FooterHoverShowcase({
   const characters = Array.from(displayWord);
   const wordKey = activeItem ? `item-${activeItem.id}` : 'idle-brand';
   const charLen = displayWord.length;
-  const wordFontSize =
-    charLen <= 5
+  const wordFontSize = bleedBottom
+    ? charLen <= 5
+      ? 'min(32cqi, 21rem)'
+      : charLen <= 7
+        ? 'min(26cqi, 19.5rem)'
+        : 'min(20cqi, 18.5rem)'
+    : charLen <= 5
       ? 'min(30cqi, 17.5rem)'
       : charLen <= 7
         ? 'min(25cqi, 16.5rem)'
@@ -298,7 +306,8 @@ export function FooterHoverShowcase({
       aria-labelledby={headingId}
       onPointerMove={handleContainerPointerMove}
       className={cn(
-        'relative flex w-full flex-col items-center justify-center overflow-visible py-1 sm:py-2',
+        'relative flex w-full flex-col items-center justify-center overflow-visible',
+        bleedBottom ? 'py-0' : 'py-1 sm:py-2',
         className
       )}
     >
@@ -389,7 +398,12 @@ export function FooterHoverShowcase({
             fontSize: wordFontSize,
             fontFamily: 'var(--font-thunder), var(--font-bricolage), sans-serif',
           }}
-          className="m-0 flex min-h-[0.95em] w-full items-center justify-center pt-[0.08em] font-black uppercase leading-[0.84] tracking-[-0.015em] select-none"
+          className={cn(
+            'm-0 flex w-full items-center justify-center font-black uppercase tracking-[-0.015em] select-none',
+            bleedBottom
+              ? 'min-h-[0.78em] translate-y-[16%] pt-[0.04em] leading-[0.78] sm:translate-y-[18%]'
+              : 'min-h-[0.95em] pt-[0.08em] leading-[0.84]'
+          )}
         >
           <span className="sr-only">{activeItem ? activeItem.label : defaultTitle}</span>
 
@@ -439,6 +453,12 @@ export function FooterHoverShowcase({
             </motion.span>
           </AnimatePresence>
         </h2>
+        {bleedBottom && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[46%] bg-gradient-to-t from-[#F5F5F8] via-[#F5F5F8]/55 to-transparent dark:from-[#121316] dark:via-[#121316]/55"
+          />
+        )}
       </div>
     </section>
   );
