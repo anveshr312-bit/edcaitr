@@ -69,22 +69,24 @@ void main() {
   vPUv = puv;
 
   vec4 colA = texture2D(uTexture, puv);
+  // Use perceptual peak channel so vivid red/blue strokes stay just as bright & dense as white
+  float peak = max(colA.r, max(colA.g, colA.b));
   float lum = colA.r * 0.21 + colA.g * 0.71 + colA.b * 0.07;
+  float strength = mix(lum, peak, 0.78);
 
   vec3 displaced = offset;
   displaced.xy += vec2(random(pindex) - 0.5, random(offset.x + pindex) - 0.5) * uRandom;
-  float rndz = random(pindex) + snoise(vec2(pindex * 0.12, uTime * 0.14));
+  float rndz = (random(pindex) - 0.35) + snoise(vec2(pindex * 0.12, uTime * 0.18)) * 0.65;
   displaced.z += rndz * (random(pindex) * 2.0 * uDepth);
   displaced.xy -= uTextureSize * 0.5;
 
   float t = texture2D(uTouch, puv).r;
-  displaced.z += t * 22.0 * rndz;
-  displaced.x += cos(angle) * t * 18.0 * rndz;
-  displaced.y += sin(angle) * t * 18.0 * rndz;
+  displaced.z += t * 28.0 * (0.4 + abs(rndz));
+  displaced.x += cos(angle) * t * 22.0 * (0.5 + random(pindex));
+  displaced.y += sin(angle) * t * 22.0 * (0.5 + random(pindex));
 
-  float psize = snoise(vec2(uTime * 0.55, pindex * 0.35)) * 0.65 + 1.85;
-  psize *= mix(0.65, 1.15, max(lum, colA.a));
-  psize *= uSize;
+  float breath = snoise(vec2(uTime * 0.45, pindex * 0.25)) * 0.16 + 1.56;
+  float psize = breath * mix(0.88, 1.16, strength) * uSize;
 
   vec4 mvPosition = modelViewMatrix * vec4(displaced, 1.0);
   mvPosition.xyz += position * psize;
@@ -105,16 +107,17 @@ varying vec2 vUv;
 void main() {
   vec4 colA = texture2D(uTexture, vPUv);
   float grey = colA.r * 0.21 + colA.g * 0.71 + colA.b * 0.07;
+  float peak = max(colA.r, max(colA.g, colA.b));
 
   float radius = 0.5;
-  float border = 0.44;
+  float border = 0.36;
   float dist = radius - distance(vUv, vec2(0.5));
   float softCircle = smoothstep(0.0, border, dist);
 
   vec3 monoRgb = vec3(grey) * uColor;
   vec3 colorRgb = colA.rgb;
   vec3 rgb = mix(monoRgb, colorRgb, uPreserveColor);
-  float visibility = max(colA.a, 0.35 + 0.65 * grey);
+  float visibility = mix(0.58 + 0.42 * peak, 1.0, colA.a);
   float alpha = softCircle * colA.a * visibility;
 
   if (alpha < 0.02) discard;
@@ -244,16 +247,16 @@ export function InteractiveParticles({
   allowUpload = true,
   uploadLabel = 'Upload image',
   onUpload,
-  maxDimension = 260,
+  maxDimension = 380,
   className,
   background = '#090A0E',
   color = '#ffffff',
   preserveColor = true,
-  size = 1.15,
-  randomness = 0.65,
-  depth = 1.6,
+  size = 1.44,
+  randomness = 0.08,
+  depth = 0.35,
   touchRadius = 0.16,
-  threshold = 24,
+  threshold = 8,
 }: InteractiveParticlesProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -370,9 +373,8 @@ export function InteractiveParticles({
 
     const applyScale = () => {
       if (!object3D || !hitArea || !imgWidth || !imgHeight) return;
-      // Contain fit ensures wide wordmark artwork never clips left/right on narrow mobile screens
-      const scaleX = (fovWidth * 0.88) / imgWidth;
-      const scaleY = (fovHeight * 0.82) / imgHeight;
+      const scaleX = (fovWidth * 0.84) / imgWidth;
+      const scaleY = (fovHeight * 0.74) / imgHeight;
       const fitScale = Math.min(scaleX, scaleY);
       object3D.scale.set(fitScale, fitScale, 1);
       hitArea.scale.set(fitScale, fitScale, 1);
@@ -391,7 +393,7 @@ export function InteractiveParticles({
       texture.magFilter = THREE.LinearFilter;
 
       const image = texture.image as HTMLImageElement;
-      const adaptiveMax = view.width < 640 ? Math.min(maxDimension, 190) : maxDimension;
+      const adaptiveMax = view.width < 640 ? Math.min(maxDimension, 240) : maxDimension;
       const longest = Math.max(image.width, image.height);
       const scaleDown = longest > adaptiveMax ? adaptiveMax / longest : 1;
       imgWidth = Math.max(1, Math.round(image.width * scaleDown));

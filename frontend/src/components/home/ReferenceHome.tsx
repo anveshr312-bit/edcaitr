@@ -195,23 +195,57 @@ export default function ReferenceHome({
       {visibility.summit !== false && (
       <section
         id="summit"
-        aria-label={summitConfig.title || 'E-Summit 2026'}
-        className="border-b border-[var(--border-hairline)] bg-[#08090C]"
+        aria-label={summitConfig.title || 'E-Summit 2026 Coming Soon'}
+        className="mx-auto max-w-[1200px] px-3 pt-5 pb-2 sm:px-6 sm:pt-10 sm:pb-4"
       >
-        <div className="mx-auto max-w-[1200px] px-3 py-4 sm:px-6 sm:py-8">
-          <div className="h-[220px] w-full overflow-hidden rounded-2xl border border-white/[0.06] bg-[#08090C] sm:h-[340px] lg:h-[420px]">
+        <div className="relative overflow-hidden rounded-[22px] border border-black/10 bg-[#07080C] shadow-[0_24px_64px_-28px_rgba(0,0,0,0.45)] dark:border-white/[0.08] sm:rounded-[30px]">
+          {/* Subtle atmospheric glow stage behind particles */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                'radial-gradient(ellipse 68% 58% at 50% 44%, rgba(192, 30, 48, 0.14), rgba(59, 130, 246, 0.06) 46%, transparent 78%)',
+            }}
+          />
+
+          <div className="relative h-[185px] w-full sm:h-[290px] lg:h-[340px]">
             <InteractiveParticles
               src="/events/e-summit-2026-crest.png"
-              alt="E-Summit 2026"
+              alt="E-Summit 2026 — Coming Soon"
               allowUpload={false}
-              background="#08090C"
+              background="transparent"
               preserveColor={true}
-              maxDimension={260}
-              size={1.2}
-              randomness={0.55}
-              depth={1.4}
+              maxDimension={380}
+              size={1.48}
+              randomness={0.06}
+              depth={0.35}
               touchRadius={0.16}
+              threshold={8}
             />
+          </div>
+
+          {/* Cinematic "Coming Soon" Reveal Lockup */}
+          <div className="pointer-events-none relative z-10 flex flex-col items-center justify-center gap-2 px-4 pb-6 pt-1 text-center select-none sm:pb-9 sm:pt-2">
+            <div className="flex w-full max-w-md items-center justify-center gap-3 sm:gap-5">
+              <span
+                aria-hidden="true"
+                className="h-px flex-1 bg-gradient-to-r from-transparent via-[#C01E30]/70 to-white/40"
+              />
+              <span className="inline-flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full bg-[#E11D48] shadow-[0_0_10px_#E11D48] animate-pulse"
+                />
+                <span className="font-display text-[11px] font-semibold uppercase tracking-[0.45em] text-white/90 drop-shadow-[0_0_18px_rgba(255,255,255,0.28)] sm:text-[13px] sm:tracking-[0.65em]">
+                  Coming Soon
+                </span>
+              </span>
+              <span
+                aria-hidden="true"
+                className="h-px flex-1 bg-gradient-to-l from-transparent via-[#C01E30]/70 to-white/40"
+              />
+            </div>
           </div>
         </div>
       </section>
