@@ -78,8 +78,8 @@ function PillarGraphic({ id, isActive }: { id: string; isActive: boolean }) {
   const sizeClass = cn(
     'transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]',
     isActive
-      ? 'h-6 w-6 scale-110 sm:h-11 sm:w-11'
-      : 'h-4 w-4 min-[375px]:h-[18px] min-[375px]:w-[18px] sm:h-6 sm:w-6'
+      ? 'h-5 w-5 scale-105 sm:h-7 sm:w-7'
+      : 'h-3 w-3 min-[375px]:h-3.5 min-[375px]:w-3.5 sm:h-4 sm:w-4'
   );
 
   switch (id) {
@@ -284,6 +284,14 @@ export function FooterHoverShowcase({
   const displayWord = (activeItem?.label || defaultTitle).toUpperCase();
   const characters = Array.from(displayWord);
   const wordKey = activeItem ? `item-${activeItem.id}` : 'idle-brand';
+  const charLen = displayWord.length;
+  const wordFontSize =
+    charLen <= 5
+      ? 'min(23.5cqi, 13.5rem)'
+      : charLen <= 7
+        ? 'min(19cqi, 12.5rem)'
+        : '13.2cqi';
+  const verticalStretch = charLen > 7 ? 1.38 : 1.24;
 
   return (
     <section
@@ -306,14 +314,14 @@ export function FooterHoverShowcase({
             exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, scale: 0.45 }}
             transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
             style={{ x: cursorX, y: cursorY }}
-            className="pointer-events-none absolute top-0 left-0 z-30 hidden h-[76px] w-[76px] items-center justify-center rounded-full bg-[#C01E30]/95 text-white shadow-[0_14px_34px_-6px_rgba(192,30,48,0.5)] ring-2 ring-white/25 dark:bg-[#E11D48]/95 sm:flex"
+            className="pointer-events-none absolute top-0 left-0 z-30 hidden h-[52px] w-[52px] items-center justify-center rounded-full bg-[#C01E30]/95 text-white shadow-[0_10px_24px_-6px_rgba(192,30,48,0.5)] ring-2 ring-white/25 dark:bg-[#E11D48]/95 sm:flex"
           >
             <PillarGraphic id={activeItem.id} isActive={false} />
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Center-Aligned Single-Row Rounded Graphic Strip (Tap & Slide on Touch, Hover on Desktop) */}
+      {/* Center-Aligned Compact Hover / Touch-Scrub Strip */}
       <div
         ref={stripRef}
         role="group"
@@ -325,7 +333,7 @@ export function FooterHoverShowcase({
             isTouchScrubbingRef.current = false;
           }, 50);
         }}
-        className="relative z-20 flex min-h-[66px] w-full flex-nowrap items-center justify-center gap-1.5 touch-pan-y min-[375px]:gap-2 sm:min-h-[116px] sm:gap-3"
+        className="relative z-20 flex min-h-[50px] w-full flex-nowrap items-center justify-center gap-1 touch-pan-y min-[375px]:gap-1.5 sm:min-h-[80px] sm:gap-2"
       >
         {items.map((item, idx) => {
           const isActive = activeIndex === idx;
@@ -359,8 +367,8 @@ export function FooterHoverShowcase({
                   'relative flex items-center justify-center overflow-hidden border transition-[width,height,background-color,border-color,color,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none cursor-pointer',
                   item.shapeClass,
                   isActive
-                    ? 'h-[56px] w-[56px] min-[375px]:h-[62px] min-[375px]:w-[62px] border-[#C01E30] bg-[#C01E30] text-white shadow-[0_12px_28px_-8px_rgba(192,30,48,0.55)] sm:h-[108px] sm:w-[108px] dark:border-[#FB7185]/70 dark:bg-[#E11D48]'
-                    : 'h-[36px] w-[36px] min-[375px]:h-[40px] min-[375px]:w-[40px] border-black/10 bg-[#E9EAEF] text-[#171920] hover:border-[#C01E30]/40 sm:h-[54px] sm:w-[54px] dark:border-white/15 dark:bg-[#1E2027] dark:text-[#ECEEF2]'
+                    ? 'h-[44px] w-[44px] min-[375px]:h-[48px] min-[375px]:w-[48px] border-[#C01E30] bg-[#C01E30] text-white shadow-[0_10px_22px_-6px_rgba(192,30,48,0.55)] sm:h-[72px] sm:w-[72px] dark:border-[#FB7185]/70 dark:bg-[#E11D48]'
+                    : 'h-[26px] w-[26px] min-[375px]:h-[30px] min-[375px]:w-[30px] border-black/10 bg-[#E9EAEF] text-[#171920] hover:border-[#C01E30]/40 sm:h-[36px] sm:w-[36px] dark:border-white/15 dark:bg-[#1E2027] dark:text-[#ECEEF2]'
                 )}
               >
                 <PillarGraphic id={item.id} isActive={isActive} />
@@ -370,12 +378,20 @@ export function FooterHoverShowcase({
         })}
       </div>
 
-      {/* Split-Character Kinetic Wordmark Display (Zero Pills Beneath) */}
-      <div className="relative z-10 mt-2.5 w-full overflow-hidden text-center sm:mt-3.5">
+      {/* Monumental Edge-to-Edge Kinetic Wordmark Display */}
+      <div
+        className="relative z-10 mt-2 w-full overflow-x-clip overflow-y-visible text-center sm:mt-3"
+        style={{ containerType: 'inline-size' }}
+      >
         <h2
           id={headingId}
           aria-live="polite"
-          className="font-display m-0 flex min-h-[1.02em] w-full items-center justify-center text-[clamp(1.85rem,9vw,6.8rem)] font-extrabold uppercase leading-[0.92] tracking-[-0.04em] select-none"
+          style={{
+            fontSize: wordFontSize,
+            transform: `scaleY(${verticalStretch})`,
+            transformOrigin: 'center center',
+          }}
+          className="font-display m-0 flex min-h-[1.22em] w-full items-center justify-center py-[0.18em] font-black uppercase leading-[0.88] tracking-[-0.055em] select-none"
         >
           <span className="sr-only">{activeItem ? activeItem.label : defaultTitle}</span>
 
