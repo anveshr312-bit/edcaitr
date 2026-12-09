@@ -21,7 +21,7 @@ interface EventSubNavProps {
   slug?: string;
   activePath?: string;
   eventKind?: string;
-  enabledModules?: string[] | null;
+  enabledModules?: string[] | Record<string, boolean> | null;
 }
 
 export default function EventSubNav({
@@ -39,8 +39,15 @@ export default function EventSubNav({
   }, [pathname]);
 
   const isModuleEnabled = (moduleId: string) => {
-    if (!enabledModules || enabledModules.length === 0) return true;
-    return enabledModules.includes(moduleId);
+    if (!enabledModules) return true;
+    if (Array.isArray(enabledModules)) {
+      return enabledModules.length === 0 ? true : enabledModules.includes(moduleId);
+    }
+    if (typeof enabledModules === 'object') {
+      const val = (enabledModules as Record<string, unknown>)[moduleId];
+      return val === undefined ? true : Boolean(val);
+    }
+    return true;
   };
 
   const phases = useMemo(
