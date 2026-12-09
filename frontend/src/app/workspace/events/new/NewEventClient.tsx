@@ -4,24 +4,28 @@ import React, { useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
+  BookOpen,
   Calendar,
+  ChevronDown,
+  Copy,
   CreditCard,
   FileEdit,
-  Image as ImageIcon,
-  Info,
+  FileSpreadsheet,
+  Layers,
   Loader2,
-  MapPin,
+  Mic,
   Plus,
   Search,
   Sparkles,
+  UserCheck,
   Users,
   UtensilsCrossed,
 } from 'lucide-react';
 import ImageUploadField from '../../../../components/ImageUploadField';
 import {
   DEFAULT_FOOD_CONFIG,
+  decodeEventFoodConfig,
   type EventFoodConfig,
-  type MealType,
   MEAL_THEMES,
 } from '../../../../lib/events/foodCoupons';
 
@@ -32,15 +36,58 @@ interface Candidate {
   role: string;
 }
 
+interface RecentEvent {
+  id: string;
+  title: string;
+  event_kind: string | null;
+  venue: string | null;
+  is_paid: boolean | null;
+  fee_amount: number | null;
+  upi_id: string | null;
+  upi_qr_ref: string | null;
+  max_capacity: number | null;
+  summary: string | null;
+  description: string | null;
+  poster_ref: string | null;
+  published_social_links: unknown;
+}
+
+type PresetKey = 'free_talk' | 'paid_workshop' | 'flagship' | null;
+
+interface OptionalModules {
+  food_coupons: boolean;
+  squads_and_tasks: boolean;
+  guests_and_speakers: boolean;
+  pre_event_manuals: boolean;
+  google_sheet_sync: boolean;
+}
+
+const DEFAULT_MODULES: OptionalModules = {
+  food_coupons: false,
+  squads_and_tasks: false,
+  guests_and_speakers: false,
+  pre_event_manuals: false,
+  google_sheet_sync: false,
+};
+
 export default function NewEventClient({
   candidates,
+  leadCandidates,
+  recentEvents,
   currentUserId,
 }: {
   candidates: Candidate[];
+  leadCandidates: Candidate[];
+  recentEvents: RecentEvent[];
   currentUserId: string;
 }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement | null>(null);
+
+  const [activePreset, setActivePreset] = useState<PresetKey>(null);
+  const [clonedEventId, setClonedEventId] = useState('');
+
+  // Essentials
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
   const [eventKind, setEventKind] = useState<'standalone' | 'flagship'>('standalone');
@@ -49,15 +96,21 @@ export default function NewEventClient({
   const [venue, setVenue] = useState('');
   const [startsAt, setStartsAt] = useState('');
   const [endsAt, setEndsAt] = useState('');
+  const [posterRef, setPosterRef] = useState('');
   const [isPaid, setIsPaid] = useState(false);
   const [feeAmount, setFeeAmount] = useState('');
   const [upiId, setUpiId] = useState('');
   const [upiQrRef, setUpiQrRef] = useState('');
-  const [posterRef, setPosterRef] = useState('');
   const [maxCapacity, setMaxCapacity] = useState('');
+  const [leadUserId, setLeadUserId] = useState(currentUserId);
   const [selectedSpocs, setSelectedSpocs] = useState<string[]>([currentUserId]);
-  const [foodConfig, setFoodConfig] = useState<EventFoodConfig>(DEFAULT_FOOD_CONFIG);
   const [spocQuery, setSpocQuery] = useState('');
+
+  // Optional Modules (collapsed by default)
+  const [modulesOpen, setModulesOpen] = useState(false);
+  const [modules, setModules] = useState<OptionalModules>(DEFAULT_MODULES);
+  const [foodConfig, setFoodConfig] = useState<EventFoodConfig>(DEFAULT_FOOD_CONFIG);
+
   const [busyMode, setBusyMode] = useState<'publish' | 'draft' | null>(null);
   const [error, setError] = useState('');
 
@@ -72,6 +125,67 @@ export default function NewEventClient({
       c.role.toLowerCase().includes(q)
     );
   });
+
+  const enabledModuleCount = Object.values(modules).filter(Boolean).length;
+
+  function applyPreset(preset: Exclude<PresetKey, null>) {
+    setActivePreset(preset);
+    setClonedEventId('');
+    if (preset === 'free_talk') {
+      setIsPaid(false);
+      setEventKind('standalone');
+      setModules(DEFAULT_MODULES);
+      setFoodConfig({ ...DEFAULT_FOOD_CONFIG, enabled: false });
+    } else if (preset === 'paid_workshop') {
+      setIsPaid(true);
+      setEventKind('standalone');
+    } else if (preset === 'flagship') {
+      setEventKind('flagship');
+      setModules((prev) => ({ ...prev, squads_and_tasks: true }));
+      setModulesOpen(true);
+    }
+  }
+
+  function handleCloneEvent(eventId: string) {
+    setClonedEventId(eventId);
+    setActivePreset(null);
+    if (!eventId) return;
+    const src = recentEvents.find((e) => e.id === eventId);
+    if (!src) return;
+
+    setTitle(`${src.title} (Copy)`);
+    setSlug('');
+    setEventKind(src.event_kind === 'flagship' ? 'flagship' : 'standalone');
+    setSummary(src.summary ?? '');
+    setDescription(src.description ?? '');
+    setVenue(src.venue ?? '');
+    setStartsAt('');
+    setEndsAt('');
+    setIsPaid(Boolean(src.is_paid));
+    setFeeAmount(src.fee_amount ? String(src.fee_amount) : '');
+    setUpiId(src.upi_id ?? '');
+    setUpiQrRef(src.upi_qr_ref ?? '');
+    setPosterRef(src.poster_ref ?? '');
+    setMaxCapacity(src.max_capacity ? String(src.max_capacity) : '');
+
+    const decodedFood = decodeEventFoodConfig(src.published_social_links);
+    setFoodConfig(decodedFood);
+    setModules((prev) => ({
+      ...prev,
+      food_coupons: decodedFood.enabled,
+      squads_and_tasks: src.event_kind === 'flagship' ? true : prev.squads_and_tasks,
+    }));
+  }
+
+  function toggleModule(key: keyof OptionalModules) {
+    setModules((prev) => {
+      const next = !prev[key];
+      if (key === 'food_coupons') {
+        setFoodConfig((fc) => ({ ...fc, enabled: next }));
+      }
+      return { ...prev, [key]: next };
+    });
+  }
 
   function toggleSpoc(id: string) {
     setSelectedSpocs((prev) =>
@@ -105,13 +219,17 @@ export default function NewEventClient({
           upi_qr_ref: upiQrRef,
           poster_ref: posterRef,
           max_capacity: maxCapacity ? Number(maxCapacity) : null,
+          lead_user_id: leadUserId,
           spoc_ids: selectedSpocs,
-          food_coupon_config: foodConfig.enabled ? foodConfig : undefined,
+          enabled_modules: modules,
+          food_coupon_config: modules.food_coupons ? foodConfig : undefined,
         }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? 'Failed to create event.');
-      router.push(targetStatus === 'draft' ? '/workspace/events?status=draft' : `/workspace/events/${data.id}`);
+      router.push(
+        targetStatus === 'draft' ? '/workspace/events?status=draft' : `/workspace/events/${data.id}`
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to create event.');
       setBusyMode(null);
@@ -125,52 +243,97 @@ export default function NewEventClient({
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} className="w-full max-w-none space-y-6 sm:space-y-8">
-      {/* Basic Event Information */}
+      {/* 1. Top Preset Selector (3 Quick-Start Cards + Clone Previous Event) */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-2">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-3.5 w-3.5 text-[#C01E30]" />
+            <h3 className="text-xs font-semibold text-[var(--text-muted)]">
+              2-Minute Setup — Quick-Start Presets
+            </h3>
+          </div>
+          {recentEvents.length > 0 && (
+            <div className="flex items-center gap-2">
+              <Copy className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+              <select
+                aria-label="Clone Previous Event"
+                value={clonedEventId}
+                onChange={(e) => handleCloneEvent(e.target.value)}
+                className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-2.5 py-1.5 text-xs text-[var(--color-2-mood)] focus:border-[#C01E30] focus:outline-none"
+              >
+                <option value="">Clone Previous Event…</option>
+                {recentEvents.map((ev) => (
+                  <option key={ev.id} value={ev.id}>
+                    {ev.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {(
+            [
+              {
+                key: 'free_talk' as const,
+                title: 'Free Talk / Seminar',
+                desc: 'Free pricing, optional modules off.',
+                icon: Mic,
+              },
+              {
+                key: 'paid_workshop' as const,
+                title: 'Paid Workshop / Competition',
+                desc: 'Paid ticketing & UTR verification on.',
+                icon: CreditCard,
+              },
+              {
+                key: 'flagship' as const,
+                title: 'Multi-Day Flagship',
+                desc: 'E-Summit style with squads & tasks.',
+                icon: Layers,
+              },
+            ] as const
+          ).map((preset) => {
+            const Icon = preset.icon;
+            const active = activePreset === preset.key;
+            return (
+              <button
+                key={preset.key}
+                type="button"
+                onClick={() => applyPreset(preset.key)}
+                className={`flex items-start gap-3 rounded-xl border p-3.5 text-left transition-all ${
+                  active
+                    ? 'border-[#C01E30] bg-[#C01E30]/[0.06] ring-1 ring-[#C01E30]'
+                    : 'border-[var(--border-hairline)] bg-[var(--surface-subtle)] hover:border-[#C01E30]/40'
+                }`}
+              >
+                <div
+                  className={`mt-0.5 rounded-lg p-2 ${
+                    active ? 'bg-[#C01E30] text-white' : 'bg-[var(--surface)] text-[var(--text-muted)]'
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                </div>
+                <div>
+                  <div className="text-xs font-semibold text-[var(--color-2-mood)]">
+                    {preset.title}
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-[var(--text-muted)]">{preset.desc}</div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 2. Essentials First (Always Visible) */}
       <div className="space-y-4">
         <h3 className="text-xs font-semibold text-[var(--text-muted)] border-b border-[var(--border-hairline)] pb-2">
-          Basic Details
+          Essentials
         </h3>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="sm:col-span-2">
-            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
-              Event Structure
-            </label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {(
-                [
-                  {
-                    value: 'standalone',
-                    title: 'Standalone Event',
-                    desc: 'Single event with direct registrations and check-in.',
-                  },
-                  {
-                    value: 'flagship',
-                    title: 'Flagship Event',
-                    desc: 'Multi-day umbrella event with child sub-events.',
-                  },
-                ] as const
-              ).map((opt) => {
-                const active = eventKind === opt.value;
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => setEventKind(opt.value)}
-                    className={`text-left rounded-xl border px-4 py-3 transition-all ${
-                      active
-                        ? 'border-[#C01E30] bg-[#C01E30]/[0.06] ring-1 ring-[#C01E30]'
-                        : 'border-[var(--border-hairline)] bg-[var(--surface-subtle)] hover:border-black/20 dark:hover:border-white/20'
-                    }`}
-                  >
-                    <div className="text-xs font-semibold text-[var(--color-2-mood)]">{opt.title}</div>
-                    <div className="mt-0.5 text-[11px] text-[var(--text-muted)]">{opt.desc}</div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
           <div className="sm:col-span-2">
             <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
               Event Title <span className="text-[#C01E30]">*</span>
@@ -179,116 +342,56 @@ export default function NewEventClient({
               type="text"
               required
               value={title}
-              onChange={(e) => {
-                setTitle(e.target.value);
-                if (!slug) {
-                  setSlug(
-                    e.target.value
-                      .toLowerCase()
-                      .replace(/[^a-z0-9]+/g, '-')
-                      .replace(/^-|-$/g, '')
-                  );
-                }
-              }}
-              placeholder="e.g. Acropolis E-Summit 2026"
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="e.g. Startup Weekend Indore 2026"
               className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5 text-sm text-[var(--color-2-mood)] transition-all placeholder:text-[var(--text-muted)] focus:border-[#C01E30] focus:bg-[var(--surface)] focus:ring-1 focus:ring-[#C01E30] focus:outline-none"
             />
           </div>
 
-          <div className="sm:col-span-2">
-            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
-              URL Slug <span className="text-[#C01E30]">*</span>
-            </label>
-            <input
-              type="text"
-              required
-              pattern="^[a-z0-9]+(?:-[a-z0-9]+)*$"
-              value={slug}
-              onChange={(e) => setSlug(e.target.value.toLowerCase())}
-              placeholder="e.g. e-summit-2026"
-              className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5 text-xs text-[var(--color-2-mood)] transition-all placeholder:text-[var(--text-muted)] focus:border-[#C01E30] focus:bg-[var(--surface)] focus:ring-1 focus:ring-[#C01E30] focus:outline-none"
-            />
-            <p className="mt-1 text-[11px] text-[var(--text-muted)]">
-              Public link: /events/{slug || 'your-event-slug'}
-            </p>
-          </div>
-
-          <div className="sm:col-span-2">
-            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
-              Short Summary
-            </label>
-            <input
-              type="text"
-              maxLength={240}
-              value={summary}
-              onChange={(e) => setSummary(e.target.value)}
-              placeholder="One-sentence teaser shown on cards and previews"
-              className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5 text-sm text-[var(--color-2-mood)] transition-all placeholder:text-[var(--text-muted)] focus:border-[#C01E30] focus:bg-[var(--surface)] focus:ring-1 focus:ring-[#C01E30] focus:outline-none"
-            />
-          </div>
-
-          <div className="sm:col-span-2">
-            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
-              Full Description
-            </label>
-            <textarea
-              rows={4}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="Detailed schedule, tracks, eligibility criteria, and guidelines…"
-              className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5 text-sm text-[var(--color-2-mood)] transition-all placeholder:text-[var(--text-muted)] focus:border-[#C01E30] focus:bg-[var(--surface)] focus:ring-1 focus:ring-[#C01E30] focus:outline-none resize-y"
-            />
-          </div>
-
-          <div className="sm:col-span-2">
-            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
-              Venue / Location
-            </label>
-            <div className="relative">
-              <input
-                type="text"
-                value={venue}
-                onChange={(e) => setVenue(e.target.value)}
-                placeholder="e.g. Central Auditorium, Acropolis Campus, Indore"
-                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5 text-sm text-[var(--color-2-mood)] transition-all placeholder:text-[var(--text-muted)] focus:border-[#C01E30] focus:bg-[var(--surface)] focus:ring-1 focus:ring-[#C01E30] focus:outline-none"
-              />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Schedule & Capacity */}
-      <div className="space-y-4">
-        <h3 className="text-xs font-semibold text-[var(--text-muted)] border-b border-[var(--border-hairline)] pb-2">
-          Schedule, Visibility &amp; Capacity
-        </h3>
-
-        <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
               Starts At
             </label>
-            <input
-              type="datetime-local"
-              value={startsAt}
-              onChange={(e) => setStartsAt(e.target.value)}
-              className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5 text-sm text-[var(--color-2-mood)] transition-all focus:border-[#C01E30] focus:bg-[var(--surface)] focus:ring-1 focus:ring-[#C01E30] focus:outline-none"
-            />
+            <div className="relative">
+              <Calendar className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[var(--text-muted)]" />
+              <input
+                type="datetime-local"
+                value={startsAt}
+                onChange={(e) => setStartsAt(e.target.value)}
+                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] pl-10 pr-4 py-2.5 text-sm text-[var(--color-2-mood)] transition-all focus:border-[#C01E30] focus:bg-[var(--surface)] focus:ring-1 focus:ring-[#C01E30] focus:outline-none"
+              />
+            </div>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
               Ends At
             </label>
+            <div className="relative">
+              <Calendar className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[var(--text-muted)]" />
+              <input
+                type="datetime-local"
+                value={endsAt}
+                onChange={(e) => setEndsAt(e.target.value)}
+                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] pl-10 pr-4 py-2.5 text-sm text-[var(--color-2-mood)] transition-all focus:border-[#C01E30] focus:bg-[var(--surface)] focus:ring-1 focus:ring-[#C01E30] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+              Venue
+            </label>
             <input
-              type="datetime-local"
-              value={endsAt}
-              onChange={(e) => setEndsAt(e.target.value)}
-              className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5 text-sm text-[var(--color-2-mood)] transition-all focus:border-[#C01E30] focus:bg-[var(--surface)] focus:ring-1 focus:ring-[#C01E30] focus:outline-none"
+              type="text"
+              value={venue}
+              onChange={(e) => setVenue(e.target.value)}
+              placeholder="e.g. Central Auditorium, Acropolis Campus"
+              className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5 text-sm text-[var(--color-2-mood)] transition-all placeholder:text-[var(--text-muted)] focus:border-[#C01E30] focus:bg-[var(--surface)] focus:ring-1 focus:ring-[#C01E30] focus:outline-none"
             />
           </div>
 
-          <div className="sm:col-span-2">
+          <div>
             <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
               Maximum Capacity
             </label>
@@ -297,212 +400,106 @@ export default function NewEventClient({
               min={1}
               value={maxCapacity}
               onChange={(e) => setMaxCapacity(e.target.value)}
-              placeholder="Leave blank for unlimited capacity"
+              placeholder="Leave blank for unlimited"
               className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5 text-sm text-[var(--color-2-mood)] transition-all placeholder:text-[var(--text-muted)] focus:border-[#C01E30] focus:bg-[var(--surface)] focus:ring-1 focus:ring-[#C01E30] focus:outline-none"
             />
           </div>
-        </div>
-      </div>
 
-      {/* Food Coupons & Catering Entitlements */}
-      <div className="space-y-4 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-              <UtensilsCrossed className="h-3.5 w-3.5" />
-              <span>Catering &amp; Food Passes</span>
-            </div>
-            <h3 className="mt-1.5 text-sm font-bold text-[var(--color-2-mood)]">
-              Enable Event Food Coupons
-            </h3>
-            <p className="text-xs text-[var(--text-secondary)]">
-              Generates individual digital meal passes with dedicated QR codes for registered participants.
-            </p>
-          </div>
-
-          <label className="relative inline-flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              checked={foodConfig.enabled}
-              onChange={(e) =>
-                setFoodConfig((prev) => ({ ...prev, enabled: e.target.checked }))
-              }
-              className="sr-only peer"
-            />
-            <div className="w-11 h-6 bg-[var(--surface-subtle)] border border-[var(--border-hairline)] peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
-          </label>
-        </div>
-
-        {foodConfig.enabled && (
-          <div className="mt-5 space-y-4 border-t border-[var(--border-hairline)] pt-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {(['breakfast', 'lunch', 'high_tea', 'dinner'] as const).map((mealType) => {
-                const theme = MEAL_THEMES[mealType];
-                const meal = foodConfig.meals[mealType];
-                return (
-                  <div
-                    key={mealType}
-                    className={`rounded-xl border p-4 transition-all ${
-                      meal.enabled
-                        ? 'border-emerald-500/40 bg-[var(--surface-subtle)]'
-                        : 'border-[var(--border-hairline)] bg-[var(--surface)] opacity-70'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <label className="flex items-center gap-2 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={meal.enabled}
-                          onChange={(e) => {
-                            const checked = e.target.checked;
-                            setFoodConfig((prev) => ({
-                              ...prev,
-                              meals: {
-                                ...prev.meals,
-                                [mealType]: { ...prev.meals[mealType], enabled: checked },
-                              },
-                            }));
-                          }}
-                          className="rounded border-[var(--border-hairline)] text-emerald-600 focus:ring-emerald-500"
-                        />
-                        <span className="text-lg">{theme.icon}</span>
-                        <span className="text-xs font-semibold text-[var(--color-2-mood)]">
-                          {theme.title}
-                        </span>
-                      </label>
-
-                      {meal.enabled && (
-                        <div className="flex items-center gap-1.5 text-xs">
-                          <span className="text-[11px] font-semibold text-[var(--text-muted)]">Qty:</span>
-                          <input
-                            type="number"
-                            min={1}
-                            max={10}
-                            value={meal.quantity}
-                            onChange={(e) => {
-                              const qty = Math.max(1, parseInt(e.target.value) || 1);
-                              setFoodConfig((prev) => ({
-                                ...prev,
-                                meals: {
-                                  ...prev.meals,
-                                  [mealType]: { ...prev.meals[mealType], quantity: qty },
-                                },
-                              }));
-                            }}
-                            className="w-14 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] px-2 py-1 text-center font-bold text-xs"
-                          />
-                        </div>
-                      )}
-                    </div>
-
-                    {meal.enabled && (
-                      <div className="mt-3 space-y-2">
-                        <input
-                          type="text"
-                          value={meal.title || ''}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setFoodConfig((prev) => ({
-                              ...prev,
-                              meals: {
-                                ...prev.meals,
-                                [mealType]: { ...prev.meals[mealType], title: val },
-                              },
-                            }));
-                          }}
-                          placeholder={`Custom label (e.g. Day 1 ${theme.title})`}
-                          className="w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--surface)] px-3 py-1.5 text-xs text-[var(--color-2-mood)] placeholder:text-[var(--text-muted)]"
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Media Assets */}
-      <div className="space-y-4">
-        <h3 className="text-xs font-semibold text-[var(--text-muted)] border-b border-[var(--border-hairline)] pb-2">
-          Visual Assets
-        </h3>
-        <ImageUploadField
-          label="Event Banner / Poster"
-          folder="events"
-          value={posterRef}
-          onChange={setPosterRef}
-        />
-      </div>
-
-      {/* Ticket & Fee Configuration */}
-      <div className="space-y-4">
-        <h3 className="text-xs font-semibold text-[var(--text-muted)] border-b border-[var(--border-hairline)] pb-2">
-          Ticketing &amp; Fees
-        </h3>
-
-        <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-4">
-          <label className="flex items-center gap-3 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={isPaid}
-              onChange={(e) => setIsPaid(e.target.checked)}
-              className="h-4 w-4 rounded border-[var(--border-hairline)] accent-[#C01E30] focus:ring-[#C01E30]"
-            />
-            <span className="text-sm font-semibold text-[var(--color-2-mood)]">
-              This is a paid event requiring ticket fees &amp; payment verification
-            </span>
-          </label>
-        </div>
-
-        {isPaid && (
-          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-5 space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div>
-                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
-                  Ticket Fee (₹) <span className="text-[#C01E30]">*</span>
-                </label>
-                <input
-                  type="number"
-                  required
-                  min={1}
-                  step="0.01"
-                  value={feeAmount}
-                  onChange={(e) => setFeeAmount(e.target.value)}
-                  placeholder="e.g. 199.00"
-                  className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface)] px-4 py-2 text-sm text-[var(--color-2-mood)] focus:border-[#C01E30] focus:ring-1 focus:ring-[#C01E30] focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
-                  UPI ID for Direct Transfers
-                </label>
-                <input
-                  type="text"
-                  value={upiId}
-                  onChange={(e) => setUpiId(e.target.value)}
-                  placeholder="e.g. ecell@icici"
-                  className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface)] px-4 py-2 text-sm text-[var(--color-2-mood)] focus:border-[#C01E30] focus:ring-1 focus:ring-[#C01E30] focus:outline-none"
-                />
-              </div>
-            </div>
-
+          <div className="sm:col-span-2">
             <ImageUploadField
-              label="UPI Payment QR Code"
+              label="Event Poster"
               folder="events"
-              value={upiQrRef}
-              onChange={setUpiQrRef}
+              value={posterRef}
+              onChange={setPosterRef}
             />
           </div>
-        )}
+
+          {/* Free vs. Paid */}
+          <div className="sm:col-span-2 space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-4">
+            <label className="flex items-center gap-3 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={isPaid}
+                onChange={(e) => setIsPaid(e.target.checked)}
+                className="h-4 w-4 rounded border-[var(--border-hairline)] accent-[#C01E30] focus:ring-[#C01E30]"
+              />
+              <div>
+                <span className="text-sm font-semibold text-[var(--color-2-mood)]">
+                  Paid Event
+                </span>
+                <p className="text-xs text-[var(--text-muted)]">
+                  Participants will submit their Payment Reference (UTR) for verification.
+                </p>
+              </div>
+            </label>
+
+            {isPaid && (
+              <div className="pt-3 border-t border-[var(--border-hairline)] space-y-4">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+                      Ticket Fee (₹) <span className="text-[#C01E30]">*</span>
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      min={1}
+                      step="0.01"
+                      value={feeAmount}
+                      onChange={(e) => setFeeAmount(e.target.value)}
+                      placeholder="e.g. 199.00"
+                      className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface)] px-4 py-2 text-sm text-[var(--color-2-mood)] focus:border-[#C01E30] focus:ring-1 focus:ring-[#C01E30] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+                      UPI ID for Direct Transfers
+                    </label>
+                    <input
+                      type="text"
+                      value={upiId}
+                      onChange={(e) => setUpiId(e.target.value)}
+                      placeholder="e.g. ecell@icici"
+                      className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface)] px-4 py-2 text-sm text-[var(--color-2-mood)] focus:border-[#C01E30] focus:ring-1 focus:ring-[#C01E30] focus:outline-none"
+                    />
+                  </div>
+                </div>
+                <ImageUploadField
+                  label="UPI Payment QR Code"
+                  folder="events"
+                  value={upiQrRef}
+                  onChange={setUpiQrRef}
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Actual Event Lead */}
+          <div className="sm:col-span-2">
+            <label className="flex items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+              <UserCheck className="h-3.5 w-3.5 text-[#C01E30]" />
+              <span>Actual Event Lead</span>
+            </label>
+            <select
+              value={leadUserId}
+              onChange={(e) => setLeadUserId(e.target.value)}
+              className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5 text-sm text-[var(--color-2-mood)] focus:border-[#C01E30] focus:bg-[var(--surface)] focus:ring-1 focus:ring-[#C01E30] focus:outline-none"
+            >
+              {leadCandidates.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.full_name || 'Unnamed Member'} ({c.role.replace('_', ' ')}
+                  {c.designation ? ` · ${c.designation}` : ''})
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
       </div>
 
-      {/* Event Leads / SPOCs */}
-      <div className="space-y-4">
+      {/* Event Coordinator (SPOC) */}
+      <div className="space-y-3">
         <h3 className="text-xs font-semibold text-[var(--text-muted)] border-b border-[var(--border-hairline)] pb-2">
-          Event Leads (SPOCs) <span className="text-[#C01E30]">*</span>
+          Event Coordinator (SPOC) <span className="text-[#C01E30]">*</span>
         </h3>
 
         <div className="relative">
@@ -516,11 +513,11 @@ export default function NewEventClient({
           />
         </div>
 
-        <div className="max-h-56 overflow-y-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-3 space-y-1.5">
+        <div className="max-h-48 overflow-y-auto rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-3 space-y-1.5">
           {filteredCandidates.map((c) => (
             <label
               key={c.id}
-              className="flex items-center gap-3 rounded-lg p-2.5 transition-colors hover:bg-[var(--surface)] cursor-pointer select-none"
+              className="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-[var(--surface)] cursor-pointer select-none"
             >
               <input
                 type="checkbox"
@@ -533,12 +530,135 @@ export default function NewEventClient({
                   {c.full_name || 'Unnamed Member'}
                 </span>
                 <span className="text-[var(--text-muted)] ml-2">
-                  ({c.role.replace('_', ' ')}{c.designation ? ` · ${c.designation}` : ''})
+                  ({c.role.replace('_', ' ')}
+                  {c.designation ? ` · ${c.designation}` : ''})
                 </span>
               </div>
             </label>
           ))}
         </div>
+      </div>
+
+      {/* 3. Optional Modules (Collapsed Accordion) */}
+      <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] overflow-hidden">
+        <button
+          type="button"
+          onClick={() => setModulesOpen((prev) => !prev)}
+          aria-expanded={modulesOpen}
+          className="flex w-full items-center justify-between px-5 py-4 text-left transition-colors hover:bg-[var(--surface-subtle)]"
+        >
+          <div>
+            <div className="text-sm font-semibold text-[var(--color-2-mood)]">
+              Optional Modules
+              {enabledModuleCount > 0 && (
+                <span className="ml-2 inline-flex items-center rounded-full bg-[#C01E30]/10 px-2 py-0.5 text-[11px] font-semibold text-[#C01E30]">
+                  {enabledModuleCount} enabled
+                </span>
+              )}
+            </div>
+            <div className="text-xs text-[var(--text-muted)]">
+              Meals, operational squads, external speakers, rulebooks, or Google Sheet sync
+            </div>
+          </div>
+          <ChevronDown
+            className={`h-4 w-4 text-[var(--text-muted)] transition-transform ${
+              modulesOpen ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+
+        {modulesOpen && (
+          <div className="border-t border-[var(--border-hairline)] p-5 space-y-3">
+            {(
+              [
+                {
+                  key: 'food_coupons' as const,
+                  question: 'Does this event include meals/refreshments?',
+                  icon: UtensilsCrossed,
+                },
+                {
+                  key: 'squads_and_tasks' as const,
+                  question: 'Assign operational squads & tasks?',
+                  icon: Users,
+                },
+                {
+                  key: 'guests_and_speakers' as const,
+                  question: 'Hosting external speakers or guests?',
+                  icon: Mic,
+                },
+                {
+                  key: 'pre_event_manuals' as const,
+                  question: 'Upload pre-event manuals / rulebooks?',
+                  icon: BookOpen,
+                },
+                {
+                  key: 'google_sheet_sync' as const,
+                  question: 'Sync registrations to a Google Sheet?',
+                  icon: FileSpreadsheet,
+                },
+              ] as const
+            ).map((item) => {
+              const Icon = item.icon;
+              const checked = modules[item.key];
+              return (
+                <label
+                  key={item.key}
+                  className="flex items-center justify-between gap-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-3 cursor-pointer select-none"
+                >
+                  <div className="flex items-center gap-3">
+                    <Icon className="h-4 w-4 text-[var(--text-muted)]" />
+                    <span className="text-xs font-semibold text-[var(--color-2-mood)]">
+                      {item.question}
+                    </span>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={checked}
+                    onChange={() => toggleModule(item.key)}
+                    className="h-4 w-4 rounded border-[var(--border-hairline)] accent-[#C01E30] focus:ring-[#C01E30]"
+                  />
+                </label>
+              );
+            })}
+
+            {modules.food_coupons && (
+              <div className="pt-3 border-t border-[var(--border-hairline)] grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {(['breakfast', 'lunch', 'high_tea', 'dinner'] as const).map((mealType) => {
+                  const theme = MEAL_THEMES[mealType];
+                  const meal = foodConfig.meals[mealType];
+                  return (
+                    <label
+                      key={mealType}
+                      className={`flex items-center justify-between rounded-xl border p-3 cursor-pointer ${
+                        meal.enabled
+                          ? 'border-emerald-500/40 bg-emerald-500/5'
+                          : 'border-[var(--border-hairline)] bg-[var(--surface)] opacity-75'
+                      }`}
+                    >
+                      <span className="text-xs font-semibold text-[var(--color-2-mood)]">
+                        {theme.label}
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={meal.enabled}
+                        onChange={(e) =>
+                          setFoodConfig((prev) => ({
+                            ...prev,
+                            meals: {
+                              ...prev.meals,
+                              [mealType]: { ...prev.meals[mealType], enabled: e.target.checked },
+                            },
+                          }))
+                        }
+                        className="h-4 w-4 rounded accent-emerald-600"
+                      />
+                    </label>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Error alert */}
@@ -553,7 +673,7 @@ export default function NewEventClient({
         </div>
       )}
 
-      {/* Submit Buttons: Create & Publish immediately, or Save as Draft beside it */}
+      {/* Submit Buttons */}
       <div className="pt-2 flex flex-wrap items-center gap-3">
         <button
           type="submit"
