@@ -33,6 +33,10 @@ export interface CalendarEvent {
   planning_stage?: string;
   planning_progress?: number;
   cancellation_reason?: string | null;
+  parent_event_id?: string | null;
+  event_kind?: 'standalone' | 'flagship' | 'sub_event';
+  day_number?: number | null;
+  access_mode?: 'included_in_parent' | 'separate_registration';
 }
 
 interface Props {
@@ -112,6 +116,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
   const [showFiltersMenu, setShowFiltersMenu] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [stageFilter, setStageFilter] = useState<string>('all');
+  const [showSubEvents, setShowSubEvents] = useState<boolean>(true);
   const [focusedEventId, setFocusedEventId] = useState<string | null>(null);
 
   // Modal / Quick Preview state
@@ -124,10 +129,14 @@ export function EventCalendar({ userRole, userDomain }: Props) {
   // Form fields
   const [formTitle, setFormTitle] = useState('');
   const [formDate, setFormDate] = useState('');
+  const [formEndDate, setFormEndDate] = useState('');
   const [formVenue, setFormVenue] = useState('Acropolis Main Auditorium, Indore');
   const [formStage, setFormStage] = useState('concept');
   const [formProgress, setFormProgress] = useState(15);
   const [formCancelReason, setFormCancelReason] = useState('');
+  const [formKind, setFormKind] = useState<'standalone' | 'flagship' | 'sub_event'>('standalone');
+  const [formParentId, setFormParentId] = useState('');
+  const [formDayNumber, setFormDayNumber] = useState<number>(1);
 
   const canManage =
     userRole === 'director' ||
@@ -165,9 +174,13 @@ export function EventCalendar({ userRole, userDomain }: Props) {
         body: JSON.stringify({
           title: formTitle.trim(),
           starts_at: formDate ? new Date(formDate).toISOString() : null,
+          ends_at: formEndDate ? new Date(formEndDate).toISOString() : null,
           venue: formVenue.trim(),
           planning_stage: formStage,
           planning_progress: formProgress,
+          event_kind: formKind,
+          parent_event_id: formKind === 'sub_event' && formParentId ? formParentId : null,
+          day_number: formKind === 'sub_event' ? formDayNumber : null,
         }),
       });
       const data = await res.json();
@@ -177,6 +190,10 @@ export function EventCalendar({ userRole, userDomain }: Props) {
       setIsCreating(false);
       setFormTitle('');
       setFormDate('');
+      setFormEndDate('');
+      setFormKind('standalone');
+      setFormParentId('');
+      setFormDayNumber(1);
       void fetchEvents();
     } catch (err: unknown) {
       setActionMsg({
@@ -241,21 +258,35 @@ export function EventCalendar({ userRole, userDomain }: Props) {
     else setPreviewEvent(ev);
   };
 
+  const flagshipEvents = useMemo(
+    () => events.filter((e) => e.event_kind === 'flagship'),
+    [events]
+  );
+
+  const parentTitleMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const e of events) map.set(e.id, e.title);
+    return map;
+  }, [events]);
+
   const filteredEvents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return events.filter((ev) => {
+      if (!showSubEvents && ev.event_kind === 'sub_event') return false;
       const st = ev.planning_stage || 'concept';
       const isCancelled = ev.status === 'cancelled' || st === 'cancelled';
       const matchesStage =
         stageFilter === 'all' ||
         (stageFilter === 'cancelled' ? isCancelled : !isCancelled && st === stageFilter);
+      const parentTitle = ev.parent_event_id ? parentTitleMap.get(ev.parent_event_id) ?? '' : '';
       const matchesQuery =
         !q ||
         ev.title.toLowerCase().includes(q) ||
+        parentTitle.toLowerCase().includes(q) ||
         (ev.venue ?? '').toLowerCase().includes(q);
       return matchesStage && matchesQuery;
     });
-  }, [events, searchQuery, stageFilter]);
+  }, [events, searchQuery, stageFilter, showSubEvents, parentTitleMap]);
 
   const stats = useMemo(() => {
     const liveCount = events.filter(
@@ -300,12 +331,9 @@ export function EventCalendar({ userRole, userDomain }: Props) {
       const dayKey = toDateKey(dayDate);
       const dayEvents = filteredEvents.filter((e) => {
         if (!e.starts_at) return false;
-        const evDate = new Date(e.starts_at);
-        return (
-          evDate.getFullYear() === year &&
-          evDate.getMonth() === month &&
-          evDate.getDate() === d
-        );
+        const startKey = toDateKey(new Date(e.starts_at));
+        const endKey = e.ends_at ? toDateKey(new Date(e.ends_at)) : startKey;
+        return dayKey >= startKey && dayKey <= (endKey >= startKey ? endKey : startKey);
       });
       days.push({ day: d, date: dayDate, key: dayKey, events: dayEvents });
     }
@@ -759,6 +787,15 @@ export function EventCalendar({ userRole, userDomain }: Props) {
                 <option value="concluded">Concluded</option>
                 <option value="cancelled">Cancelled</option>
               </select>
+              <label className="flex items-center gap-2 px-1 text-xs text-[#4C4943] dark:text-[#D5D1C9] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={showSubEvents}
+                  onChange={(e) => setShowSubEvents(e.target.checked)}
+                  className="accent-[#C51E2E]"
+                />
+                <span>Show Sub-Events</span>
+              </label>
             </div>
           )}
 
@@ -1204,7 +1241,52 @@ export function EventCalendar({ userRole, userDomain }: Props) {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1">
-                    Tentative Date
+                    Event Type
+                  </label>
+                  <select
+                    value={formKind}
+                    onChange={(e) => setFormKind(e.target.value as 'standalone' | 'flagship' | 'sub_event')}
+                    className="w-full rounded-[14px] border border-black/[0.08] dark:border-white/[0.1] bg-[#F4F3EF] dark:bg-[#161514] px-3.5 py-2 text-sm focus:border-[#C51E2E] focus:outline-none"
+                  >
+                    <option value="standalone">Standalone Event</option>
+                    <option value="flagship">Multi-Day Flagship</option>
+                    <option value="sub_event">Sub-Event</option>
+                  </select>
+                </div>
+                {formKind === 'sub_event' && (
+                  <div>
+                    <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1">
+                      Parent Flagship &amp; Day #
+                    </label>
+                    <div className="flex gap-2">
+                      <select
+                        value={formParentId}
+                        onChange={(e) => setFormParentId(e.target.value)}
+                        className="flex-1 rounded-[14px] border border-black/[0.08] dark:border-white/[0.1] bg-[#F4F3EF] dark:bg-[#161514] px-3 py-2 text-sm focus:border-[#C51E2E] focus:outline-none"
+                      >
+                        <option value="">Select Flagship...</option>
+                        {flagshipEvents.map((fe) => (
+                          <option key={fe.id} value={fe.id}>{fe.title}</option>
+                        ))}
+                      </select>
+                      <input
+                        type="number"
+                        min={1}
+                        max={10}
+                        value={formDayNumber}
+                        onChange={(e) => setFormDayNumber(Number(e.target.value) || 1)}
+                        className="w-16 rounded-[14px] border border-black/[0.08] dark:border-white/[0.1] bg-[#F4F3EF] dark:bg-[#161514] px-2.5 py-2 text-sm focus:border-[#C51E2E] focus:outline-none"
+                        title="Day Number"
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div>
+                  <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1">
+                    {formKind === 'flagship' ? 'Start Date' : 'Tentative Date'}
                   </label>
                   <input
                     type="date"
@@ -1213,6 +1295,19 @@ export function EventCalendar({ userRole, userDomain }: Props) {
                     className="w-full rounded-[14px] border border-black/[0.08] dark:border-white/[0.1] bg-[#F4F3EF] dark:bg-[#161514] px-3.5 py-2 text-sm focus:border-[#C51E2E] focus:outline-none"
                   />
                 </div>
+                {formKind === 'flagship' && (
+                  <div>
+                    <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1">
+                      End Date
+                    </label>
+                    <input
+                      type="date"
+                      value={formEndDate}
+                      onChange={(e) => setFormEndDate(e.target.value)}
+                      className="w-full rounded-[14px] border border-black/[0.08] dark:border-white/[0.1] bg-[#F4F3EF] dark:bg-[#161514] px-3.5 py-2 text-sm focus:border-[#C51E2E] focus:outline-none"
+                    />
+                  </div>
+                )}
                 <div>
                   <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1">
                     Auditorium / Venue

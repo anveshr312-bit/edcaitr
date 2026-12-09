@@ -37,7 +37,9 @@ export async function GET(
   }
 
   const { id: eventId, kind } = await context.params;
-  const format = new URL(request.url).searchParams.get('format') === 'pdf' ? 'pdf' : 'xlsx';
+  const searchParams = new URL(request.url).searchParams;
+  const format = searchParams.get('format') === 'pdf' ? 'pdf' : 'xlsx';
+  const includeSubEvents = searchParams.get('includeSubEvents') === 'true';
 
   if (!['tasks', 'task-allocation', 'registrations', 'attendance', 'badges'].includes(kind)) {
     return NextResponse.json({ error: 'Invalid export type.' }, { status: 400 });
@@ -55,14 +57,36 @@ export async function GET(
   }
 
   const admin = createAdminClient();
-  const { data: event } = await admin.from('events').select('title, slug').eq('id', eventId).single();
+  const { data: event } = await admin
+    .from('events')
+    .select('id, title, slug, event_kind, parent_event_id, access_mode')
+    .eq('id', eventId)
+    .single();
   const eventTitle = event?.title ?? 'EDC AITR Event';
+
+  let targetEventIds: string[] = [eventId];
+  if (includeSubEvents && event?.event_kind === 'flagship') {
+    const { data: children } = await admin
+      .from('events')
+      .select('id')
+      .eq('parent_event_id', eventId);
+    if (children && children.length > 0) {
+      targetEventIds = [eventId, ...children.map((c) => c.id)];
+    }
+  }
+
+  const regEventIds =
+    event?.event_kind === 'sub_event' &&
+    event?.access_mode === 'included_in_parent' &&
+    event?.parent_event_id
+      ? [eventId, event.parent_event_id]
+      : targetEventIds;
 
   if (kind === 'badges') {
     const { data } = await admin
       .from('registrations')
-      .select('id, participant_category, organization, profiles!user_id(full_name, college), tickets(ticket_code, qr_token)')
-      .eq('event_id', eventId)
+      .select('id, event_id, participant_category, organization, profiles!user_id(full_name, college), tickets(ticket_code, qr_token)')
+      .in('event_id', regEventIds)
       .eq('status', 'confirmed')
       .order('created_at');
 
@@ -146,7 +170,11 @@ export async function GET(
 
         // Category & Organization
         const orgText = reg.organization || p?.college || 'Acropolis Institute';
-        page.drawText(`${reg.participant_category.toUpperCase()} · ${orgText.slice(0, 26)}`, {
+        const passLabel =
+          reg.event_id !== eventId && event?.access_mode === 'included_in_parent'
+            ? 'FLAGSHIP PASS'
+            : reg.participant_category.toUpperCase();
+        page.drawText(`${passLabel} · ${orgText.slice(0, 26)}`, {
           x: x + 14,
           y: y + badgeHeight - 94,
           size: 8.5,
@@ -488,7 +516,7 @@ export async function GET(
     const { data } = await admin
       .from('tasks')
       .select('team_code, title, status, deliverable_spec, due_at, profiles!assignee_id(full_name)')
-      .eq('event_id', eventId)
+      .in('event_id', targetEventIds)
       .order('team_code');
 
     rows = (data ?? []).map((t) => {
@@ -506,15 +534,19 @@ export async function GET(
     headers = ['Name', 'Category', 'Organization', 'Status', 'Payment Status', 'Payment Ref'];
     const { data } = await admin
       .from('registrations')
-      .select('participant_category, organization, status, payment_status, payment_ref, profiles!user_id(full_name, college)')
-      .eq('event_id', eventId)
+      .select('event_id, participant_category, organization, status, payment_status, payment_ref, profiles!user_id(full_name, college)')
+      .in('event_id', regEventIds)
       .order('created_at');
 
     rows = (data ?? []).map((r) => {
       const p = Array.isArray(r.profiles) ? r.profiles[0] : r.profiles;
+      const categoryLabel =
+        r.event_id !== eventId && event?.access_mode === 'included_in_parent'
+          ? 'Flagship Pass'
+          : r.participant_category;
       return [
         sanitizeSpreadsheetCell(p?.full_name ?? 'Participant'),
-        sanitizeSpreadsheetCell(r.participant_category),
+        sanitizeSpreadsheetCell(categoryLabel),
         sanitizeSpreadsheetCell(r.organization ?? p?.college ?? ''),
         sanitizeSpreadsheetCell(r.status),
         sanitizeSpreadsheetCell(r.payment_status),
@@ -522,27 +554,50 @@ export async function GET(
       ];
     });
   } else {
-    headers = ['Ticket Code', 'Name', 'Category', 'Organization', 'Attendance Status', 'Checked-in At'];
+    headers = ['Ticket Code', 'Name', 'Category', 'Organization', 'Attendance Status', 'Attendance Date', 'Day #', 'Checked-in At'];
     const { data } = await admin
       .from('registrations')
-      .select('participant_category, organization, profiles!user_id(full_name, college), tickets(ticket_code), attendance_logs(checked_in_at)')
-      .eq('event_id', eventId)
+      .select('event_id, participant_category, organization, profiles!user_id(full_name, college), tickets(ticket_code), attendance_logs(checked_in_at, attendance_date, day_number)')
+      .in('event_id', targetEventIds)
       .eq('status', 'confirmed')
       .order('created_at');
 
-    rows = (data ?? []).map((r) => {
+    rows = [];
+    for (const r of data ?? []) {
       const p = Array.isArray(r.profiles) ? r.profiles[0] : r.profiles;
       const t = Array.isArray(r.tickets) ? r.tickets[0] : r.tickets;
-      const a = Array.isArray(r.attendance_logs) ? r.attendance_logs[0] : r.attendance_logs;
-      return [
-        sanitizeSpreadsheetCell(t?.ticket_code ?? ''),
-        sanitizeSpreadsheetCell(p?.full_name ?? 'Participant'),
-        sanitizeSpreadsheetCell(r.participant_category),
-        sanitizeSpreadsheetCell(r.organization ?? p?.college ?? ''),
-        sanitizeSpreadsheetCell(a ? 'Checked in' : 'Not checked in'),
-        sanitizeSpreadsheetCell(a?.checked_in_at ? new Date(a.checked_in_at).toLocaleString('en-IN') : ''),
-      ];
-    });
+      const logs = Array.isArray(r.attendance_logs)
+        ? r.attendance_logs
+        : r.attendance_logs
+          ? [r.attendance_logs]
+          : [];
+
+      if (logs.length === 0) {
+        rows.push([
+          sanitizeSpreadsheetCell(t?.ticket_code ?? ''),
+          sanitizeSpreadsheetCell(p?.full_name ?? 'Participant'),
+          sanitizeSpreadsheetCell(r.participant_category),
+          sanitizeSpreadsheetCell(r.organization ?? p?.college ?? ''),
+          sanitizeSpreadsheetCell('Not checked in'),
+          sanitizeSpreadsheetCell(''),
+          sanitizeSpreadsheetCell(''),
+          sanitizeSpreadsheetCell(''),
+        ]);
+      } else {
+        for (const a of logs) {
+          rows.push([
+            sanitizeSpreadsheetCell(t?.ticket_code ?? ''),
+            sanitizeSpreadsheetCell(p?.full_name ?? 'Participant'),
+            sanitizeSpreadsheetCell(r.participant_category),
+            sanitizeSpreadsheetCell(r.organization ?? p?.college ?? ''),
+            sanitizeSpreadsheetCell('Checked in'),
+            sanitizeSpreadsheetCell(a.attendance_date ?? ''),
+            sanitizeSpreadsheetCell(a.day_number ?? ''),
+            sanitizeSpreadsheetCell(a.checked_in_at ? new Date(a.checked_in_at).toLocaleString('en-IN') : ''),
+          ]);
+        }
+      }
+    }
   }
 
   const filenameBase = `${event?.slug || 'event'}-${kind}`;

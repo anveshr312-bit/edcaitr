@@ -34,6 +34,7 @@ export async function GET() {
         id, title, slug, starts_at, ends_at, venue, status,
         is_paid, fee_amount, max_capacity,
         planning_progress, planning_stage, cancellation_reason,
+        parent_event_id, event_kind, day_number, access_mode,
         created_at
       `)
       .order('starts_at', { ascending: true, nullsFirst: false });
@@ -95,6 +96,9 @@ export async function POST(request: Request) {
       is_paid = false,
       fee_amount = null,
       max_capacity = null,
+      event_kind = 'standalone',
+      parent_event_id = null,
+      day_number = null,
     } = body;
 
     if (!title?.trim()) {
@@ -125,9 +129,12 @@ export async function POST(request: Request) {
         is_paid: Boolean(is_paid),
         fee_amount: fee_amount ? Number(fee_amount) : null,
         max_capacity: max_capacity ? Number(max_capacity) : null,
+        event_kind: ['standalone', 'flagship', 'sub_event'].includes(event_kind) ? event_kind : 'standalone',
+        parent_event_id: event_kind === 'sub_event' && parent_event_id ? parent_event_id : null,
+        day_number: event_kind === 'sub_event' && day_number ? Number(day_number) : null,
         created_by: ctx!.id,
       })
-      .select('id, title, slug, starts_at, planning_stage, planning_progress')
+      .select('id, title, slug, starts_at, ends_at, planning_stage, planning_progress, event_kind, parent_event_id, day_number')
       .single();
 
     if (insertErr) {
@@ -188,7 +195,7 @@ export async function PATCH(request: Request) {
     }
 
     const body = await request.json();
-    const { event_id, planning_progress, planning_stage, cancellation_reason, status } = body;
+    const { event_id, planning_progress, planning_stage, cancellation_reason, status, event_kind, parent_event_id, day_number } = body;
 
     if (!event_id) {
       return NextResponse.json({ error: 'event_id is required.' }, { status: 400 });
@@ -220,6 +227,22 @@ export async function PATCH(request: Request) {
 
     if (status) {
       updatePayload.status = status;
+    }
+
+    if (event_kind && ['standalone', 'flagship', 'sub_event'].includes(event_kind)) {
+      updatePayload.event_kind = event_kind;
+      if (event_kind !== 'sub_event') {
+        updatePayload.parent_event_id = null;
+        updatePayload.day_number = null;
+      }
+    }
+
+    if (parent_event_id !== undefined) {
+      updatePayload.parent_event_id = parent_event_id || null;
+    }
+
+    if (day_number !== undefined) {
+      updatePayload.day_number = day_number ? Number(day_number) : null;
     }
 
     const { data: updated, error: updateErr } = await admin
