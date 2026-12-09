@@ -86,6 +86,14 @@ export interface PublicEventHighlight {
   display_order: number;
 }
 
+export interface PublicGalleryHighlight extends PublicEventHighlight {
+  event_id: string;
+  event_title: string;
+  event_slug: string | null;
+  event_starts_at: string | null;
+  created_at: string;
+}
+
 export interface PublicEventManual {
   id: string;
   title: string;
@@ -300,5 +308,86 @@ export const getPublicEventBySlug = cache(
       highlights: (highlights as PublicEventHighlight[]) ?? [],
       manuals: (manuals as PublicEventManual[]) ?? [],
     };
+  }
+);
+
+const fetchPublicGalleryHighlightsCached = unstable_cache(
+  async (): Promise<PublicGalleryHighlight[]> => {
+    const supabase = createPublicClient();
+    if (!supabase) return [];
+
+    try {
+      const { data, error } = await supabase
+        .from('event_highlights')
+        .select(
+          'id, event_id, title, caption, media_type, media_ref, display_order, created_at, events!inner(title, slug, starts_at, status, audience)'
+        )
+        .eq('is_published', true)
+        .in('events.status', ['published', 'ongoing', 'wrap_up', 'closed', 'archived'])
+        .or('audience.eq.public,audience.is.null', { referencedTable: 'events' })
+        .order('display_order', { ascending: true })
+        .order('created_at', { ascending: false })
+        .limit(36);
+
+      if (!error && Array.isArray(data)) {
+        return data.map((row: any) => {
+          const ev = Array.isArray(row.events) ? row.events[0] : row.events;
+          return {
+            id: row.id,
+            event_id: row.event_id,
+            title: row.title,
+            caption: row.caption ?? null,
+            media_type: row.media_type === 'video' ? 'video' : 'image',
+            media_ref: row.media_ref,
+            display_order: row.display_order ?? 0,
+            created_at: row.created_at ?? '',
+            event_title: ev?.title ?? 'EDC Acropolis Event',
+            event_slug: ev?.slug ?? null,
+            event_starts_at: ev?.starts_at ?? null,
+          } satisfies PublicGalleryHighlight;
+        });
+      }
+    } catch {
+      // Fall through to RPC fallback when service role is unavailable
+    }
+
+    // Fallback via SECURITY DEFINER per-event RPC if direct join is restricted by RLS
+    try {
+      const events = await fetchPublicEventsCached(true);
+      const activeEvents = events.filter((ev) => ev.status !== 'cancelled').slice(0, 12);
+      const perEvent = await Promise.all(
+        activeEvents.map(async (ev) => {
+          const { data } = await supabase.rpc('get_public_event_highlights', {
+            p_event_id: ev.id,
+          });
+          return ((data as PublicEventHighlight[]) ?? []).map((h) => ({
+            ...h,
+            event_id: ev.id,
+            event_title: ev.title,
+            event_slug: ev.slug ?? null,
+            event_starts_at: ev.starts_at ?? null,
+            created_at: '',
+          }));
+        })
+      );
+      return perEvent
+        .flat()
+        .sort((a, b) => a.display_order - b.display_order)
+        .slice(0, 36);
+    } catch {
+      return [];
+    }
+  },
+  ['public-gallery-highlights-v1'],
+  { revalidate: 60, tags: [CACHE_TAGS.EVENTS] }
+);
+
+export const getPublicGalleryHighlights = cache(
+  async (): Promise<PublicGalleryHighlight[]> => {
+    return withSingleFlightCache(
+      'public-events:gallery-highlights',
+      CACHE_TTL_MS,
+      () => fetchPublicGalleryHighlightsCached()
+    );
   }
 );
