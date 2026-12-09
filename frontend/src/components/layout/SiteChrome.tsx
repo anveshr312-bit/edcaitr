@@ -19,6 +19,7 @@ import {
   fetchAuthMeCached,
   fetchSiteContentCached,
   invalidateAuthMeCache,
+  invalidateNotificationsCache,
 } from '../../lib/clientCache';
 
 const PUBLIC_NAV_ITEMS: GooeyNavItem[] = [
@@ -149,6 +150,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
     const { data: authListener } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'INITIAL_SESSION') return;
       invalidateAuthMeCache();
+      invalidateNotificationsCache();
       void syncAuth(true);
     });
 
@@ -444,9 +446,9 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
       </header>
       )}
 
-      {/* Main Content with fast horizontal swipe transition */}
+      {/* Main Content (avoid forced key={pathname} full-subtree teardown inside workspace/portal routes) */}
       <main className="relative z-10 min-h-[68vh] flex-1">
-        <div key={pathname} className="page-swipe-in">
+        <div className={isWorkspaceRoute ? 'min-w-0' : 'page-swipe-in'}>
           {children}
         </div>
       </main>

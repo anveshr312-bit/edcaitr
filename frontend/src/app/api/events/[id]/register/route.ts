@@ -1,4 +1,5 @@
 import { after, NextResponse } from 'next/server';
+import { CACHE_TAGS, invalidateCacheTags } from '../../../../../lib/cache/tags';
 import { createAdminClient, getUserContext, requireRole } from '../../../../../lib/auth/authorization';
 import { sendTicketEmail } from '../../../../../lib/tickets/email';
 
@@ -9,7 +10,8 @@ export async function POST(
   const ctx = await getUserContext();
   const authErr = requireRole(ctx, 'participant');
   if (authErr) {
-    return NextResponse.json({ error: authErr.message }, { status: 401 });
+    invalidateCacheTags(CACHE_TAGS.ANALYTICS, CACHE_TAGS.NOTIFICATIONS);
+  return NextResponse.json({ error: authErr.message }, { status: 401 });
   }
 
   const { id: eventId } = await context.params;
@@ -81,7 +83,8 @@ export async function POST(
 
   if (error) {
     const status = error.message.includes('full') || error.message.includes('already') ? 409 : 400;
-    return NextResponse.json({ error: error.message }, { status });
+    invalidateCacheTags(CACHE_TAGS.ANALYTICS, CACHE_TAGS.NOTIFICATIONS);
+  return NextResponse.json({ error: error.message }, { status });
   }
 
   if (data?.status === 'confirmed' && data?.ticket_id && ctx!.email) {
@@ -117,6 +120,7 @@ export async function POST(
     });
   }
 
+  invalidateCacheTags(CACHE_TAGS.ANALYTICS, CACHE_TAGS.NOTIFICATIONS);
   return NextResponse.json({
     ok: true,
     ...data,

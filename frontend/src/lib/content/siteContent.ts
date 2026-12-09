@@ -1,8 +1,11 @@
 import fs from 'fs';
 import path from 'path';
+import { unstable_cache } from 'next/cache';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import defaultSiteContent from '../../data/siteContent.json';
 import { createAdminClient, createSessionClient } from '../auth/authorization';
+import { CACHE_TAGS } from '../cache/tags';
+import { withSingleFlightCache } from '../cache/singleFlight';
 
 export const SITE_CONTENT_ROW_ID = 'public_site_content';
 
@@ -105,28 +108,39 @@ function readLocalContentFile(): Record<string, unknown> | null {
   return null;
 }
 
-export async function loadSiteContent(): Promise<SiteContentPayload> {
-  const localData = readLocalContentFile();
+const fetchCachedSiteContent = unstable_cache(
+  async (): Promise<SiteContentPayload> => {
+    const localData = readLocalContentFile();
 
-  try {
-    const sb = readPublicSupabaseClient();
-    if (sb) {
-      const { data, error } = await sb
-        .from('site_settings')
-        .select('content')
-        .eq('id', SITE_CONTENT_ROW_ID)
-        .maybeSingle();
+    try {
+      const sb = readPublicSupabaseClient();
+      if (sb) {
+        const { data, error } = await sb
+          .from('site_settings')
+          .select('content')
+          .eq('id', SITE_CONTENT_ROW_ID)
+          .maybeSingle();
 
-      if (!error && data?.content && typeof data.content === 'object') {
-        const baseMerged = mergeSiteContent(localData);
-        return mergeSiteContent(data.content as Record<string, unknown>, baseMerged as unknown as Record<string, unknown>);
+        if (!error && data?.content && typeof data.content === 'object') {
+          const baseMerged = mergeSiteContent(localData);
+          return mergeSiteContent(
+            data.content as Record<string, unknown>,
+            baseMerged as unknown as Record<string, unknown>
+          );
+        }
       }
+    } catch {
+      // Fallback gracefully to bundled JSON if Supabase or migration is unavailable
     }
-  } catch {
-    // Fallback gracefully to bundled JSON if Supabase or migration is unavailable
-  }
 
-  return mergeSiteContent(localData);
+    return mergeSiteContent(localData);
+  },
+  ['public-site-content-v1'],
+  { revalidate: 60, tags: [CACHE_TAGS.SITE_CONTENT] }
+);
+
+export async function loadSiteContent(): Promise<SiteContentPayload> {
+  return withSingleFlightCache('site-content', 30_000, () => fetchCachedSiteContent());
 }
 
 export interface SaveSiteContentResult {

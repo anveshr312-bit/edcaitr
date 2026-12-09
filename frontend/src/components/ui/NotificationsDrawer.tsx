@@ -1,6 +1,10 @@
 'use client';
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import {
+  fetchNotificationsCached,
+  getCachedNotificationsSync,
+} from '../../lib/clientCache';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
@@ -68,13 +72,18 @@ export function NotificationsDrawer({
 }: {
   variant?: 'default' | 'workspace';
 } = {}) {
+  const cachedInitial = getCachedNotificationsSync();
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   const [showPrefs, setShowPrefs] = useState(false);
   const [tab, setTab] = useState<'all' | 'alerts' | 'notices'>('all');
   const [search, setSearch] = useState('');
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([]);
+  const [notifications, setNotifications] = useState<NotificationItem[]>(
+    () => cachedInitial?.notifications ?? []
+  );
+  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>(
+    () => cachedInitial?.announcements ?? []
+  );
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [perm, setPerm] = useState<PermissionState>('default');
   const [bannerDismissed, setBannerDismissed] = useState(false);
@@ -130,16 +139,14 @@ export function NotificationsDrawer({
     } catch {}
   }, []);
 
-  // Poll /api/notifications cleanly and notify via OS Notification API when new items arrive
+  // Sync /api/notifications via client cache cleanly without spamming requests per navigation
   useEffect(() => {
     let active = true;
 
-    const fetchNotifs = async () => {
+    const fetchNotifs = async (force = false) => {
       try {
-        const res = await fetch('/api/notifications', { cache: 'no-store' });
-        if (!res.ok || !active) return;
-        const data = await res.json();
-        if (!active) return;
+        const data = await fetchNotificationsCached(force);
+        if (!data || !active) return;
 
         const nextNotifs: NotificationItem[] = data.notifications || [];
         const nextAnnouncements: AnnouncementItem[] = data.announcements || [];
@@ -186,8 +193,12 @@ export function NotificationsDrawer({
       } catch {}
     };
 
-    void fetchNotifs();
-    const interval = setInterval(fetchNotifs, 45000);
+    void fetchNotifs(false);
+    const interval = setInterval(() => {
+      if (typeof document === 'undefined' || !document.hidden) {
+        void fetchNotifs(true);
+      }
+    }, 90_000);
     return () => {
       active = false;
       clearInterval(interval);

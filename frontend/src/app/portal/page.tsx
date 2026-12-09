@@ -15,26 +15,24 @@ import {
   Ticket,
 } from 'lucide-react';
 import { createClient } from '../../lib/supabase/server';
+import { getSessionAuth } from '../../lib/auth/authorization';
 import { getPublicEvents } from '../../lib/events/events';
 import { PortalMobileTabs } from '../../components/portal/PortalMobileTabs';
 
 export const dynamic = 'force-dynamic';
 
 export default async function ParticipantPortalPage() {
-  const supabase = await createClient();
-  if (!supabase) redirect('/account');
-
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-  if (error || !user) redirect('/account');
+  const [supabase, sessionUser] = await Promise.all([
+    createClient(),
+    getSessionAuth(),
+  ]);
+  if (!supabase || !sessionUser) redirect('/account');
 
   const [{ data: registrations }, { data: announcements }, events] = await Promise.all([
     supabase
       .from('registrations')
       .select('id, status, payment_status, events(title, slug, starts_at, venue)')
-      .eq('user_id', user.id)
+      .eq('user_id', sessionUser.id)
       .order('created_at', { ascending: false })
       .limit(4),
     supabase

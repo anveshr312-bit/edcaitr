@@ -1,8 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
-import { createClient } from '../../../../../lib/supabase/server';
-import { getUserRole } from '../../../../../lib/auth/authorization';
+import { requireWorkspacePageAuth } from '../../../../../lib/analytics/workspacePageAuth';
 import { getMemberHeaderContext } from '../../../../../lib/analytics/serverAnalytics';
 import ClosureExportsClient from './ClosureExportsClient';
 import EventSubNav from '../../../../../components/workspace/EventSubNav';
@@ -19,29 +18,12 @@ export default async function EventClosurePage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const supabase = await createClient();
-  if (!supabase) redirect('/account');
+  const { userId, supabase } = await requireWorkspacePageAuth();
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-  if (error || !user) redirect('/account');
-
-  const role = await getUserRole(user.id);
-  if (!['core_team', 'advisor', 'director'].includes(role)) {
-    redirect('/account/dashboard');
-  }
-
-  const { data: canManage } = await supabase.rpc('can_manage_event', {
-    p_event_id: id,
-    p_user_id: user.id,
-  });
-  if (!canManage) redirect('/workspace');
-
-  const [identity, { data: event }, { data: highlights }, { data: manuals }, { count: certCount }] =
+  const [{ data: canManage }, identity, { data: event }, { data: highlights }, { data: manuals }, { count: certCount }] =
     await Promise.all([
-      getMemberHeaderContext(user.id),
+      supabase.rpc('can_manage_event', { p_event_id: id, p_user_id: userId }),
+      getMemberHeaderContext(userId),
       supabase
         .from('events')
         .select('id, title, slug, status, drive_folder_url, final_report_url')
@@ -52,6 +34,7 @@ export default async function EventClosurePage({
       supabase.from('certificates').select('*', { count: 'exact', head: true }).eq('event_id', id),
     ]);
 
+  if (!canManage) redirect('/workspace');
   if (!event) notFound();
 
   return (

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { CACHE_TAGS, invalidateCacheTags } from '../../../../lib/cache/tags';
 import { createSessionClient, getUserContext, requireRole } from '../../../../lib/auth/authorization';
 
 const VALID_STATUSES = ['todo', 'in_progress', 'submitted', 'approved', 'changes_requested'];
@@ -63,5 +64,6 @@ export async function PATCH(
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
   if (!data) return NextResponse.json({ error: 'Task not found or access denied.' }, { status: 403 });
 
+  invalidateCacheTags(CACHE_TAGS.ANALYTICS, CACHE_TAGS.NOTIFICATIONS);
   return NextResponse.json({ ok: true, task: data });
 }

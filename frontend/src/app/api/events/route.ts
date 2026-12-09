@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { CACHE_TAGS, invalidateCacheTags } from '../../../lib/cache/tags';
 import { createAdminClient, getUserContext, requireRole } from '../../../lib/auth/authorization';
 import { encodeEventFoodConfig, type EventFoodConfig } from '../../../lib/events/foodCoupons';
 
@@ -95,6 +96,7 @@ export async function POST(request: Request) {
     }
   }
 
+  invalidateCacheTags(CACHE_TAGS.EVENTS, CACHE_TAGS.ANALYTICS, CACHE_TAGS.WORKSPACE_LOOKUPS);
   revalidatePath('/');
   revalidatePath('/events');
   revalidatePath('/workspace');

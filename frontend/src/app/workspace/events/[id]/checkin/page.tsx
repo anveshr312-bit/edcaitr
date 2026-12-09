@@ -1,10 +1,10 @@
 import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { ArrowLeft, QrCode } from 'lucide-react';
-import { createClient } from '../../../../../lib/supabase/server';
-import { getUserRole } from '../../../../../lib/auth/authorization';
+import { requireWorkspacePageAuth } from '../../../../../lib/analytics/workspacePageAuth';
 import { getMemberHeaderContext } from '../../../../../lib/analytics/serverAnalytics';
-import CheckinClient, { type ScannerEventOption } from './CheckinClient';
+import { getCachedActiveScannerEvents } from '../../../../../lib/workspace/lookups';
+import CheckinClient from './CheckinClient';
 import EventSubNav from '../../../../../components/workspace/EventSubNav';
 import {
   WorkspaceAmbientShell,
@@ -19,41 +19,15 @@ export default async function EventCheckinPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const supabase = await createClient();
-  if (!supabase) redirect('/account');
+  const { userId, supabase } = await requireWorkspacePageAuth();
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-  if (error || !user) redirect('/account');
-
-  const role = await getUserRole(user.id);
-  if (!['core_team', 'advisor', 'director'].includes(role)) {
-    redirect('/account/dashboard');
-  }
-
-  const [identity, { data: event }, { data: activeEvents }] = await Promise.all([
-    getMemberHeaderContext(user.id),
+  const [identity, { data: event }, normalizedEvents] = await Promise.all([
+    getMemberHeaderContext(userId),
     supabase.from('events').select('id, title, slug, google_sheet_id').eq('id', id).maybeSingle(),
-    supabase
-      .from('events')
-      .select('id, title, slug, status, starts_at, venue')
-      .in('status', ['published', 'ongoing'])
-      .order('starts_at', { ascending: true, nullsFirst: false })
-      .limit(30),
+    getCachedActiveScannerEvents(),
   ]);
 
   if (!event) notFound();
-
-  const normalizedEvents: ScannerEventOption[] = (activeEvents ?? []).map((ev) => ({
-    id: String(ev.id),
-    title: String(ev.title),
-    slug: String(ev.slug),
-    status: String(ev.status),
-    starts_at: ev.starts_at ? String(ev.starts_at) : null,
-    venue: ev.venue ? String(ev.venue) : null,
-  }));
 
   return (
     <WorkspaceAmbientShell>

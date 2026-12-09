@@ -1,5 +1,8 @@
+import { unstable_cache } from 'next/cache';
+import { cache } from 'react';
 import { createAdminClient, type AppRole } from '../auth/authorization';
 import { getImageKitUrl } from '../media/imagekit';
+import { CACHE_TAGS } from '../cache/tags';
 
 export interface AcademicYearOption {
   code: string;
@@ -192,34 +195,44 @@ function isMissingRelationError(err: { code?: string; message?: string } | null 
   );
 }
 
-export async function getAcademicYearsConfig(): Promise<{
+const fetchAcademicYearsConfigCached = unstable_cache(
+  async (): Promise<{
+    years: AcademicYearOption[];
+    currentCode: string;
+    hasTable: boolean;
+  }> => {
+    const admin = createAdminClient();
+    const { data, error } = await admin
+      .from('academic_years')
+      .select('code, label, starts_on, ends_on, is_current')
+      .order('starts_on', { ascending: false });
+
+    if (!error && data && data.length > 0) {
+      const current = data.find((ay) => ay.is_current) ?? data[0];
+      return {
+        years: data as AcademicYearOption[],
+        currentCode: current.code,
+        hasTable: true,
+      };
+    }
+
+    const fallback = buildFallbackAcademicYears();
+    const current = fallback.find((ay) => ay.is_current) ?? fallback[0];
+    return {
+      years: fallback,
+      currentCode: current.code,
+      hasTable: false,
+    };
+  },
+  ['analytics-academic-years-v1'],
+  { revalidate: 300, tags: [CACHE_TAGS.ANALYTICS] }
+);
+
+export const getAcademicYearsConfig = cache(async (): Promise<{
   years: AcademicYearOption[];
   currentCode: string;
   hasTable: boolean;
-}> {
-  const admin = createAdminClient();
-  const { data, error } = await admin
-    .from('academic_years')
-    .select('code, label, starts_on, ends_on, is_current')
-    .order('starts_on', { ascending: false });
-
-  if (!error && data && data.length > 0) {
-    const current = data.find((ay) => ay.is_current) ?? data[0];
-    return {
-      years: data as AcademicYearOption[],
-      currentCode: current.code,
-      hasTable: true,
-    };
-  }
-
-  const fallback = buildFallbackAcademicYears();
-  const current = fallback.find((ay) => ay.is_current) ?? fallback[0];
-  return {
-    years: fallback,
-    currentCode: current.code,
-    hasTable: false,
-  };
-}
+}> => fetchAcademicYearsConfigCached());
 
 export function resolveAcademicYearSelection(
   requested: string | null | undefined,
@@ -286,26 +299,35 @@ interface RawEventRow {
   academic_year_code?: string | null;
 }
 
-async function fetchAllEventsSafe(admin: ReturnType<typeof createAdminClient>): Promise<{
-  events: RawEventRow[];
-  hasOutcomeColumn: boolean;
-}> {
-  const full = await admin
-    .from('events')
-    .select('id, slug, title, starts_at, ends_at, venue, poster_ref, status, created_at, outcome, conducted_at, academic_year_code')
-    .order('starts_at', { ascending: false, nullsFirst: false });
+const fetchAllEventsCached = unstable_cache(
+  async (): Promise<{
+    events: RawEventRow[];
+    hasOutcomeColumn: boolean;
+  }> => {
+    const admin = createAdminClient();
+    const full = await admin
+      .from('events')
+      .select('id, slug, title, starts_at, ends_at, venue, poster_ref, status, created_at, outcome, conducted_at, academic_year_code')
+      .order('starts_at', { ascending: false, nullsFirst: false });
 
-  if (!full.error && full.data) {
-    return { events: full.data as RawEventRow[], hasOutcomeColumn: true };
-  }
+    if (!full.error && full.data) {
+      return { events: full.data as RawEventRow[], hasOutcomeColumn: true };
+    }
 
-  const fallback = await admin
-    .from('events')
-    .select('id, slug, title, starts_at, ends_at, venue, poster_ref, status, created_at')
-    .order('starts_at', { ascending: false, nullsFirst: false });
+    const fallback = await admin
+      .from('events')
+      .select('id, slug, title, starts_at, ends_at, venue, poster_ref, status, created_at')
+      .order('starts_at', { ascending: false, nullsFirst: false });
 
-  return { events: (fallback.data ?? []) as RawEventRow[], hasOutcomeColumn: false };
-}
+    return { events: (fallback.data ?? []) as RawEventRow[], hasOutcomeColumn: false };
+  },
+  ['analytics-all-events-v1'],
+  { revalidate: 30, tags: [CACHE_TAGS.EVENTS, CACHE_TAGS.ANALYTICS] }
+);
+
+const fetchAllEventsSafe = cache(async (_admin?: ReturnType<typeof createAdminClient>) => {
+  return fetchAllEventsCached();
+});
 
 async function fetchOptionalTable<T>(
   query: PromiseLike<{ data: T[] | null; error: { code?: string; message?: string } | null }>
@@ -321,7 +343,21 @@ async function fetchOptionalTable<T>(
 // Organization Overview & Trends
 // ---------------------------------------------------------------------------
 
-export async function getOrganizationOverview(
+const getOrganizationOverviewCached = unstable_cache(
+  async (academicYearParam: string): Promise<OrganizationOverviewMetrics> => {
+    return computeOrganizationOverview(academicYearParam);
+  },
+  ['org-overview-v1'],
+  { revalidate: 30, tags: [CACHE_TAGS.ANALYTICS, CACHE_TAGS.EVENTS, CACHE_TAGS.ORG_ROLES] }
+);
+
+export const getOrganizationOverview = cache(async (
+  academicYearParam?: string | null
+): Promise<OrganizationOverviewMetrics> => {
+  return getOrganizationOverviewCached((academicYearParam ?? 'lifetime').trim() || 'lifetime');
+});
+
+async function computeOrganizationOverview(
   academicYearParam?: string | null
 ): Promise<OrganizationOverviewMetrics> {
   const admin = createAdminClient();
@@ -440,7 +476,21 @@ export async function getOrganizationOverview(
   };
 }
 
-export async function getOrganizationTrends(
+const getOrganizationTrendsCached = unstable_cache(
+  async (academicYearParam: string): Promise<OrganizationTrendsPayload> => {
+    return computeOrganizationTrends(academicYearParam);
+  },
+  ['org-trends-v1'],
+  { revalidate: 30, tags: [CACHE_TAGS.ANALYTICS, CACHE_TAGS.EVENTS] }
+);
+
+export const getOrganizationTrends = cache(async (
+  academicYearParam?: string | null
+): Promise<OrganizationTrendsPayload> => {
+  return getOrganizationTrendsCached((academicYearParam ?? 'lifetime').trim() || 'lifetime');
+});
+
+async function computeOrganizationTrends(
   academicYearParam?: string | null
 ): Promise<OrganizationTrendsPayload> {
   const admin = createAdminClient();
@@ -578,59 +628,112 @@ export async function getOrganizationTrends(
 // Personal Journey, Event History & Contributions
 // ---------------------------------------------------------------------------
 
-export async function getMemberJourneySummary(
+const fetchMemberRawBundleCached = unstable_cache(
+  async (userId: string) => {
+    const admin = createAdminClient();
+    const [
+      { events, hasOutcomeColumn },
+      { data: opTeams },
+      { data: spocRows },
+      { data: teamRows },
+      assignHistoryRes,
+      staffAttRes,
+      { data: regRows },
+      { data: attRows },
+      { data: taskRows },
+      { data: certRows },
+    ] = await Promise.all([
+      fetchAllEventsCached(),
+      admin.from('operational_teams').select('code, name'),
+      admin.from('event_spocs').select('event_id, is_primary, created_at').eq('user_id', userId),
+      admin.from('event_team_members').select('event_id, team_code, is_coordinator, created_at').eq('user_id', userId),
+      fetchOptionalTable<{
+        id: string;
+        assignment_type: 'spoc' | 'team_member';
+        event_id: string;
+        team_code: string | null;
+        is_primary: boolean;
+        is_coordinator: boolean;
+        action: 'assigned' | 'removed';
+        assigned_at: string;
+        removed_at: string | null;
+      }>(
+        admin
+          .from('event_assignment_history')
+          .select('id, assignment_type, event_id, team_code, is_primary, is_coordinator, action, assigned_at, removed_at')
+          .eq('user_id', userId)
+          .order('assigned_at', { ascending: false })
+          .limit(60)
+      ),
+      fetchOptionalTable<{
+        event_id: string;
+        status: 'present' | 'excused' | 'absent';
+        checked_in_at: string | null;
+        created_at: string;
+      }>(
+        admin
+          .from('staff_event_attendance')
+          .select('event_id, status, checked_in_at, created_at')
+          .eq('user_id', userId)
+          .order('created_at', { ascending: false })
+      ),
+      admin.from('registrations').select('id, event_id, status').eq('user_id', userId),
+      admin
+        .from('attendance_logs')
+        .select('registration_id, event_id, checked_in_at, registrations!inner(user_id)')
+        .eq('registrations.user_id', userId),
+      admin
+        .from('tasks')
+        .select('id, event_id, team_code, title, status, created_at, updated_at')
+        .eq('assignee_id', userId)
+        .order('updated_at', { ascending: false })
+        .limit(150),
+      admin
+        .from('certificates')
+        .select('id, event_id, certificate_code, title, issued_at')
+        .eq('user_id', userId)
+        .order('issued_at', { ascending: false }),
+    ]);
+
+    return {
+      events,
+      hasOutcomeColumn,
+      opTeams: opTeams ?? [],
+      spocRows: spocRows ?? [],
+      teamRows: teamRows ?? [],
+      assignHistoryRes,
+      staffAttRes,
+      regRows: regRows ?? [],
+      attRows: attRows ?? [],
+      taskRows: taskRows ?? [],
+      certRows: certRows ?? [],
+    };
+  },
+  ['member-analytics-raw-v1'],
+  { revalidate: 20, tags: [CACHE_TAGS.ANALYTICS, CACHE_TAGS.EVENTS, CACHE_TAGS.ORG_ROLES] }
+);
+
+const getMemberRawBundle = cache(async (userId: string) => fetchMemberRawBundleCached(userId));
+
+export const getMemberJourneySummary = cache(async (
   userId: string,
   academicYearParam?: string | null
-): Promise<PersonalJourneyMetrics> {
-  const admin = createAdminClient();
+): Promise<PersonalJourneyMetrics> => {
   const ayConfig = await getAcademicYearsConfig();
   const resolvedAy = resolveAcademicYearSelection(academicYearParam, ayConfig.years, ayConfig.currentCode);
 
-  const [
-    { events, hasOutcomeColumn },
-    { data: spocRows },
-    { data: teamRows },
+  const {
+    events,
+    hasOutcomeColumn,
+    spocRows,
+    teamRows,
     assignHistoryRes,
     staffAttRes,
-    { data: regRows },
-    { data: attRows },
-    { data: taskRows },
-    { data: certRows },
-  ] = await Promise.all([
-    fetchAllEventsSafe(admin),
-    admin.from('event_spocs').select('event_id, is_primary').eq('user_id', userId),
-    admin.from('event_team_members').select('event_id, team_code, is_coordinator').eq('user_id', userId),
-    fetchOptionalTable<{
-      assignment_type: 'spoc' | 'team_member';
-      event_id: string;
-      team_code: string | null;
-      is_primary: boolean;
-      is_coordinator: boolean;
-      action: 'assigned' | 'removed';
-    }>(
-      admin
-        .from('event_assignment_history')
-        .select('assignment_type, event_id, team_code, is_primary, is_coordinator, action')
-        .eq('user_id', userId)
-    ),
-    fetchOptionalTable<{
-      event_id: string;
-      status: 'present' | 'excused' | 'absent';
-      checked_in_at: string | null;
-    }>(
-      admin
-        .from('staff_event_attendance')
-        .select('event_id, status, checked_in_at')
-        .eq('user_id', userId)
-    ),
-    admin.from('registrations').select('id, event_id, status').eq('user_id', userId),
-    admin
-      .from('attendance_logs')
-      .select('registration_id, event_id, checked_in_at, registrations!inner(user_id)')
-      .eq('registrations.user_id', userId),
-    admin.from('tasks').select('id, event_id, status').eq('assignee_id', userId),
-    admin.from('certificates').select('id, event_id, issued_at').eq('user_id', userId),
-  ]);
+    regRows,
+    attRows,
+    taskRows,
+    certRows,
+  } = await getMemberRawBundle(userId);
 
   const eventById = new Map(events.map((e) => [e.id, e]));
   const scopedEventIds = new Set(
@@ -776,61 +879,26 @@ export async function getMemberJourneySummary(
     attendanceRatePct,
     attendanceTrackingStatus,
   };
-}
+});
 
-export async function getMemberEventHistory(
+export const getMemberEventHistory = cache(async (
   userId: string,
   academicYearParam?: string | null
-): Promise<MemberEventHistoryItem[]> {
-  const admin = createAdminClient();
+): Promise<MemberEventHistoryItem[]> => {
   const ayConfig = await getAcademicYearsConfig();
   const resolvedAy = resolveAcademicYearSelection(academicYearParam, ayConfig.years, ayConfig.currentCode);
 
-  const [
-    { events },
-    { data: spocRows },
-    { data: teamRows },
+  const {
+    events,
+    spocRows,
+    teamRows,
     assignHistoryRes,
     staffAttRes,
-    { data: regRows },
-    { data: attRows },
-    { data: taskRows },
-    { data: certRows },
-  ] = await Promise.all([
-    fetchAllEventsSafe(admin),
-    admin.from('event_spocs').select('event_id, is_primary').eq('user_id', userId),
-    admin.from('event_team_members').select('event_id, team_code, is_coordinator').eq('user_id', userId),
-    fetchOptionalTable<{
-      assignment_type: 'spoc' | 'team_member';
-      event_id: string;
-      team_code: string | null;
-      is_primary: boolean;
-      is_coordinator: boolean;
-      action: 'assigned' | 'removed';
-    }>(
-      admin
-        .from('event_assignment_history')
-        .select('assignment_type, event_id, team_code, is_primary, is_coordinator, action')
-        .eq('user_id', userId)
-    ),
-    fetchOptionalTable<{
-      event_id: string;
-      status: 'present' | 'excused' | 'absent';
-      checked_in_at: string | null;
-    }>(
-      admin
-        .from('staff_event_attendance')
-        .select('event_id, status, checked_in_at')
-        .eq('user_id', userId)
-    ),
-    admin.from('registrations').select('id, event_id, status').eq('user_id', userId),
-    admin
-      .from('attendance_logs')
-      .select('event_id, checked_in_at, registrations!inner(user_id)')
-      .eq('registrations.user_id', userId),
-    admin.from('tasks').select('id, event_id, status').eq('assignee_id', userId),
-    admin.from('certificates').select('id, event_id, certificate_code, title, issued_at').eq('user_id', userId),
-  ]);
+    regRows,
+    attRows,
+    taskRows,
+    certRows,
+  } = await getMemberRawBundle(userId);
 
   const eventById = new Map(events.map((e) => [e.id, e]));
   const involvedEventIds = new Set<string>();
@@ -958,74 +1026,29 @@ export async function getMemberEventHistory(
     if (!b.startsAt) return -1;
     return new Date(b.startsAt).getTime() - new Date(a.startsAt).getTime();
   });
-}
+});
 
-export async function getMemberContributions(
+export const getMemberContributions = cache(async (
   userId: string,
   academicYearParam?: string | null
-): Promise<MemberContributionsPayload> {
-  const admin = createAdminClient();
+): Promise<MemberContributionsPayload> => {
   const ayConfig = await getAcademicYearsConfig();
   const resolvedAy = resolveAcademicYearSelection(academicYearParam, ayConfig.years, ayConfig.currentCode);
 
-  const [
-    { events },
-    { data: opTeams },
-    { data: spocRows },
-    { data: teamRows },
-    assignHistoryRes,
-    staffAttRes,
-    { data: taskRows },
-    { data: certRows },
-  ] = await Promise.all([
-    fetchAllEventsSafe(admin),
-    admin.from('operational_teams').select('code, name'),
-    admin.from('event_spocs').select('event_id, is_primary, created_at').eq('user_id', userId),
-    admin.from('event_team_members').select('event_id, team_code, is_coordinator, created_at').eq('user_id', userId),
-    fetchOptionalTable<{
-      id: string;
-      assignment_type: 'spoc' | 'team_member';
-      event_id: string;
-      team_code: string | null;
-      is_primary: boolean;
-      is_coordinator: boolean;
-      action: 'assigned' | 'removed';
-      assigned_at: string;
-      removed_at: string | null;
-    }>(
-      admin
-        .from('event_assignment_history')
-        .select('id, assignment_type, event_id, team_code, is_primary, is_coordinator, action, assigned_at, removed_at')
-        .eq('user_id', userId)
-        .order('assigned_at', { ascending: false })
-        .limit(40)
-    ),
-    fetchOptionalTable<{
-      event_id: string;
-      status: string;
-      checked_in_at: string | null;
-      created_at: string;
-    }>(
-      admin
-        .from('staff_event_attendance')
-        .select('event_id, status, checked_in_at, created_at')
-        .eq('user_id', userId)
-        .order('created_at', { ascending: false })
-        .limit(20)
-    ),
-    admin
-      .from('tasks')
-      .select('id, event_id, team_code, title, status, created_at, updated_at')
-      .eq('assignee_id', userId)
-      .order('updated_at', { ascending: false })
-      .limit(100),
-    admin
-      .from('certificates')
-      .select('id, event_id, title, issued_at')
-      .eq('user_id', userId)
-      .order('issued_at', { ascending: false })
-      .limit(30),
-  ]);
+  const {
+    events,
+    opTeams,
+    spocRows,
+    teamRows,
+    assignHistoryRes: rawAssignHistory,
+    staffAttRes: rawStaffAtt,
+    taskRows: rawTasks,
+    certRows: rawCerts,
+  } = await getMemberRawBundle(userId);
+  const assignHistoryRes = { ...rawAssignHistory, rows: rawAssignHistory.rows.slice(0, 40) };
+  const staffAttRes = { ...rawStaffAtt, rows: rawStaffAtt.rows.slice(0, 20) };
+  const taskRows = rawTasks.slice(0, 100);
+  const certRows = rawCerts.slice(0, 30);
 
   const eventById = new Map(events.map((e) => [e.id, e]));
   const teamNameByCode = new Map((opTeams ?? []).map((t) => [t.code, t.name]));
@@ -1200,45 +1223,53 @@ export async function getMemberContributions(
     squadHistory,
     taskBreakdown,
   };
-}
+});
 
-export async function getMemberHeaderContext(userId: string): Promise<{
-  id: string;
-  fullName: string;
-  role: AppRole;
-  domain: string | null;
-  designation: string | null;
-  membershipStatus: string;
-  avatarUrl: string | null;
-  effectiveFrom: string | null;
-}> {
-  const admin = createAdminClient();
-  const [{ data: prof }, { data: mems }] = await Promise.all([
-    admin
-      .from('profiles')
-      .select('id, full_name, domain, designation, avatar_ref')
-      .eq('id', userId)
-      .maybeSingle(),
-    admin
-      .from('org_memberships')
-      .select('role, status, effective_from, effective_until')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false })
-      .limit(5),
-  ]);
+const getMemberHeaderContextCached = unstable_cache(
+  async (userId: string): Promise<{
+    id: string;
+    fullName: string;
+    role: AppRole;
+    domain: string | null;
+    designation: string | null;
+    membershipStatus: string;
+    avatarUrl: string | null;
+    effectiveFrom: string | null;
+  }> => {
+    const admin = createAdminClient();
+    const [{ data: prof }, { data: mems }] = await Promise.all([
+      admin
+        .from('profiles')
+        .select('id, full_name, domain, designation, avatar_ref')
+        .eq('id', userId)
+        .maybeSingle(),
+      admin
+        .from('org_memberships')
+        .select('role, status, effective_from, effective_until')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(5),
+    ]);
 
-  const activeMem =
-    (mems ?? []).find((m) => m.status === 'approved' && !m.effective_until) ??
-    (mems ?? [])[0];
+    const activeMem =
+      (mems ?? []).find((m) => m.status === 'approved' && !m.effective_until) ??
+      (mems ?? [])[0];
 
-  return {
-    id: userId,
-    fullName: prof?.full_name?.trim() || 'Team Member',
-    role: (activeMem?.role as AppRole) ?? 'core_team',
-    domain: prof?.domain ?? null,
-    designation: prof?.designation ?? null,
-    membershipStatus: activeMem?.status ?? 'approved',
-    avatarUrl: getImageKitUrl(prof?.avatar_ref ?? null),
-    effectiveFrom: activeMem?.effective_from ?? null,
-  };
-}
+    return {
+      id: userId,
+      fullName: prof?.full_name?.trim() || 'Team Member',
+      role: (activeMem?.role as AppRole) ?? 'core_team',
+      domain: prof?.domain ?? null,
+      designation: prof?.designation ?? null,
+      membershipStatus: activeMem?.status ?? 'approved',
+      avatarUrl: getImageKitUrl(prof?.avatar_ref ?? null),
+      effectiveFrom: activeMem?.effective_from ?? null,
+    };
+  },
+  ['member-header-context-v1'],
+  { revalidate: 30, tags: [CACHE_TAGS.ORG_ROLES] }
+);
+
+export const getMemberHeaderContext = cache(async (userId: string) =>
+  getMemberHeaderContextCached(userId)
+);

@@ -1,9 +1,12 @@
 import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
-import { createClient } from '../../../../../lib/supabase/server';
-import { getUserRole } from '../../../../../lib/auth/authorization';
+import { requireWorkspacePageAuth } from '../../../../../lib/analytics/workspacePageAuth';
 import { getMemberHeaderContext } from '../../../../../lib/analytics/serverAnalytics';
+import {
+  getCachedOperationalTeams,
+  getCachedSpocCandidates,
+} from '../../../../../lib/workspace/lookups';
 import EventTeamsClient from './EventTeamsClient';
 import EventSubNav from '../../../../../components/workspace/EventSubNav';
 import {
@@ -19,38 +22,26 @@ export default async function EventTeamsPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const supabase = await createClient();
-  if (!supabase) redirect('/account');
-
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-  if (error || !user) redirect('/account');
-
-  const role = await getUserRole(user.id);
-  if (!['core_team', 'advisor', 'director'].includes(role)) {
-    redirect('/account/dashboard');
-  }
+  const { userId, supabase } = await requireWorkspacePageAuth();
 
   const [
     identity,
     { data: event },
-    { data: teams },
+    teams,
     { data: members },
-    { data: candidates },
+    studentCandidates,
     { data: canManage },
     { data: spocs },
   ] = await Promise.all([
-    getMemberHeaderContext(user.id),
+    getMemberHeaderContext(userId),
     supabase.from('events').select('id, title').eq('id', id).maybeSingle(),
-    supabase.from('operational_teams').select('code, name, description, display_order').order('display_order'),
+    getCachedOperationalTeams(),
     supabase
       .from('event_team_members')
       .select('id, user_id, team_code, is_coordinator, profiles!user_id(full_name, designation)')
       .eq('event_id', id),
-    supabase.rpc('get_approved_spoc_candidates'),
-    supabase.rpc('can_manage_event', { p_event_id: id, p_user_id: user.id }),
+    getCachedSpocCandidates(),
+    supabase.rpc('can_manage_event', { p_event_id: id, p_user_id: userId }),
     supabase
       .from('event_spocs')
       .select('id, user_id, is_primary, profiles!user_id(full_name, designation)')
@@ -58,10 +49,6 @@ export default async function EventTeamsPage({
   ]);
 
   if (!event) notFound();
-
-  const studentCandidates = (
-    (candidates as { id: string; full_name: string; designation: string | null; role: string }[]) ?? []
-  ).filter((c) => c.role !== 'director' && c.role !== 'advisor');
 
   const normalizedMembers = (members ?? []).map((m) => {
     const p = Array.isArray(m.profiles) ? (m.profiles[0] ?? null) : (m.profiles ?? null);

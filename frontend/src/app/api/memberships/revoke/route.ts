@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { CACHE_TAGS, invalidateCacheTags } from '../../../../lib/cache/tags';
 import { revokeMembership } from '../../../../lib/workflows/applications';
 
 export async function POST(request: Request) {
@@ -27,5 +28,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: result.error }, { status });
   }
 
+  invalidateCacheTags(CACHE_TAGS.ORG_ROLES, CACHE_TAGS.TEAM, CACHE_TAGS.ANALYTICS, CACHE_TAGS.NOTIFICATIONS);
   return NextResponse.json({ ok: true });
 }

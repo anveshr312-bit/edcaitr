@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { CACHE_TAGS, invalidateCacheTags } from '../../../lib/cache/tags';
 import { createSessionClient, getUserContext, requireRole } from '../../../lib/auth/authorization';
 
 export async function POST(request: Request) {
@@ -39,5 +40,6 @@ export async function POST(request: Request) {
     .single();
 
   if (error) return NextResponse.json({ error: error.message }, { status: 403 });
+  invalidateCacheTags(CACHE_TAGS.NOTIFICATIONS);
   return NextResponse.json({ ok: true, announcement: data });
 }

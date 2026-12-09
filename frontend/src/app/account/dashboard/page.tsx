@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '../../../lib/supabase/server';
-import { getUserRole } from '../../../lib/auth/authorization';
+import { getSessionAuth, getUserRole } from '../../../lib/auth/authorization';
 import { SignOutButton } from './SignOutButton';
 import { OnboardingDialog } from '../../../components/account/OnboardingDialog';
 
@@ -40,14 +40,13 @@ const DOMAIN_LABELS: Record<string, string> = {
 };
 
 export default async function DashboardPage() {
-  const supabase = await createClient();
-  if (!supabase) redirect('/account');
+  const [supabase, sessionUser] = await Promise.all([
+    createClient(),
+    getSessionAuth(),
+  ]);
+  if (!supabase || !sessionUser) redirect('/account');
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-  if (error || !user) redirect('/account');
+  const user = { id: sessionUser.id, email: sessionUser.email };
 
   // Fetch profile, role, MFA status, and active membership in parallel
   const [profileResult, role, mfaResult, membershipResult] = await Promise.all([
@@ -57,7 +56,9 @@ export default async function DashboardPage() {
       .eq('id', user.id)
       .single(),
     getUserRole(user.id),
-    supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+    sessionUser.aal === 'aal2'
+      ? Promise.resolve({ data: { currentLevel: 'aal2', nextLevel: 'aal2' } })
+      : supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
     supabase
       .from('org_memberships')
       .select('role, status, effective_from')

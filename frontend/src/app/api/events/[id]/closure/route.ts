@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
+import { CACHE_TAGS, invalidateCacheTags } from '../../../../../lib/cache/tags';
 import { createAdminClient, getUserContext, requireRole } from '../../../../../lib/auth/authorization';
 
 export async function POST(
@@ -54,5 +56,10 @@ export async function POST(
     }
   }
 
+  invalidateCacheTags(CACHE_TAGS.EVENTS, CACHE_TAGS.ANALYTICS, CACHE_TAGS.WORKSPACE_LOOKUPS);
+  revalidatePath('/');
+  revalidatePath('/events');
+  revalidatePath('/workspace');
+  revalidatePath('/workspace/events');
   return NextResponse.json({ ok: true, ...data });
 }

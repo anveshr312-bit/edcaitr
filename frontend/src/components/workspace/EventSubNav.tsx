@@ -1,7 +1,8 @@
 'use client';
 
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   Award,
   Calendar,
@@ -20,52 +21,71 @@ interface EventSubNavProps {
 
 export default function EventSubNav({ eventId, slug }: EventSubNavProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const [optimisticHref, setOptimisticHref] = useState<string | null>(null);
 
-  const tabs = [
-    {
-      id: 'overview',
-      label: 'Overview',
-      shortLabel: 'Overview',
-      href: `/workspace/events/${eventId}`,
-      icon: FileText,
-      exact: true,
-    },
-    {
-      id: 'checkin',
-      label: 'QR Check-in',
-      shortLabel: 'Scan QR',
-      href: `/workspace/events/${eventId}/checkin`,
-      icon: QrCode,
-    },
-    {
-      id: 'registrations',
-      label: 'Registrations',
-      shortLabel: 'Regs',
-      href: `/workspace/events/${eventId}/registrations`,
-      icon: Calendar,
-    },
-    {
-      id: 'tasks',
-      label: 'Tasks',
-      shortLabel: 'Tasks',
-      href: `/workspace/events/${eventId}/tasks`,
-      icon: CheckSquare,
-    },
-    {
-      id: 'teams',
-      label: 'Teams',
-      shortLabel: 'Teams',
-      href: `/workspace/events/${eventId}/teams`,
-      icon: Users,
-    },
-    {
-      id: 'closure',
-      label: 'Closure',
-      shortLabel: 'Closure',
-      href: `/workspace/events/${eventId}/closure`,
-      icon: Award,
-    },
-  ];
+  useEffect(() => {
+    setOptimisticHref(null);
+  }, [pathname]);
+
+  const tabs = useMemo(
+    () => [
+      {
+        id: 'overview',
+        label: 'Overview',
+        shortLabel: 'Overview',
+        href: `/workspace/events/${eventId}`,
+        icon: FileText,
+        exact: true,
+      },
+      {
+        id: 'checkin',
+        label: 'QR Check-in',
+        shortLabel: 'Scan QR',
+        href: `/workspace/events/${eventId}/checkin`,
+        icon: QrCode,
+      },
+      {
+        id: 'registrations',
+        label: 'Registrations',
+        shortLabel: 'Regs',
+        href: `/workspace/events/${eventId}/registrations`,
+        icon: Calendar,
+      },
+      {
+        id: 'tasks',
+        label: 'Tasks',
+        shortLabel: 'Tasks',
+        href: `/workspace/events/${eventId}/tasks`,
+        icon: CheckSquare,
+      },
+      {
+        id: 'teams',
+        label: 'Teams',
+        shortLabel: 'Teams',
+        href: `/workspace/events/${eventId}/teams`,
+        icon: Users,
+      },
+      {
+        id: 'closure',
+        label: 'Closure',
+        shortLabel: 'Closure',
+        href: `/workspace/events/${eventId}/closure`,
+        icon: Award,
+      },
+    ],
+    [eventId]
+  );
+
+  useEffect(() => {
+    for (const tab of tabs) {
+      if (tab.href !== pathname) {
+        router.prefetch(tab.href);
+      }
+    }
+  }, [tabs, pathname, router]);
+
+  const activePath = optimisticHref ?? pathname;
 
   return (
     <nav
@@ -75,14 +95,19 @@ export default function EventSubNav({ eventId, slug }: EventSubNavProps) {
       <div className="flex items-center gap-1.5 overflow-x-auto flex-nowrap py-0.5 [scrollbar-width:none] [-webkit-overflow-scrolling:touch] [&::-webkit-scrollbar]:hidden">
         {tabs.map((tab) => {
           const isActive = tab.exact
-            ? pathname === tab.href
-            : pathname === tab.href || pathname.startsWith(`${tab.href}/`);
+            ? activePath === tab.href
+            : activePath === tab.href || activePath.startsWith(`${tab.href}/`);
           const Icon = tab.icon;
 
           return (
             <Link
               key={tab.id}
               href={tab.href}
+              prefetch
+              onMouseEnter={() => router.prefetch(tab.href)}
+              onClick={() => {
+                if (tab.href !== pathname) setOptimisticHref(tab.href);
+              }}
               className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 transition-colors min-h-[34px] select-none no-underline ${
                 isActive
                   ? 'bg-[#242424] text-[#FCFBF8] dark:bg-[#F4F3EF] dark:text-[#202020]'

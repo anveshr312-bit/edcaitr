@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { ShieldCheck, Loader2 } from 'lucide-react';
 import { createClient } from '../../lib/supabase/client';
 import { returnPath } from '../../lib/auth/returnPath';
+import { invalidateAuthMeCache, invalidateNotificationsCache } from '../../lib/clientCache';
 import { SmoothInput } from '../../components/ui/SmoothInput';
 
 function destination() {
@@ -82,28 +83,36 @@ export default function Account() {
       setMessage('Authentication session expired or failed. Please sign in again.');
     }
 
-    supabase.auth.getUser().then(async ({ data, error }) => {
-      if (error || !data.user) {
+    // Pre-warm primary authenticated destinations for near-instant post-login transition
+    router.prefetch('/account/dashboard');
+    router.prefetch('/portal');
+    router.prefetch('/workspace');
+
+    // Check local session instantaneously before touching remote Supabase Auth
+    supabase.auth.getSession().then(async ({ data: sessionData }) => {
+      const localUser = sessionData.session?.user;
+      if (!localUser) {
         setUserEmail(null);
         setCheckingSession(false);
-      } else {
-        setUserEmail(data.user.email ?? null);
-        try {
-          const { data: role } = await supabase.rpc('get_user_role', { user_uuid: data.user.id });
-          if (role === 'director') {
-            const { data: mfaData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-            if (mfaData?.currentLevel !== 'aal2') {
-              setIsDirectorMfa(true);
-              setCheckingSession(false);
-              await setupOrChallengeMfa();
-              return;
-            }
-          }
-        } catch {
-          // Fallback if RPC fails
-        }
-        router.replace(destination());
+        return;
       }
+
+      setUserEmail(localUser.email ?? null);
+      try {
+        const [{ data: role }, { data: mfaData }] = await Promise.all([
+          supabase.rpc('get_user_role', { user_uuid: localUser.id }),
+          supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+        ]);
+        if (role === 'director' && mfaData?.currentLevel !== 'aal2') {
+          setIsDirectorMfa(true);
+          setCheckingSession(false);
+          await setupOrChallengeMfa();
+          return;
+        }
+      } catch {
+        // Fallback smoothly
+      }
+      router.replace(destination());
     });
 
     const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
@@ -183,17 +192,23 @@ export default function Account() {
         });
         if (error) throw error;
         setPassword('');
+        invalidateAuthMeCache();
+        invalidateNotificationsCache();
 
         const userId = signData.user?.id;
         if (userId) {
-          const { data: role } = await supabase.rpc('get_user_role', { user_uuid: userId });
-          if (role === 'director') {
-            const { data: mfaData } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
-            if (mfaData?.currentLevel !== 'aal2') {
+          try {
+            const [{ data: role }, { data: mfaData }] = await Promise.all([
+              supabase.rpc('get_user_role', { user_uuid: userId }),
+              supabase.auth.mfa.getAuthenticatorAssuranceLevel(),
+            ]);
+            if (role === 'director' && mfaData?.currentLevel !== 'aal2') {
               setIsDirectorMfa(true);
               await setupOrChallengeMfa();
               return;
             }
+          } catch {
+            // Fall through smoothly
           }
         }
         router.replace(destination());

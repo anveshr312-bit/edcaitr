@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import {
   Bell,
   Calendar,
@@ -46,6 +46,15 @@ export function WorkspaceTopBar({
   academicYearLoading?: boolean;
 }) {
   const pathname = usePathname() || '/workspace';
+  const router = useRouter();
+
+  useEffect(() => {
+    for (const item of WORKSPACE_NAV_LINKS) {
+      if (item.href !== pathname) {
+        router.prefetch(item.href);
+      }
+    }
+  }, [pathname, router]);
 
   const openCommandSearch = () => {
     if (typeof window === 'undefined') return;

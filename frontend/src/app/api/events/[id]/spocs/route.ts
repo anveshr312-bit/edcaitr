@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { CACHE_TAGS, invalidateCacheTags } from '../../../../../lib/cache/tags';
 import { createSessionClient, getUserContext, requireRole } from '../../../../../lib/auth/authorization';
 
 export async function POST(
@@ -37,6 +38,7 @@ export async function POST(
   });
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  invalidateCacheTags(CACHE_TAGS.ANALYTICS, CACHE_TAGS.WORKSPACE_LOOKUPS);
   return NextResponse.json({ ok: true });
 }
 
@@ -78,5 +80,6 @@ export async function DELETE(
     .eq('user_id', userId);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  invalidateCacheTags(CACHE_TAGS.ANALYTICS, CACHE_TAGS.WORKSPACE_LOOKUPS);
   return NextResponse.json({ ok: true });
 }

@@ -142,3 +142,68 @@ export function invalidateAuthMeCache() {
   inMemoryAuth = null;
   inMemoryAuthTs = 0;
 }
+
+export interface NotificationsCachePayload {
+  role: string;
+  announcements: Array<{
+    id: string;
+    title: string;
+    body: string;
+    createdAt: string;
+    eventId?: string | null;
+  }>;
+  notifications: Array<{
+    id: string;
+    title: string;
+    description: string;
+    category: 'system' | 'recruitment' | 'task' | 'message' | 'event' | 'birthday';
+    href: string;
+    timestamp: string;
+    unread: boolean;
+  }>;
+}
+
+let inMemoryNotifs: NotificationsCachePayload | null = null;
+let inMemoryNotifsTs = 0;
+let inflightNotifsPromise: Promise<NotificationsCachePayload | null> | null = null;
+const NOTIFS_TTL_MS = 30_000;
+
+export function getCachedNotificationsSync(): NotificationsCachePayload | null {
+  return inMemoryNotifs;
+}
+
+export async function fetchNotificationsCached(
+  force = false
+): Promise<NotificationsCachePayload | null> {
+  const now = Date.now();
+  if (!force && inMemoryNotifs && now - inMemoryNotifsTs < NOTIFS_TTL_MS) {
+    return inMemoryNotifs;
+  }
+
+  if (!force && inflightNotifsPromise) {
+    return inflightNotifsPromise;
+  }
+
+  inflightNotifsPromise = fetch('/api/notifications', force ? { cache: 'no-store' } : undefined)
+    .then(async (res) => {
+      if (!res.ok) return inMemoryNotifs;
+      const data = (await res.json()) as NotificationsCachePayload;
+      if (data && typeof data === 'object') {
+        inMemoryNotifs = data;
+        inMemoryNotifsTs = Date.now();
+        return data;
+      }
+      return inMemoryNotifs;
+    })
+    .catch(() => inMemoryNotifs)
+    .finally(() => {
+      inflightNotifsPromise = null;
+    });
+
+  return inflightNotifsPromise;
+}
+
+export function invalidateNotificationsCache() {
+  inMemoryNotifs = null;
+  inMemoryNotifsTs = 0;
+}

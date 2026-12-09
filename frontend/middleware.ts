@@ -8,11 +8,9 @@ export async function middleware(request: NextRequest) {
 export const config = {
   matcher: [
     /*
-     * Match all request paths except for the ones starting with:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
+     * Run session refresh middleware only on page navigations (skip static assets, API routes,
+     * Next internals, icons, metadata routes, and media files).
      */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!api/|_next/static|_next/image|favicon\\.ico|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|sw\\.js|icon\\.png|apple-icon\\.png|opengraph-image\\.png|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|woff2?|ttf|ico)$).*)',
   ],
 };

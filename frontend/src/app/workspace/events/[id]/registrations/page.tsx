@@ -1,8 +1,7 @@
 import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
-import { createClient } from '../../../../../lib/supabase/server';
-import { getUserRole } from '../../../../../lib/auth/authorization';
+import { requireWorkspacePageAuth } from '../../../../../lib/analytics/workspacePageAuth';
 import { getMemberHeaderContext } from '../../../../../lib/analytics/serverAnalytics';
 import RegistrationsAdminClient from './RegistrationsAdminClient';
 import EventSubNav from '../../../../../components/workspace/EventSubNav';
@@ -19,22 +18,10 @@ export default async function EventRegistrationsAdminPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const supabase = await createClient();
-  if (!supabase) redirect('/account');
-
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-  if (error || !user) redirect('/account');
-
-  const role = await getUserRole(user.id);
-  if (!['core_team', 'advisor', 'director'].includes(role)) {
-    redirect('/account/dashboard');
-  }
+  const { userId, supabase } = await requireWorkspacePageAuth();
 
   const [identity, { data: event }, { data: regs }, { data: canManage }] = await Promise.all([
-    getMemberHeaderContext(user.id),
+    getMemberHeaderContext(userId),
     supabase.from('events').select('id, title, is_paid').eq('id', id).maybeSingle(),
     supabase
       .from('registrations')
@@ -45,7 +32,7 @@ export default async function EventRegistrationsAdminPage({
       `)
       .eq('event_id', id)
       .order('created_at', { ascending: false }),
-    supabase.rpc('can_manage_event', { p_event_id: id, p_user_id: user.id }),
+    supabase.rpc('can_manage_event', { p_event_id: id, p_user_id: userId }),
   ]);
 
   if (!event) notFound();

@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '../../../../lib/supabase/server';
-import { getUserRole } from '../../../../lib/auth/authorization';
+import { getSessionAuth, getUserRole } from '../../../../lib/auth/authorization';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET() {
   const supabase = await createClient();
@@ -12,34 +14,36 @@ export async function GET() {
     );
   }
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-
-  if (error || !user) {
+  const sessionUser = await getSessionAuth();
+  if (!sessionUser) {
     return NextResponse.json(
       { error: 'Unauthorized. Authentication required.' },
-      { status: 401 }
+      { status: 401, headers: { 'Cache-Control': 'no-store' } }
     );
   }
 
   const [role, { data: profile }] = await Promise.all([
-    getUserRole(user.id),
+    getUserRole(sessionUser.id),
     supabase
       .from('profiles')
       .select('full_name, avatar_ref, designation, college, bio, linkedin_url, domain')
-      .eq('id', user.id)
+      .eq('id', sessionUser.id)
       .maybeSingle(),
   ]);
 
-  return NextResponse.json({
-    user: {
-      id: user.id,
-      email: user.email,
-      created_at: user.created_at,
+  return NextResponse.json(
+    {
+      user: {
+        id: sessionUser.id,
+        email: sessionUser.email,
+      },
+      role: role ?? 'participant',
+      profile: profile ?? null,
     },
-    role: role ?? 'participant',
-    profile: profile ?? null,
-  });
+    {
+      headers: {
+        'Cache-Control': 'private, max-age=15, stale-while-revalidate=30',
+      },
+    }
+  );
 }

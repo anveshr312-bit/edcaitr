@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { CACHE_TAGS, invalidateCacheTags } from '../../../lib/cache/tags';
 import { getUserContext, requireRole } from '../../../lib/auth/authorization';
 import { loadSiteContent, saveSiteContent } from '../../../lib/content/siteContent';
 
@@ -38,6 +39,7 @@ export async function POST(req: Request) {
     const result = await saveSiteContent(body as Record<string, unknown>, ctx.id);
 
     try {
+      invalidateCacheTags(CACHE_TAGS.SITE_CONTENT);
       revalidatePath('/', 'layout');
       revalidatePath('/');
       revalidatePath('/about');

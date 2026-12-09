@@ -1,5 +1,8 @@
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
+import { unstable_cache } from 'next/cache';
 import { cache } from 'react';
+import { CACHE_TAGS } from '../cache/tags';
+import { withSingleFlightCache } from '../cache/singleFlight';
 
 function createPublicClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
@@ -96,24 +99,15 @@ let cachedEventsActive: { data: PublicEvent[]; timestamp: number } | null = null
 let cachedTeamProfiles: { data: PublicTeamMember[]; timestamp: number } | null = null;
 const CACHE_TTL_MS = 30_000; // 30 seconds memory cache for lightning-fast loads
 
-export const getPublicTeamProfiles = cache(
+const fetchTeamProfilesCached = unstable_cache(
   async (): Promise<PublicTeamMember[]> => {
-    const now = Date.now();
-    if (cachedTeamProfiles && now - cachedTeamProfiles.timestamp < CACHE_TTL_MS) {
-      return cachedTeamProfiles.data;
-    }
-
     const supabase = createPublicClient();
     if (!supabase) return [];
-    const { data, error } = await supabase.rpc('get_public_team_profiles');
+    const { data } = await supabase.rpc('get_public_team_profiles');
     if (data && data.length > 0) {
-      const res = data as PublicTeamMember[];
-      cachedTeamProfiles = { data: res, timestamp: now };
-      return res;
+      return data as PublicTeamMember[];
     }
 
-    // Fallback: Query all approved director, advisor, and core_team members directly
-    // so any member who created their account automatically populates into EDC ANCHORS
     const { data: directMembers } = await supabase
       .from('org_memberships')
       .select('user_id, role, effective_from, profiles!user_id(id, full_name, bio, designation, linkedin_url, avatar_ref, display_order)')
@@ -122,7 +116,7 @@ export const getPublicTeamProfiles = cache(
       .is('effective_until', null);
 
     if (directMembers && directMembers.length > 0) {
-      const res = directMembers.map((m: any) => {
+      return directMembers.map((m: any) => {
         const p = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
         return {
           id: p?.id ?? m.user_id,
@@ -136,31 +130,41 @@ export const getPublicTeamProfiles = cache(
           display_order: p?.display_order ?? 10,
         };
       });
-      cachedTeamProfiles = { data: res, timestamp: now };
-      return res;
     }
 
     return [];
+  },
+  ['public-team-profiles-v1'],
+  { revalidate: 60, tags: [CACHE_TAGS.TEAM] }
+);
+
+export const getPublicTeamProfiles = cache(
+  async (): Promise<PublicTeamMember[]> => {
+    return withSingleFlightCache('public-team', CACHE_TTL_MS, async () => {
+      const res = await fetchTeamProfilesCached();
+      cachedTeamProfiles = { data: res, timestamp: Date.now() };
+      return res;
+    });
   }
 );
 
-export const getPublicPastTeams = cache(
+const fetchPastTeamsCached = unstable_cache(
   async (): Promise<PublicPastTeamMember[]> => {
     const supabase = createPublicClient();
     if (!supabase) return [];
     const { data } = await supabase.rpc('get_public_past_teams');
     return (data as PublicPastTeamMember[]) ?? [];
-  }
+  },
+  ['public-past-teams-v1'],
+  { revalidate: 120, tags: [CACHE_TAGS.TEAM] }
 );
 
-export const getPublicEvents = cache(
-  async (includeArchived = false): Promise<PublicEvent[]> => {
-    const now = Date.now();
-    const cacheEntry = includeArchived ? cachedEventsAll : cachedEventsActive;
-    if (cacheEntry && now - cacheEntry.timestamp < CACHE_TTL_MS) {
-      return cacheEntry.data;
-    }
+export const getPublicPastTeams = cache(
+  async (): Promise<PublicPastTeamMember[]> => fetchPastTeamsCached()
+);
 
+const fetchPublicEventsCached = unstable_cache(
+  async (includeArchived: boolean): Promise<PublicEvent[]> => {
     const supabase = createPublicClient();
     if (!supabase) return [];
 
@@ -189,7 +193,6 @@ export const getPublicEvents = cache(
       error = e;
     }
 
-    // Defensive fallback: Handles both missing cancellation_reason (42703) and unmigrated enum 'cancelled' (22P02)
     if (error) {
       try {
         const fallback = await supabase
@@ -210,14 +213,27 @@ export const getPublicEvents = cache(
       return [];
     }
 
-    const result = (data as PublicEvent[]) ?? [];
-    if (includeArchived) {
-      cachedEventsAll = { data: result, timestamp: now };
-    } else {
-      cachedEventsActive = { data: result, timestamp: now };
-    }
+    return (data as PublicEvent[]) ?? [];
+  },
+  ['public-events-list-v1'],
+  { revalidate: 60, tags: [CACHE_TAGS.EVENTS] }
+);
 
-    return result;
+export const getPublicEvents = cache(
+  async (includeArchived = false): Promise<PublicEvent[]> => {
+    return withSingleFlightCache(
+      `public-events:${includeArchived ? 'all' : 'active'}`,
+      CACHE_TTL_MS,
+      async () => {
+        const result = await fetchPublicEventsCached(includeArchived);
+        if (includeArchived) {
+          cachedEventsAll = { data: result, timestamp: Date.now() };
+        } else {
+          cachedEventsActive = { data: result, timestamp: Date.now() };
+        }
+        return result;
+      }
+    );
   }
 );
 

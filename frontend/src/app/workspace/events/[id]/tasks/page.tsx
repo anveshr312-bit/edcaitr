@@ -1,9 +1,9 @@
 import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
-import { createClient } from '../../../../../lib/supabase/server';
-import { getUserRole } from '../../../../../lib/auth/authorization';
+import { requireWorkspacePageAuth } from '../../../../../lib/analytics/workspacePageAuth';
 import { getMemberHeaderContext } from '../../../../../lib/analytics/serverAnalytics';
+import { getCachedOperationalTeams } from '../../../../../lib/workspace/lookups';
 import EventTasksClient from './EventTasksClient';
 import EventSubNav from '../../../../../components/workspace/EventSubNav';
 import {
@@ -19,25 +19,13 @@ export default async function EventTasksPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const supabase = await createClient();
-  if (!supabase) redirect('/account');
+  const { userId, supabase } = await requireWorkspacePageAuth();
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-  if (error || !user) redirect('/account');
-
-  const role = await getUserRole(user.id);
-  if (!['core_team', 'advisor', 'director'].includes(role)) {
-    redirect('/account/dashboard');
-  }
-
-  const [identity, { data: event }, { data: teams }, { data: tasks }, { data: members }, { data: canManage }] =
+  const [identity, { data: event }, teams, { data: tasks }, { data: members }, { data: canManage }] =
     await Promise.all([
-      getMemberHeaderContext(user.id),
+      getMemberHeaderContext(userId),
       supabase.from('events').select('id, title').eq('id', id).maybeSingle(),
-      supabase.from('operational_teams').select('code, name').order('display_order'),
+      getCachedOperationalTeams(),
       supabase
         .from('tasks')
         .select('id, team_code, title, brief, deliverable_spec, assignee_id, status, blocker_note, submission_url, due_at')
@@ -47,7 +35,7 @@ export default async function EventTasksPage({
         .from('event_team_members')
         .select('user_id, team_code, profiles!user_id(full_name)')
         .eq('event_id', id),
-      supabase.rpc('can_manage_event', { p_event_id: id, p_user_id: user.id }),
+      supabase.rpc('can_manage_event', { p_event_id: id, p_user_id: userId }),
     ]);
 
   if (!event) notFound();

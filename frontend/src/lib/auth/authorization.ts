@@ -1,7 +1,9 @@
 import { createServerClient } from '@supabase/ssr';
 import { createClient as createSupabaseAdmin } from '@supabase/supabase-js';
 import { cookies } from 'next/headers';
+import { unstable_cache } from 'next/cache';
 import { cache } from 'react';
+import { CACHE_TAGS } from '../cache/tags';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -75,62 +77,104 @@ export function createAdminClient() {
 }
 
 // ---------------------------------------------------------------------------
-// Session resolution (cached per request)
+// Session resolution (cached per request, prefers local JWKS claim validation)
 // ---------------------------------------------------------------------------
 
-/** Resolves the authenticated user for the current request. */
-export const getUser = cache(async (): Promise<{ id: string; email: string | undefined } | null> => {
+interface ResolvedSession {
+  id: string;
+  email: string | undefined;
+  aal?: string;
+}
+
+const getSessionClaimsOrUser = cache(async (): Promise<ResolvedSession | null> => {
   const client = await createSessionClient();
   if (!client) return null;
+
+  try {
+    const authAny = client.auth as unknown as {
+      getClaims?: () => Promise<{
+        data: { claims: Record<string, unknown> } | null;
+        error: unknown;
+      }>;
+    };
+    if (typeof authAny.getClaims === 'function') {
+      const { data: claimsData, error: claimsErr } = await authAny.getClaims();
+      const claims = claimsData?.claims;
+      if (!claimsErr && claims && typeof claims.sub === 'string' && claims.sub) {
+        return {
+          id: claims.sub,
+          email: typeof claims.email === 'string' ? claims.email : undefined,
+          aal: typeof claims.aal === 'string' ? claims.aal : undefined,
+        };
+      }
+    }
+  } catch {
+    // Fall back to remote auth verification
+  }
+
   const { data, error } = await client.auth.getUser();
   if (error || !data.user) return null;
   return { id: data.user.id, email: data.user.email };
 });
 
-/** Resolves the user's highest active administrative role. */
+export const getSessionAuth = getSessionClaimsOrUser;
+
+/** Resolves the authenticated user for the current request. */
+export const getUser = cache(async (): Promise<{ id: string; email: string | undefined } | null> => {
+  const resolved = await getSessionClaimsOrUser();
+  if (!resolved) return null;
+  return { id: resolved.id, email: resolved.email };
+});
+
+const fetchCachedRoleByUserId = unstable_cache(
+  async (userId: string): Promise<AppRole | null> => {
+    try {
+      const admin = createAdminClient();
+      const today = new Date().toISOString().slice(0, 10);
+      const { data: member } = await admin
+        .from('org_memberships')
+        .select('role')
+        .eq('user_id', userId)
+        .eq('status', 'approved')
+        .or(`effective_from.is.null,effective_from.lte.${today}`)
+        .or(`effective_until.is.null,effective_until.gt.${today}`)
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (member?.role) return member.role as AppRole;
+
+      const adminUser = (await admin.auth.admin.getUserById(userId)).data?.user;
+      const rawRole = adminUser?.user_metadata?.role;
+      if (typeof rawRole === 'string') {
+        const normalized = rawRole.toLowerCase().trim().replace(/[\s-]+/g, '_');
+        if (['director', 'advisor', 'core_team'].includes(normalized)) {
+          return normalized as AppRole;
+        }
+      }
+      return 'participant';
+    } catch {
+      return null;
+    }
+  },
+  ['auth-user-role-v1'],
+  { revalidate: 30, tags: [CACHE_TAGS.ORG_ROLES] }
+);
+
+/** Resolves the user's highest active administrative role (cached per-request + short-TTL tag). */
 export const getUserRole = cache(async (userId: string): Promise<AppRole> => {
+  if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    const cached = await fetchCachedRoleByUserId(userId);
+    if (cached) return cached;
+  }
+
   const client = await createSessionClient();
   if (!client) return 'participant';
 
-  // 1. Check RPC function if configured in database
+  // Fallback RPC check when service-role cache is unavailable
   try {
     const { data, error } = await client.rpc('get_user_role', { user_uuid: userId });
     if (!error && data) return data as AppRole;
-  } catch {
-    // RPC failed, fall through to org_memberships / metadata check
-  }
-
-  // 2. Check approved role directly from org_memberships
-  try {
-    const admin = createAdminClient();
-    const today = new Date().toISOString().slice(0, 10);
-    const { data: member } = await admin
-      .from('org_memberships')
-      .select('role')
-      .eq('user_id', userId)
-      .eq('status', 'approved')
-      .or(`effective_from.is.null,effective_from.lte.${today}`)
-      .or(`effective_until.is.null,effective_until.gt.${today}`)
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (member?.role) return member.role as AppRole;
-  } catch {
-    // Fall through
-  }
-
-  // 3. Fallback: check Supabase user metadata using admin or session
-  try {
-    const admin = createAdminClient();
-    const adminUser = admin ? (await admin.auth.admin.getUserById(userId)).data?.user : null;
-    const rawRole = adminUser?.user_metadata?.role;
-    if (typeof rawRole === 'string') {
-      const normalized = rawRole.toLowerCase().trim().replace(/[\s-]+/g, '_');
-      if (['director', 'advisor', 'core_team'].includes(normalized)) {
-        return normalized as AppRole;
-      }
-    }
   } catch {
     // Fall through
   }
@@ -140,10 +184,11 @@ export const getUserRole = cache(async (userId: string): Promise<AppRole> => {
 
 /** Check whether the current user has completed TOTP/MFA. */
 async function hasMfaVerified(): Promise<boolean> {
+  const session = await getSessionClaimsOrUser();
+  if (session?.aal === 'aal2') return true;
   const client = await createSessionClient();
   if (!client) return false;
   const { data } = await client.auth.mfa.getAuthenticatorAssuranceLevel();
-  // nextLevel 'aal2' or currentLevel 'aal2' means MFA was verified this session
   return data?.currentLevel === 'aal2';
 }
 

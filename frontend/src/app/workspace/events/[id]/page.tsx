@@ -1,9 +1,9 @@
 import Link from 'next/link';
-import { notFound, redirect } from 'next/navigation';
+import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
-import { createClient } from '../../../../lib/supabase/server';
-import { getUserRole } from '../../../../lib/auth/authorization';
+import { requireWorkspacePageAuth } from '../../../../lib/analytics/workspacePageAuth';
 import { getMemberHeaderContext } from '../../../../lib/analytics/serverAnalytics';
+import { getCachedSpocCandidates } from '../../../../lib/workspace/lookups';
 import ManageEventClient from './ManageEventClient';
 import EventSubNav from '../../../../components/workspace/EventSubNav';
 import {
@@ -19,37 +19,21 @@ export default async function ManageEventPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const supabase = await createClient();
-  if (!supabase) redirect('/account');
+  const { userId, supabase } = await requireWorkspacePageAuth();
 
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-  if (error || !user) redirect('/account');
-
-  const role = await getUserRole(user.id);
-  if (!['core_team', 'advisor', 'director'].includes(role)) {
-    redirect('/account/dashboard');
-  }
-
-  const [identity, { data: event }, { data: spocs }, { data: guests }, { data: candidates }] =
+  const [identity, { data: event }, { data: spocs }, { data: guests }, studentCandidates] =
     await Promise.all([
-      getMemberHeaderContext(user.id),
+      getMemberHeaderContext(userId),
       supabase.from('events').select('*').eq('id', id).maybeSingle(),
       supabase
         .from('event_spocs')
         .select('user_id, is_primary, profiles!user_id(full_name, designation)')
         .eq('event_id', id),
       supabase.from('event_guests').select('*').eq('event_id', id).order('display_order'),
-      supabase.rpc('get_approved_spoc_candidates'),
+      getCachedSpocCandidates(),
     ]);
 
   if (!event) notFound();
-
-  const studentCandidates = (
-    (candidates as { id: string; full_name: string; designation: string | null; role: string }[]) ?? []
-  ).filter((c) => c.role !== 'director' && c.role !== 'advisor');
 
   const normalizedSpocs = (spocs ?? []).map((s) => {
     const p = Array.isArray(s.profiles) ? (s.profiles[0] ?? null) : (s.profiles ?? null);

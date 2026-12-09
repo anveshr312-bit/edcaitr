@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
+import { CACHE_TAGS, invalidateCacheTags } from '../../../../lib/cache/tags';
 import { createSessionClient, getUserContext, requireRole } from '../../../../lib/auth/authorization';
 import { encodeEventFoodConfig } from '../../../../lib/events/foodCoupons';
 
@@ -71,6 +72,7 @@ export async function PATCH(
     return NextResponse.json({ error: 'Event not found or you do not have permission to manage it.' }, { status: 403 });
   }
 
+  invalidateCacheTags(CACHE_TAGS.EVENTS, CACHE_TAGS.ANALYTICS, CACHE_TAGS.WORKSPACE_LOOKUPS);
   revalidatePath('/');
   revalidatePath('/events');
   revalidatePath('/workspace');
