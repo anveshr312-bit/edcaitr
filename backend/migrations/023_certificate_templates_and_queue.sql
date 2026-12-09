@@ -12,8 +12,8 @@ drop policy if exists "events_public_read" on public.events;
 create policy "events_public_read"
   on public.events for select
   using (
-    audience = 'public'
-    and status in ('published', 'ongoing', 'wrap_up', 'closed', 'archived', 'cancelled')
+    (audience = 'public' or audience is null)
+    and status::text in ('published', 'ongoing', 'wrap_up', 'closed', 'archived', 'cancelled')
   );
 
 -- -------------------------------------------------------------------------
