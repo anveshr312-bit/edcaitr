@@ -80,6 +80,20 @@ export async function DELETE(
     .eq('user_id', userId);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+  try {
+    await supabase
+      .from('event_assignment_history')
+      .update({ removed_at: new Date().toISOString(), actor_id: ctx!.id })
+      .eq('event_id', id)
+      .eq('user_id', userId)
+      .eq('assignment_type', 'spoc')
+      .eq('action', 'assigned')
+      .is('removed_at', null);
+  } catch {
+    // Non-fatal if history update fails
+  }
+
   invalidateCacheTags(CACHE_TAGS.ANALYTICS, CACHE_TAGS.WORKSPACE_LOOKUPS);
   return NextResponse.json({ ok: true });
 }

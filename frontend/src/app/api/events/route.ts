@@ -35,6 +35,9 @@ export async function POST(request: Request) {
     event_kind?: 'standalone' | 'flagship' | 'sub_event';
     day_number?: number | null;
     access_mode?: 'included_in_parent' | 'separate_registration';
+    lead_user_id?: string | null;
+    enabled_modules?: Record<string, boolean>;
+    outcome_status?: 'scheduled' | 'conducted' | 'cancelled' | 'postponed';
   };
 
   try {
@@ -105,6 +108,15 @@ export async function POST(request: Request) {
       }
       if (body.access_mode && ['included_in_parent', 'separate_registration'].includes(body.access_mode)) {
         updatePayload.access_mode = body.access_mode;
+      }
+      if (body.lead_user_id !== undefined) {
+        updatePayload.lead_user_id = body.lead_user_id || null;
+      }
+      if (body.enabled_modules && typeof body.enabled_modules === 'object') {
+        updatePayload.enabled_modules = body.enabled_modules;
+      }
+      if (body.outcome_status && ['scheduled', 'conducted', 'cancelled', 'postponed'].includes(body.outcome_status)) {
+        updatePayload.outcome_status = body.outcome_status;
       }
       await admin.from('events').update(updatePayload).eq('id', eventId);
     } catch (saveErr) {

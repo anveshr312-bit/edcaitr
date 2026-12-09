@@ -68,6 +68,13 @@ export async function DELETE(
   const supabase = await createSessionClient();
   if (!supabase) return NextResponse.json({ error: 'Service unavailable.' }, { status: 503 });
 
+  const { data: existingMember } = await supabase
+    .from('event_team_members')
+    .select('user_id')
+    .eq('id', memberId)
+    .eq('event_id', id)
+    .maybeSingle();
+
   const { error } = await supabase
     .from('event_team_members')
     .delete()
@@ -75,6 +82,22 @@ export async function DELETE(
     .eq('event_id', id);
 
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+  if (existingMember?.user_id) {
+    try {
+      await supabase
+        .from('event_assignment_history')
+        .update({ removed_at: new Date().toISOString(), actor_id: ctx!.id })
+        .eq('event_id', id)
+        .eq('user_id', existingMember.user_id)
+        .eq('assignment_type', 'team_member')
+        .eq('action', 'assigned')
+        .is('removed_at', null);
+    } catch {
+      // Non-fatal if history update fails
+    }
+  }
+
   invalidateCacheTags(CACHE_TAGS.ANALYTICS, CACHE_TAGS.WORKSPACE_LOOKUPS);
   return NextResponse.json({ ok: true });
 }

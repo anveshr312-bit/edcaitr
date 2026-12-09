@@ -21,6 +21,7 @@ export async function POST(
     action?: string;
     reason?: string;
     outcome?: 'conducted' | 'not_conducted' | 'cancelled';
+    outcome_status?: 'conducted' | 'cancelled';
     closeSubEvents?: boolean;
   };
   try {
@@ -46,18 +47,30 @@ export async function POST(
     return NextResponse.json({ error: error.message }, { status });
   }
 
-  if (body.action === 'close' && body.outcome && ['conducted', 'not_conducted', 'cancelled'].includes(body.outcome)) {
+  if (body.action === 'close') {
+    const resolvedOutcomeStatus =
+      body.outcome_status && ['conducted', 'cancelled'].includes(body.outcome_status)
+        ? body.outcome_status
+        : body.outcome === 'cancelled'
+          ? 'cancelled'
+          : 'conducted';
+
+    const updatePayload: Record<string, unknown> = {
+      outcome_status: resolvedOutcomeStatus,
+    };
+    if (body.outcome && ['conducted', 'not_conducted', 'cancelled'].includes(body.outcome)) {
+      updatePayload.outcome = body.outcome;
+      updatePayload.conducted_at = body.outcome === 'conducted' ? new Date().toISOString() : null;
+      updatePayload.conducted_verified_by = ctx!.id;
+    }
+
     try {
       await admin
         .from('events')
-        .update({
-          outcome: body.outcome,
-          conducted_at: body.outcome === 'conducted' ? new Date().toISOString() : null,
-          conducted_verified_by: ctx!.id,
-        })
+        .update(updatePayload)
         .eq('id', eventId);
     } catch {
-      // Non-fatal if migration 019 not yet applied
+      // Non-fatal if migration 019/025 not yet applied
     }
   }
 
