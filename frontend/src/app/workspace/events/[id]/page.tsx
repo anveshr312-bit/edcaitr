@@ -84,7 +84,11 @@ export default async function ManageEventPage({
             {event.title}
           </h1>
 
-          <EventSubNav eventId={id} slug={event.status !== 'draft' ? event.slug : undefined} />
+          <EventSubNav
+            eventId={id}
+            slug={event.status !== 'draft' ? event.slug : undefined}
+            eventKind={event.event_kind}
+          />
         </section>
 
         <section>

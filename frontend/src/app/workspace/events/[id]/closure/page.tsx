@@ -26,7 +26,7 @@ export default async function EventClosurePage({
       getMemberHeaderContext(userId),
       supabase
         .from('events')
-        .select('id, title, slug, status, drive_folder_url, final_report_url')
+        .select('id, title, slug, status, event_kind, drive_folder_url, final_report_url')
         .eq('id', id)
         .maybeSingle(),
       supabase.from('event_highlights').select('*').eq('event_id', id).order('display_order'),
@@ -86,7 +86,11 @@ export default async function EventClosurePage({
             </div>
           </div>
 
-          <EventSubNav eventId={id} slug={event.status !== 'draft' ? event.slug : undefined} />
+          <EventSubNav
+            eventId={id}
+            slug={event.status !== 'draft' ? event.slug : undefined}
+            eventKind={event.event_kind}
+          />
         </section>
 
         <section>
