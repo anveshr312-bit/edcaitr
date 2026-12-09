@@ -88,6 +88,7 @@ export default async function ManageEventPage({
             eventId={id}
             slug={event.status !== 'draft' ? event.slug : undefined}
             eventKind={event.event_kind}
+            enabledModules={event.enabled_modules}
           />
         </section>
 

@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
 import {
   Calendar,
   Check,
@@ -62,16 +63,33 @@ export default function ManageEventClient({
     summary: string | null;
     poster_ref?: string | null;
     published_social_links?: any;
+    enabled_modules?: string[] | null;
+    planning_stage?: string | null;
+    planning_progress?: number | null;
+    registration_closes_at?: string | null;
+    outcome_status?: string | null;
   };
   initialSpocs: Spoc[];
   initialGuests: Guest[];
   candidates: Candidate[];
 }) {
+  const router = useRouter();
   const [activeTab, setActiveTab] = useState<'overview' | 'spocs' | 'guests'>('overview');
   const [status, setStatus] = useState(event.status);
   const [venue, setVenue] = useState(event.venue ?? '');
   const [summary, setSummary] = useState(event.summary ?? '');
   const [posterRef, setPosterRef] = useState(event.poster_ref ?? '');
+  const [enabledModules, setEnabledModules] = useState<string[]>(
+    Array.isArray(event.enabled_modules) ? event.enabled_modules : []
+  );
+  const [showModulesPanel, setShowModulesPanel] = useState(false);
+  const [planningStage, setPlanningStage] = useState(event.planning_stage ?? 'idea');
+  const [planningProgress, setPlanningProgress] = useState<number>(
+    typeof event.planning_progress === 'number' ? event.planning_progress : 0
+  );
+  const [registrationClosesAt, setRegistrationClosesAt] = useState<string | null>(
+    event.registration_closes_at ?? null
+  );
   const [foodConfig, setFoodConfig] = useState<EventFoodConfig>(() =>
     parseEventFoodConfig(event)
   );
@@ -85,6 +103,85 @@ export default function ManageEventClient({
   const [guestContact, setGuestContact] = useState('');
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.location.search.includes('modules=1')) {
+      setShowModulesPanel(true);
+    }
+  }, []);
+
+  async function toggleRegistrationStatus() {
+    setBusy(true);
+    setMessage('');
+    const nextClosesAt = registrationClosesAt ? null : new Date().toISOString();
+    try {
+      const res = await fetch(`/api/events/${event.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ registration_closes_at: nextClosesAt }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? 'Could not update registration status.');
+      setRegistrationClosesAt(nextClosesAt);
+      setMessage(
+        nextClosesAt
+          ? 'Registrations stopped. The event remains open.'
+          : 'Registrations reopened.'
+      );
+      router.refresh();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Update failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function updatePlanningReadiness(nextStage: string, nextProgress: number) {
+    setPlanningStage(nextStage);
+    setPlanningProgress(nextProgress);
+    try {
+      const res = await fetch('/api/workspace/events/calendar', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          event_id: event.id,
+          planning_stage: nextStage,
+          planning_progress: nextProgress,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error ?? 'Failed to sync planning readiness.');
+      }
+      setMessage('Planning readiness synced.');
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Sync failed.');
+    }
+  }
+
+  async function toggleModule(moduleId: string) {
+    setBusy(true);
+    setMessage('');
+    const next = enabledModules.includes(moduleId)
+      ? enabledModules.filter((m) => m !== moduleId)
+      : [...enabledModules, moduleId];
+    try {
+      const res = await fetch(`/api/events/${event.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ enabled_modules: next }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? 'Could not update modules.');
+      setEnabledModules(next);
+      setMessage('Modules updated.');
+      router.refresh();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Update failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function saveOverview(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -205,6 +302,114 @@ export default function ManageEventClient({
 
   return (
     <div className="space-y-4">
+      {/* ── LIVE PLANNING READINESS & QUICK CONTROLS ── */}
+      <section className="card rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-5 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)]">
+              Live Planning Readiness
+            </p>
+            <p className="text-sm font-bold text-[var(--text-primary)]">
+              {planningProgress}% Ready · Stage: <span className="capitalize">{planningStage.replace('_', ' ')}</span>
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <select
+              aria-label="Planning stage"
+              value={planningStage}
+              onChange={(e) => {
+                const stage = e.target.value;
+                const defaultProgress =
+                  stage === 'idea' ? 20 : stage === 'in_progress' ? 55 : stage === 'ready' ? 100 : planningProgress;
+                updatePlanningReadiness(stage, defaultProgress);
+              }}
+              className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)]"
+            >
+              <option value="idea">Idea / Proposal</option>
+              <option value="in_progress">In Progress</option>
+              <option value="ready">Ready for Event</option>
+            </select>
+
+            <button
+              type="button"
+              disabled={busy}
+              onClick={toggleRegistrationStatus}
+              className={`rounded-xl px-3.5 py-1.5 text-xs font-bold border transition-colors ${
+                registrationClosesAt
+                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25'
+                  : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30 hover:bg-amber-500/25'
+              }`}
+            >
+              {registrationClosesAt ? 'Reopen Registrations' : 'Stop Registrations'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowModulesPanel((prev) => !prev)}
+              className="inline-flex items-center gap-1 rounded-xl border border-dashed border-[var(--border-hairline)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Enable More Modules</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="w-full h-2 rounded-full bg-[var(--surface-subtle)] overflow-hidden">
+          <div
+            className="h-full rounded-full bg-[#C01E30] transition-all duration-300"
+            style={{ width: `${Math.min(100, Math.max(0, planningProgress))}%` }}
+          />
+        </div>
+
+        <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+          <span>
+            {registrationClosesAt
+              ? 'Registrations are stopped (event itself is still active).'
+              : 'Registrations are open. Use "Stop Registrations" to pause signups without closing the event.'}
+          </span>
+          <span className="hidden sm:inline">
+            Payments use Payment Reference (UTR) for verification
+          </span>
+        </div>
+
+        {showModulesPanel && (
+          <div
+            id="modules"
+            className="mt-3 pt-3 border-t border-[var(--border-hairline)] space-y-2"
+          >
+            <p className="text-xs font-semibold text-[var(--text-primary)]">
+              Optional Event Modules
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {[
+                { id: 'tasks', label: 'Tasks' },
+                { id: 'teams', label: 'Teams' },
+                { id: 'certificates', label: 'Certificates' },
+                { id: 'sub_events', label: 'Sub-Events' },
+              ].map((mod) => {
+                const enabled = enabledModules.includes(mod.id);
+                return (
+                  <button
+                    key={mod.id}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => toggleModule(mod.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold border transition-colors ${
+                      enabled
+                        ? 'bg-[#242424] text-[#FCFBF8] dark:bg-[#F4F3EF] dark:text-[#202020] border-transparent'
+                        : 'bg-[var(--surface-subtle)] text-[var(--text-secondary)] border-[var(--border-hairline)]'
+                    }`}
+                  >
+                    {enabled ? <Check className="h-3.5 w-3.5 text-[#C01E30]" /> : <Plus className="h-3.5 w-3.5" />}
+                    <span>{mod.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </section>
+
       {/* Compact Section Switcher Tabs (Eliminates long vertical scrolling) */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {[
@@ -410,9 +615,14 @@ export default function ManageEventClient({
       {activeTab === 'spocs' && (
       <section className="card rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-6 shadow-xs">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
-            Event Leads (SPOCs)
-          </h2>
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
+              Event Leads (SPOCs)
+            </h2>
+            <p className="text-xs text-[var(--text-muted)]">
+              Assign an Event Coordinator (SPOC) who will be the main point of contact.
+            </p>
+          </div>
           <span className="text-xs text-[var(--text-muted)] font-medium">
             {spocs.length} Assigned
           </span>

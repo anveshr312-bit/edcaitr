@@ -34,12 +34,20 @@ export default async function NewEventPage() {
     }
   }
 
-  const [identity, { data: candidates }] = await Promise.all([
+  const [identity, { data: candidates }, { data: recentEvents }] = await Promise.all([
     getMemberHeaderContext(user.id),
     supabase.rpc('get_approved_spoc_candidates'),
+    supabase
+      .from('events')
+      .select(
+        'id, title, event_kind, venue, is_paid, fee_amount, upi_id, upi_qr_ref, max_capacity, summary, description, poster_ref, published_social_links'
+      )
+      .order('created_at', { ascending: false })
+      .limit(15),
   ]);
 
-  const studentCandidates = (candidates ?? []).filter(
+  const allCandidates = candidates ?? [];
+  const studentCandidates = allCandidates.filter(
     (c: { role: string }) => c.role !== 'director' && c.role !== 'advisor'
   );
 
@@ -69,7 +77,12 @@ export default async function NewEventPage() {
         </section>
 
         <section className="rounded-[22px] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-5 sm:p-7 shadow-[0_14px_34px_-18px_rgba(32,32,32,0.12)] border border-black/[0.04] dark:border-white/[0.06]">
-          <NewEventClient candidates={studentCandidates} currentUserId={user.id} />
+          <NewEventClient
+            candidates={studentCandidates}
+            leadCandidates={allCandidates}
+            recentEvents={recentEvents ?? []}
+            currentUserId={user.id}
+          />
         </section>
       </div>
     </WorkspaceAmbientShell>

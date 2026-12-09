@@ -34,6 +34,7 @@ export default function ClosureExportsClient({
     event_kind?: string | null;
     drive_folder_url: string | null;
     final_report_url: string | null;
+    outcome_status?: string | null;
   };
   initialHighlights: Highlight[];
   initialManuals: Manual[];
@@ -61,6 +62,9 @@ export default function ClosureExportsClient({
   const [hlPublished, setHlPublished] = useState(true);
 
   // Closure / Reopen
+  const [outcomeStatus, setOutcomeStatus] = useState<'conducted' | 'cancelled'>(
+    event.outcome_status === 'cancelled' ? 'cancelled' : 'conducted'
+  );
   const [reopenReason, setReopenReason] = useState('');
   const [closeSubEvents, setCloseSubEvents] = useState(true);
   const [driveUrl, setDriveUrl] = useState(event.drive_folder_url ?? '');
@@ -198,6 +202,7 @@ export default function ClosureExportsClient({
         body: JSON.stringify({
           action,
           reason: reopenReason,
+          ...(action === 'close' ? { outcome_status: outcomeStatus } : {}),
           ...(action === 'close' && event.event_kind === 'flagship' ? { closeSubEvents } : {}),
         }),
       });
@@ -355,9 +360,32 @@ export default function ClosureExportsClient({
           <button type="submit" disabled={busy}>Save Internal Links</button>
         </form>
 
-        <div className="actions-row">
+        <div className="actions-row" style={{ flexDirection: 'column', alignItems: 'flex-start', gap: 12 }}>
           {status !== 'closed' && status !== 'archived' && (
             <>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+                <span style={{ fontSize: 13, fontWeight: 600 }}>Confirm Event Outcome:</span>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, cursor: 'pointer' }}>
+                  <input
+                    type="radio"
+                    name="outcome_status"
+                    value="conducted"
+                    checked={outcomeStatus === 'conducted'}
+                    onChange={() => setOutcomeStatus('conducted')}
+                  />
+                  <span>Event Conducted</span>
+                </label>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, cursor: 'pointer' }}>
+                  <input
+                    type="radio"
+                    name="outcome_status"
+                    value="cancelled"
+                    checked={outcomeStatus === 'cancelled'}
+                    onChange={() => setOutcomeStatus('cancelled')}
+                  />
+                  <span>Event Cancelled</span>
+                </label>
+              </div>
               {event.event_kind === 'flagship' && (
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
                   <input
@@ -369,7 +397,7 @@ export default function ClosureExportsClient({
                 </label>
               )}
               <button type="button" className="btn-primary" disabled={busy} onClick={() => void transition('close')}>
-                Close Event (Stop Registrations &amp; Check-ins)
+                Finish &amp; Close Event ({outcomeStatus === 'conducted' ? 'Event Conducted' : 'Event Cancelled'})
               </button>
             </>
           )}
