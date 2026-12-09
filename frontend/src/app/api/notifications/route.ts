@@ -187,8 +187,15 @@ export async function GET() {
   const isLeadership = role === 'director' || role === 'advisor';
 
   try {
-    const [pendingAppsRes, assignedTasksRes, recentCommentsRes, myProfileRes, staffBirthdays, regEventsRes] =
-      await Promise.all([
+    const [
+      pendingAppsRes,
+      assignedTasksRes,
+      recentCommentsRes,
+      myProfileRes,
+      staffBirthdays,
+      regEventsRes,
+      userNotifsRes,
+    ] = await Promise.all([
         isLeadership
           ? supabase
               .from('applications')
@@ -230,7 +237,28 @@ export async function GET() {
           .eq('status', 'confirmed')
           .order('created_at', { ascending: false })
           .limit(3),
+        supabase
+          .from('user_notifications')
+          .select('id, title, description, category, href, is_read, created_at')
+          .eq('user_id', sessionUser.id)
+          .order('created_at', { ascending: false })
+          .limit(15),
       ]);
+
+    const userNotifs = userNotifsRes.data;
+    if (userNotifs && userNotifs.length > 0) {
+      userNotifs.forEach((n) => {
+        notifications.push({
+          id: `unotif-${n.id}`,
+          title: n.title,
+          description: n.description,
+          category: (n.category as NotificationItem['category']) || 'event',
+          href: n.href || '/events?tab=certificates',
+          timestamp: n.created_at,
+          unread: !n.is_read,
+        });
+      });
+    }
 
     const pendingApps = pendingAppsRes.data;
     if (pendingApps && pendingApps.length > 0) {
@@ -327,4 +355,49 @@ export async function GET() {
       },
     }
   );
+}
+
+export async function PATCH(request: Request) {
+  const sessionUser = await getSessionAuth();
+  if (!sessionUser) {
+    return NextResponse.json({ error: 'Authentication required.' }, { status: 401 });
+  }
+
+  const supabase = await createClient();
+  if (!supabase) {
+    return NextResponse.json({ error: 'Service unavailable.' }, { status: 503 });
+  }
+
+  let body: { id?: string; ids?: string[] } = {};
+  try {
+    body = await request.json();
+  } catch {
+    body = {};
+  }
+
+  const rawIds = [
+    ...(typeof body.id === 'string' ? [body.id] : []),
+    ...(Array.isArray(body.ids) ? body.ids.filter((v): v is string => typeof v === 'string') : []),
+  ]
+    .map((id) => id.replace(/^unotif-/, '').trim())
+    .filter(Boolean);
+
+  const nowIso = new Date().toISOString();
+  let query = supabase
+    .from('user_notifications')
+    .update({ is_read: true, read_at: nowIso })
+    .eq('user_id', sessionUser.id);
+
+  if (rawIds.length > 0) {
+    query = query.in('id', rawIds);
+  } else {
+    query = query.eq('is_read', false);
+  }
+
+  const { error } = await query;
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 400 });
+  }
+
+  return NextResponse.json({ ok: true });
 }
