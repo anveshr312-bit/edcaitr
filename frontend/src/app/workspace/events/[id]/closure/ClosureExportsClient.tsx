@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import ImageUploadField from '../../../../../components/ImageUploadField';
 
 interface Highlight {
@@ -153,8 +154,9 @@ export default function ClosureExportsClient({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? 'Certificate issuance failed.');
-      setCertCount((c) => c + Number(data.issued_count ?? 0));
-      setMessage(`Issued ${data.issued_count} new certificate(s).`);
+      const newlyIssued = Number(data.issuedCount ?? data.issued_count ?? 0);
+      setCertCount((c) => c + newlyIssued);
+      setMessage(`Issued ${newlyIssued} new certificate(s).`);
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'Error.');
     } finally {
@@ -302,9 +304,19 @@ export default function ClosureExportsClient({
 
       {/* Certificates & Exports */}
       <section className="card">
-        <h2>Certificates &amp; Exports</h2>
-        <p className="mono-meta" style={{ margin: 0 }}>Certificates issued so far: {certCount}</p>
-        <div className="actions-row" style={{ marginTop: 8 }}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 style={{ margin: 0 }}>Certificates &amp; Exports</h2>
+            <p className="mono-meta" style={{ margin: '4px 0 0' }}>Certificates issued so far: {certCount}</p>
+          </div>
+          <Link
+            href={`/workspace/events/${event.id}/certificates`}
+            className="btn-primary inline-flex items-center rounded-full px-4 py-2 text-xs font-medium no-underline"
+          >
+            Open Canva Template &amp; Bulk Certificates Studio →
+          </Link>
+        </div>
+        <div className="actions-row" style={{ marginTop: 12 }}>
           <button type="button" className="btn-primary" disabled={busy} onClick={() => void issueCertificates(true)}>
             Issue Certificates (Checked-in Only)
           </button>

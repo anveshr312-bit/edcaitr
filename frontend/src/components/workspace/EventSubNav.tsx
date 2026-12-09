@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import {
   Award,
+  BadgeCheck,
   Calendar,
   CheckSquare,
   ExternalLink,
@@ -65,6 +66,13 @@ export default function EventSubNav({ eventId, slug }: EventSubNavProps) {
         shortLabel: 'Teams',
         href: `/workspace/events/${eventId}/teams`,
         icon: Users,
+      },
+      {
+        id: 'certificates',
+        label: 'Certificates',
+        shortLabel: 'Certs',
+        href: `/workspace/events/${eventId}/certificates`,
+        icon: BadgeCheck,
       },
       {
         id: 'closure',
