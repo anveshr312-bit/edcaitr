@@ -11,6 +11,7 @@ import { EventStructuredData, BreadcrumbStructuredData } from '../../../componen
 import LiquidButton from '../../../components/ui/liquid-button';
 import { eventAvailability } from '../../../lib/events/lifecycle';
 import { EventReminderButton } from '../../../components/events/EventReminderButton';
+import { FlagshipScheduleSection } from '../../../components/events/FlagshipScheduleSection';
 
 const EventRegisterForm = nextDynamic(
   () => import('../../../components/EventRegisterForm'),
@@ -81,7 +82,7 @@ export default async function EventDetailPage({
   searchParams: Promise<{ track?: string }>;
 }) {
   const { slug } = await params;
-  const { event, guests, highlights, manuals } = await getPublicEventBySlug(slug);
+  const { event, guests, highlights, manuals, subEvents } = await getPublicEventBySlug(slug);
 
   if (!event) {
     if (slug === 'fokus-x-e-summit-2026') redirect('/#summit-2026');
@@ -412,6 +413,14 @@ export default async function EventDetailPage({
                   })}
                 </div>
               </section>
+            )}
+
+            {/* Flagship Multi-Day Schedule */}
+            {event.event_kind === 'flagship' && subEvents.length > 0 && (
+              <FlagshipScheduleSection
+                subEvents={subEvents}
+                hasConfirmedParentReg={existingReg?.status === 'confirmed'}
+              />
             )}
 
             {/* Keynote Guests & Speakers */}

@@ -29,8 +29,8 @@ import { eventAvailability } from '../../lib/events/lifecycle';
 import {
   downloadCertificatePdf,
   downloadCertificatePng,
-  type IssuedCertificateItem,
 } from '../../lib/certificates/renderCertificate';
+import type { IssuedCertificateItem } from '../../lib/certificates/types';
 import { CertificatePreviewModal } from '../certificates/CertificatePreviewModal';
 import { CardGridSkeleton } from '../ui/Skeleton';
 import SummitMediaGallery from './SummitMediaGallery';
@@ -144,6 +144,14 @@ function EventCard({
           {variant === 'cancelled' && (
             <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/30 bg-rose-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
               Cancelled / Rescheduled
+            </span>
+          )}
+
+          {ev.event_kind === 'flagship' && (
+            <span className="inline-flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+              {ev.sub_events_count && ev.sub_events_count > 0
+                ? `Multi-Day · ${ev.sub_events_count} Sub-Events`
+                : 'Multi-Day'}
             </span>
           )}
 
@@ -361,7 +369,7 @@ export function PublicEventsClient({
       const cancelled: PublicEvent[] = [];
 
       for (const ev of events) {
-        if (ev.status === 'draft') continue;
+        if (ev.status === 'draft' || ev.event_kind === 'sub_event') continue;
         const { lifecycle } = eventAvailability(ev);
         if (ev.status === 'cancelled' || lifecycle === 'cancelled') {
           cancelled.push(ev);
@@ -723,89 +731,130 @@ export function PublicEventsClient({
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {certificates.map((cert) => {
-                const pngLoading = downloadingKey === `${cert.id}:png`;
-                const pdfLoading = downloadingKey === `${cert.id}:pdf`;
-                const displayDate = formatEventDate(
-                  cert.event_date || cert.issued_at
-                );
+            <div className="space-y-8">
+              {(() => {
+                const standaloneCerts: IssuedCertificateItem[] = [];
+                const groupedCerts = new Map<string, IssuedCertificateItem[]>();
+                for (const cert of certificates) {
+                  if (cert.parent_event_title) {
+                    const list = groupedCerts.get(cert.parent_event_title) ?? [];
+                    list.push(cert);
+                    groupedCerts.set(cert.parent_event_title, list);
+                  } else {
+                    standaloneCerts.push(cert);
+                  }
+                }
+
+                const renderCertCard = (cert: IssuedCertificateItem) => {
+                  const pngLoading = downloadingKey === `${cert.id}:png`;
+                  const pdfLoading = downloadingKey === `${cert.id}:pdf`;
+                  const displayDate = formatEventDate(
+                    cert.event_date || cert.issued_at
+                  );
+
+                  return (
+                    <article
+                      key={cert.id}
+                      className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 flex flex-col justify-between space-y-4 transition-all hover:border-[var(--border-strong)]"
+                    >
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-1 rounded-full border border-[#C01E30]/20 bg-[#C01E30]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#C01E30] dark:text-[#E67C87]">
+                            <Award className="h-3 w-3" />
+                            <span>{cert.category_label || cert.title}</span>
+                          </span>
+                          <span className="text-[11px] font-medium text-[var(--text-muted)] tabular-nums truncate">
+                            {cert.certificate_code}
+                          </span>
+                        </div>
+
+                        <div>
+                          <h3 className="text-base font-bold text-[var(--color-2-mood)] leading-snug">
+                            {cert.event_title}
+                          </h3>
+                          <p className="mt-1 text-xs text-[var(--text-secondary)]">
+                            Recipient:{' '}
+                            <strong className="font-semibold text-[var(--color-2-mood)]">
+                              {cert.recipient_name}
+                            </strong>
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
+                          <Calendar className="h-3.5 w-3.5 text-[#C01E30]" />
+                          <span>{displayDate}</span>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-3 gap-2 border-t border-[var(--border-hairline)] pt-3.5">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewCert(cert)}
+                          className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-2.5 py-2 text-xs font-semibold text-[var(--color-2-mood)] transition-colors hover:bg-[var(--surface)]"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          <span>Preview</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleCertDownload(cert, 'png')}
+                          disabled={Boolean(downloadingKey)}
+                          className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-2 text-xs font-semibold text-[var(--color-2-mood)] transition-colors hover:bg-[var(--surface-subtle)] disabled:opacity-50"
+                        >
+                          {pngLoading ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Download className="h-3.5 w-3.5" />
+                          )}
+                          <span>PNG</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleCertDownload(cert, 'pdf')}
+                          disabled={Boolean(downloadingKey)}
+                          className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl bg-[#C01E30] px-2.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#9E1625] disabled:opacity-50"
+                        >
+                          {pdfLoading ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <FileText className="h-3.5 w-3.5" />
+                          )}
+                          <span>PDF</span>
+                        </button>
+                      </div>
+                    </article>
+                  );
+                };
 
                 return (
-                  <article
-                    key={cert.id}
-                    className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 flex flex-col justify-between space-y-4 transition-all hover:border-[var(--border-strong)]"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[#C01E30]/20 bg-[#C01E30]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#C01E30] dark:text-[#E67C87]">
-                          <Award className="h-3 w-3" />
-                          <span>{cert.category_label || cert.title}</span>
-                        </span>
-                        <span className="text-[11px] font-medium text-[var(--text-muted)] tabular-nums truncate">
-                          {cert.certificate_code}
-                        </span>
+                  <>
+                    {Array.from(groupedCerts.entries()).map(([parentTitle, group]) => (
+                      <div key={parentTitle} className="space-y-4">
+                        <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] pb-2">
+                          <span className="h-3.5 w-1 rounded-full bg-[#C01E30]" aria-hidden="true" />
+                          <h3 className="text-sm font-bold tracking-tight text-[var(--color-2-mood)]">
+                            {parentTitle}
+                          </h3>
+                          <span className="rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-muted)]">
+                            {group.length}
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                          {group.map(renderCertCard)}
+                        </div>
                       </div>
+                    ))}
 
-                      <div>
-                        <h3 className="text-base font-bold text-[var(--color-2-mood)] leading-snug">
-                          {cert.event_title}
-                        </h3>
-                        <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                          Recipient:{' '}
-                          <strong className="font-semibold text-[var(--color-2-mood)]">
-                            {cert.recipient_name}
-                          </strong>
-                        </p>
+                    {standaloneCerts.length > 0 && (
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                        {standaloneCerts.map(renderCertCard)}
                       </div>
-
-                      <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
-                        <Calendar className="h-3.5 w-3.5 text-[#C01E30]" />
-                        <span>{displayDate}</span>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-3 gap-2 border-t border-[var(--border-hairline)] pt-3.5">
-                      <button
-                        type="button"
-                        onClick={() => setPreviewCert(cert)}
-                        className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-2.5 py-2 text-xs font-semibold text-[var(--color-2-mood)] transition-colors hover:bg-[var(--surface)]"
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                        <span>Preview</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleCertDownload(cert, 'png')}
-                        disabled={Boolean(downloadingKey)}
-                        className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl border border-[var(--border-strong)] bg-[var(--surface)] px-2.5 py-2 text-xs font-semibold text-[var(--color-2-mood)] transition-colors hover:bg-[var(--surface-subtle)] disabled:opacity-50"
-                      >
-                        {pngLoading ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Download className="h-3.5 w-3.5" />
-                        )}
-                        <span>PNG</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleCertDownload(cert, 'pdf')}
-                        disabled={Boolean(downloadingKey)}
-                        className="inline-flex cursor-pointer items-center justify-center gap-1 rounded-xl bg-[#C01E30] px-2.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#9E1625] disabled:opacity-50"
-                      >
-                        {pdfLoading ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <FileText className="h-3.5 w-3.5" />
-                        )}
-                        <span>PDF</span>
-                      </button>
-                    </div>
-                  </article>
+                    )}
+                  </>
                 );
-              })}
+              })()}
             </div>
           )}
         </section>

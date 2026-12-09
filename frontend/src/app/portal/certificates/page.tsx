@@ -32,7 +32,7 @@ export default async function ParticipantCertificatesPage() {
     supabase
       .from('certificates')
       .select(
-        'id, event_id, user_id, certificate_code, title, recipient_name, category_label, issued_at, events(id, title, slug, starts_at)'
+        'id, event_id, user_id, certificate_code, title, recipient_name, category_label, issued_at, events(id, title, slug, starts_at, parent_event_id)'
       )
       .eq('user_id', user.id)
       .order('issued_at', { ascending: false }),
@@ -45,7 +45,7 @@ export default async function ParticipantCertificatesPage() {
     const fallbackRes = await supabase
       .from('certificates')
       .select(
-        'id, event_id, user_id, certificate_code, title, issued_at, events(id, title, slug, starts_at)'
+        'id, event_id, user_id, certificate_code, title, issued_at, events(id, title, slug, starts_at, parent_event_id)'
       )
       .eq('user_id', user.id)
       .order('issued_at', { ascending: false });
@@ -98,8 +98,37 @@ export default async function ParticipantCertificatesPage() {
     user.email?.split('@')[0] ||
     'Participant';
 
+  const parentIds = Array.from(
+    new Set(
+      rawCerts
+        .map((c) => {
+          const ev = Array.isArray(c.events) ? c.events[0] : c.events;
+          return ev?.parent_event_id as string | undefined;
+        })
+        .filter((id): id is string => Boolean(id))
+    )
+  );
+
+  const parentTitleMap = new Map<string, string>();
+  if (parentIds.length > 0) {
+    try {
+      const { data: parents } = await supabase
+        .from('events')
+        .select('id, title')
+        .in('id', parentIds);
+      if (Array.isArray(parents)) {
+        for (const p of parents) {
+          if (p.id && p.title) parentTitleMap.set(p.id, p.title);
+        }
+      }
+    } catch {
+      // Graceful fallback
+    }
+  }
+
   const items: IssuedCertificateItem[] = rawCerts.map((c) => {
     const ev = Array.isArray(c.events) ? c.events[0] : c.events;
+    const parentEventId = ev?.parent_event_id ?? null;
     return {
       id: c.id,
       event_id: c.event_id ?? ev?.id ?? '',
@@ -117,6 +146,8 @@ export default async function ParticipantCertificatesPage() {
       event_title: ev?.title ?? 'EDC Acropolis Event',
       event_slug: ev?.slug ?? null,
       event_date: ev?.starts_at ?? null,
+      parent_event_id: parentEventId,
+      parent_event_title: parentEventId ? parentTitleMap.get(parentEventId) ?? null : null,
       template: templateMap.get(c.event_id) ?? null,
     };
   });
