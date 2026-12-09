@@ -24,7 +24,7 @@ import {
 import ImageUploadField from '../../../../components/ImageUploadField';
 import {
   DEFAULT_FOOD_CONFIG,
-  decodeEventFoodConfig,
+  parseEventFoodConfig,
   type EventFoodConfig,
   MEAL_THEMES,
 } from '../../../../lib/events/foodCoupons';
@@ -168,7 +168,7 @@ export default function NewEventClient({
     setPosterRef(src.poster_ref ?? '');
     setMaxCapacity(src.max_capacity ? String(src.max_capacity) : '');
 
-    const decodedFood = decodeEventFoodConfig(src.published_social_links);
+    const decodedFood = parseEventFoodConfig(src);
     setFoodConfig(decodedFood);
     setModules((prev) => ({
       ...prev,
@@ -636,7 +636,7 @@ export default function NewEventClient({
                       }`}
                     >
                       <span className="text-xs font-semibold text-[var(--color-2-mood)]">
-                        {theme.label}
+                        {theme.title}
                       </span>
                       <input
                         type="checkbox"
