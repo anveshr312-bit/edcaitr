@@ -26,13 +26,18 @@ alter table public.attendance_logs
 create unique index if not exists idx_attendance_unique_per_day
   on public.attendance_logs(registration_id, event_id, attendance_date);
 
--- 3. Per-day food_coupons
-alter table public.food_coupons
-  add column if not exists day_number integer,
-  add column if not exists redemption_date date;
+-- 3. Per-day food_coupons (guarded in case food_coupons migration has not been applied)
+do $$
+begin
+  if to_regclass('public.food_coupons') is not null then
+    alter table public.food_coupons
+      add column if not exists day_number integer,
+      add column if not exists redemption_date date;
 
-create unique index if not exists idx_food_coupons_unique_per_day
-  on public.food_coupons(registration_id, meal_type, redemption_date);
+    create unique index if not exists idx_food_coupons_unique_per_day
+      on public.food_coupons(registration_id, meal_type, redemption_date);
+  end if;
+end $$;
 
 -- 4. Inherit SPOC management from parent flagship event
 create or replace function public.can_manage_event(p_event_id uuid, p_user_id uuid)
