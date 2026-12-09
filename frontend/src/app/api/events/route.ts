@@ -31,6 +31,10 @@ export async function POST(request: Request) {
     max_capacity?: number | null;
     spoc_ids?: string[];
     food_coupon_config?: EventFoodConfig;
+    parent_event_id?: string | null;
+    event_kind?: 'standalone' | 'flagship' | 'sub_event';
+    day_number?: number | null;
+    access_mode?: 'included_in_parent' | 'separate_registration';
   };
 
   try {
@@ -89,6 +93,18 @@ export async function POST(request: Request) {
       };
       if (body.food_coupon_config) {
         updatePayload.published_social_links = encodeEventFoodConfig(body.food_coupon_config, []);
+      }
+      if (body.parent_event_id !== undefined) {
+        updatePayload.parent_event_id = body.parent_event_id || null;
+      }
+      if (body.event_kind && ['standalone', 'flagship', 'sub_event'].includes(body.event_kind)) {
+        updatePayload.event_kind = body.event_kind;
+      }
+      if (body.day_number !== undefined) {
+        updatePayload.day_number = body.day_number !== null ? Number(body.day_number) : null;
+      }
+      if (body.access_mode && ['included_in_parent', 'separate_registration'].includes(body.access_mode)) {
+        updatePayload.access_mode = body.access_mode;
       }
       await admin.from('events').update(updatePayload).eq('id', eventId);
     } catch (saveErr) {

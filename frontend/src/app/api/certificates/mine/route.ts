@@ -22,7 +22,7 @@ export async function GET() {
     admin
       .from('certificates')
       .select(
-        'id, event_id, user_id, certificate_code, title, recipient_name, category_label, issued_at, events(title, slug, starts_at)'
+        'id, event_id, user_id, certificate_code, title, recipient_name, category_label, issued_at, events(title, slug, starts_at, parent_event_id)'
       )
       .eq('user_id', sessionUser.id)
       .order('issued_at', { ascending: false }),
@@ -59,11 +59,36 @@ export async function GET() {
     }
   }
 
+  const parentEventIds = Array.from(
+    new Set(
+      rawCerts
+        .map((c) => {
+          const ev = Array.isArray(c.events) ? c.events[0] : c.events;
+          return (ev as { parent_event_id?: string | null } | null)?.parent_event_id ?? null;
+        })
+        .filter((id): id is string => Boolean(id))
+    )
+  );
+  const parentTitleById = new Map<string, string>();
+  if (parentEventIds.length > 0) {
+    const { data: parentEvents } = await admin
+      .from('events')
+      .select('id, title')
+      .in('id', parentEventIds);
+    for (const pe of parentEvents ?? []) {
+      parentTitleById.set(pe.id, pe.title);
+    }
+  }
+
   const profileName = profileRes.data?.full_name?.trim() || '';
 
-  const certificates: IssuedCertificateItem[] = rawCerts.map((c) => {
+  const certificates = rawCerts.map((c) => {
     const ev = Array.isArray(c.events) ? c.events[0] : c.events;
-    return {
+    const parentEventId = (ev as { parent_event_id?: string | null } | null)?.parent_event_id ?? null;
+    const item: IssuedCertificateItem & {
+      parent_event_id: string | null;
+      parent_event_title: string | null;
+    } = {
       id: c.id,
       event_id: c.event_id,
       user_id: c.user_id,
@@ -75,8 +100,11 @@ export async function GET() {
       event_title: ev?.title ?? 'EDC Acropolis Event',
       event_slug: ev?.slug ?? null,
       event_date: ev?.starts_at ?? null,
+      parent_event_id: parentEventId,
+      parent_event_title: parentEventId ? (parentTitleById.get(parentEventId) ?? null) : null,
       template: templateByEvent.get(c.event_id) ?? null,
     };
+    return item;
   });
 
   return NextResponse.json(

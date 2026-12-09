@@ -17,7 +17,12 @@ export async function POST(
   }
 
   const { id: eventId } = await context.params;
-  let body: { action?: string; reason?: string; outcome?: 'conducted' | 'not_conducted' | 'cancelled' };
+  let body: {
+    action?: string;
+    reason?: string;
+    outcome?: 'conducted' | 'not_conducted' | 'cancelled';
+    closeSubEvents?: boolean;
+  };
   try {
     body = await request.json();
   } catch {
@@ -53,6 +58,27 @@ export async function POST(
         .eq('id', eventId);
     } catch {
       // Non-fatal if migration 019 not yet applied
+    }
+  }
+
+  if (body.action === 'close' && body.closeSubEvents === true) {
+    try {
+      const { data: childEvents } = await admin
+        .from('events')
+        .select('id')
+        .eq('parent_event_id', eventId)
+        .not('status', 'in', '("closed","archived","cancelled")');
+
+      for (const child of childEvents ?? []) {
+        await admin.rpc('transition_event_closure', {
+          p_event_id: child.id,
+          p_actor_id: ctx!.id,
+          p_action: 'close',
+          p_reason: body.reason ?? 'Closed with parent flagship event',
+        });
+      }
+    } catch {
+      // Non-fatal if migration 024 not yet applied
     }
   }
 

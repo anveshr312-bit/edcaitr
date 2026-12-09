@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getUserContext, hasRole } from '@/lib/auth/authorization';
+import { createAdminClient, getUserContext, hasRole } from '@/lib/auth/authorization';
 import { createClient } from '@/lib/supabase/server';
 import { redeemFoodCoupon } from '@/lib/events/foodCouponsServer';
 
@@ -43,16 +43,54 @@ export async function POST(
     );
   }
 
-  let body: { qr_token?: string; expected_meal_type?: string };
+  let body: {
+    qr_token?: string;
+    expected_meal_type?: string;
+    day_number?: number;
+    redemption_date?: string;
+  };
   try {
     body = await request.json();
   } catch {
     return NextResponse.json({ error: 'Invalid JSON payload.' }, { status: 400 });
   }
 
-  const { qr_token, expected_meal_type } = body;
+  const { qr_token, expected_meal_type, day_number, redemption_date } = body;
   if (!qr_token || typeof qr_token !== 'string') {
     return NextResponse.json({ error: 'qr_token is required.' }, { status: 400 });
+  }
+
+  const redemptionDate =
+    typeof redemption_date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(redemption_date)
+      ? redemption_date
+      : new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+
+  const parts = qr_token.trim().split(':');
+  const admin = createAdminClient();
+  if (parts.length >= 5 && parts[0] === 'EDC-COUPON') {
+    const [, , registrationId, mealType] = parts;
+    const { data: existingToday } = await admin
+      .from('food_coupons')
+      .select('meal_title, redeemed_at')
+      .eq('registration_id', registrationId)
+      .eq('meal_type', mealType)
+      .eq('redemption_date', redemptionDate)
+      .eq('status', 'redeemed')
+      .maybeSingle();
+
+    if (existingToday) {
+      return NextResponse.json(
+        {
+          error: `ALREADY REDEEMED: ${existingToday.meal_title || mealType} has already been used on ${redemptionDate}.`,
+          meal_title: existingToday.meal_title,
+          redeemed_at: existingToday.redeemed_at,
+          redemption_date: redemptionDate,
+          day_number: day_number ?? null,
+          is_already_redeemed: true,
+        },
+        { status: 409 }
+      );
+    }
   }
 
   const validMealFilter =
@@ -79,11 +117,25 @@ export async function POST(
     );
   }
 
+  try {
+    await admin
+      .from('food_coupons')
+      .update({
+        day_number: day_number ?? null,
+        redemption_date: redemptionDate,
+      })
+      .eq('qr_token', qr_token.trim());
+  } catch {
+    // Non-fatal if migration 024 not yet applied
+  }
+
   return NextResponse.json({
     ok: true,
     message: `Meal redeemed successfully: ${result.meal_title} for ${result.participant_name}.`,
     meal_title: result.meal_title,
     participant_name: result.participant_name,
     redeemed_at: result.redeemed_at,
+    day_number: day_number ?? null,
+    redemption_date: redemptionDate,
   });
 }
