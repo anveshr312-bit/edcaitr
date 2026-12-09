@@ -10,6 +10,7 @@ import {
   CheckSquare,
   ExternalLink,
   FileText,
+  Layers,
   QrCode,
   Users,
 } from 'lucide-react';
@@ -18,9 +19,10 @@ interface EventSubNavProps {
   eventId: string;
   slug?: string;
   activePath?: string;
+  eventKind?: string;
 }
 
-export default function EventSubNav({ eventId, slug }: EventSubNavProps) {
+export default function EventSubNav({ eventId, slug, eventKind }: EventSubNavProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [optimisticHref, setOptimisticHref] = useState<string | null>(null);
@@ -39,6 +41,17 @@ export default function EventSubNav({ eventId, slug }: EventSubNavProps) {
         icon: FileText,
         exact: true,
       },
+      ...(eventKind === 'flagship'
+        ? [
+            {
+              id: 'sub-events',
+              label: 'Sub-Events',
+              shortLabel: 'Sub-Events',
+              href: `/workspace/events/${eventId}/sub-events`,
+              icon: Layers,
+            },
+          ]
+        : []),
       {
         id: 'checkin',
         label: 'QR Check-in',
@@ -82,7 +95,7 @@ export default function EventSubNav({ eventId, slug }: EventSubNavProps) {
         icon: Award,
       },
     ],
-    [eventId]
+    [eventId, eventKind]
   );
 
   useEffect(() => {

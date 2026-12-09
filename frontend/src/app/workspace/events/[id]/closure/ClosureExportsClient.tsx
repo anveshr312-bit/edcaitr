@@ -31,6 +31,7 @@ export default function ClosureExportsClient({
   event: {
     id: string;
     status: string;
+    event_kind?: string | null;
     drive_folder_url: string | null;
     final_report_url: string | null;
   };
@@ -61,6 +62,7 @@ export default function ClosureExportsClient({
 
   // Closure / Reopen
   const [reopenReason, setReopenReason] = useState('');
+  const [closeSubEvents, setCloseSubEvents] = useState(true);
   const [driveUrl, setDriveUrl] = useState(event.drive_folder_url ?? '');
   const [reportUrl, setReportUrl] = useState(event.final_report_url ?? '');
 
@@ -193,7 +195,11 @@ export default function ClosureExportsClient({
       const res = await fetch(`/api/events/${event.id}/closure`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action, reason: reopenReason }),
+        body: JSON.stringify({
+          action,
+          reason: reopenReason,
+          ...(action === 'close' && event.event_kind === 'flagship' ? { closeSubEvents } : {}),
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? 'Transition failed.');
@@ -351,9 +357,21 @@ export default function ClosureExportsClient({
 
         <div className="actions-row">
           {status !== 'closed' && status !== 'archived' && (
-            <button type="button" className="btn-primary" disabled={busy} onClick={() => void transition('close')}>
-              Close Event (Stop Registrations &amp; Check-ins)
-            </button>
+            <>
+              {event.event_kind === 'flagship' && (
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13 }}>
+                  <input
+                    type="checkbox"
+                    checked={closeSubEvents}
+                    onChange={(e) => setCloseSubEvents(e.target.checked)}
+                  />
+                  <span>Also close all active sub-events under this flagship event</span>
+                </label>
+              )}
+              <button type="button" className="btn-primary" disabled={busy} onClick={() => void transition('close')}>
+                Close Event (Stop Registrations &amp; Check-ins)
+              </button>
+            </>
           )}
           {status === 'closed' && (
             <button type="button" disabled={busy} onClick={() => void transition('archive')}>

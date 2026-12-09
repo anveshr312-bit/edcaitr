@@ -33,6 +33,8 @@ export interface IssuedCertificateItem {
   event_title: string;
   event_slug: string | null;
   event_date: string | null;
+  parent_event_id?: string | null;
+  parent_event_title?: string | null;
   template: CertificateTemplateRecord | null;
 }
 

@@ -43,6 +43,7 @@ export default function NewEventClient({
   const formRef = useRef<HTMLFormElement | null>(null);
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
+  const [eventKind, setEventKind] = useState<'standalone' | 'flagship'>('standalone');
   const [summary, setSummary] = useState('');
   const [description, setDescription] = useState('');
   const [venue, setVenue] = useState('');
@@ -91,6 +92,7 @@ export default function NewEventClient({
         body: JSON.stringify({
           title,
           slug: slug || undefined,
+          event_kind: eventKind,
           summary,
           description,
           venue,
@@ -130,6 +132,45 @@ export default function NewEventClient({
         </h3>
 
         <div className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
+              Event Structure
+            </label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {(
+                [
+                  {
+                    value: 'standalone',
+                    title: 'Standalone Event',
+                    desc: 'Single event with direct registrations and check-in.',
+                  },
+                  {
+                    value: 'flagship',
+                    title: 'Flagship Event',
+                    desc: 'Multi-day umbrella event with child sub-events.',
+                  },
+                ] as const
+              ).map((opt) => {
+                const active = eventKind === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setEventKind(opt.value)}
+                    className={`text-left rounded-xl border px-4 py-3 transition-all ${
+                      active
+                        ? 'border-[#C01E30] bg-[#C01E30]/[0.06] ring-1 ring-[#C01E30]'
+                        : 'border-[var(--border-hairline)] bg-[var(--surface-subtle)] hover:border-black/20 dark:hover:border-white/20'
+                    }`}
+                  >
+                    <div className="text-xs font-semibold text-[var(--color-2-mood)]">{opt.title}</div>
+                    <div className="mt-0.5 text-[11px] text-[var(--text-muted)]">{opt.desc}</div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="sm:col-span-2">
             <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
               Event Title <span className="text-[#C01E30]">*</span>

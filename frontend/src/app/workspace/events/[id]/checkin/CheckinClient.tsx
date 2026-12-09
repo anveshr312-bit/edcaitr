@@ -83,6 +83,14 @@ export default function CheckinClient({
 
   const [mode, setMode] = useState<'admission' | 'food'>('admission');
   const [selectedMeal, setSelectedMeal] = useState<MealType | 'all'>('all');
+  const [selectedDay, setSelectedDay] = useState<number>(() => {
+    const start = resolvedEvent?.starts_at ? new Date(resolvedEvent.starts_at).getTime() : NaN;
+    if (!Number.isNaN(start)) {
+      const diffDays = Math.floor((Date.now() - start) / (1000 * 60 * 60 * 24)) + 1;
+      return Math.max(1, Math.min(5, diffDays));
+    }
+    return 1;
+  });
   const [tokenInput, setTokenInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ScanResult | null>(null);
@@ -429,6 +437,7 @@ export default function CheckinClient({
               qr_token: token,
               mode: activeMode,
               expected_meal_type: selectedMeal,
+              day_number: selectedDay,
             }),
             signal: controller.signal,
           });
@@ -459,7 +468,7 @@ export default function CheckinClient({
               message:
                 activeMode === 'food'
                   ? data.message ?? 'Food Coupon Redeemed Successfully!'
-                  : `Checked in: ${data.participant_name} (${data.ticket_code})`,
+                  : `Checked in for Day ${selectedDay}: ${data.participant_name} (${data.ticket_code})`,
               detail:
                 activeMode === 'food'
                   ? `${data.meal_title} · ${data.participant_name}`
@@ -478,6 +487,7 @@ export default function CheckinClient({
             body: JSON.stringify({
               qr_token: token,
               expected_meal_type: selectedMeal,
+              day_number: selectedDay,
             }),
             signal: controller.signal,
           });
@@ -508,7 +518,7 @@ export default function CheckinClient({
           const res = await fetch(`/api/events/${eventId}/checkin`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ qr_token: token }),
+            body: JSON.stringify({ qr_token: token, day_number: selectedDay }),
             signal: controller.signal,
           });
           clearTimeout(timeoutId);
@@ -527,7 +537,7 @@ export default function CheckinClient({
             playFeedback(true);
             setResult({
               ok: true,
-              message: `Checked in: ${data.participant_name} (${data.ticket_code})`,
+              message: `Checked in for Day ${selectedDay}: ${data.participant_name} (${data.ticket_code})`,
               detail: data.sheets_synced
                 ? 'Synced to Google Sheets.'
                 : data.sheets_note || 'Recorded in portal.',
@@ -562,7 +572,7 @@ export default function CheckinClient({
         setBusy(false);
       }
     },
-    [eventId, isOffline, mode, offlineAttendees, offlineQueue, selectedMeal]
+    [eventId, isOffline, mode, offlineAttendees, offlineQueue, selectedDay, selectedMeal]
   );
 
   const processTokenRef = useRef(processToken);
@@ -1238,6 +1248,30 @@ export default function CheckinClient({
           </div>
         </div>
       )}
+
+      {/* 3b. EVENT DAY SELECTOR */}
+      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface)] p-2">
+        <span className="text-[11px] font-bold text-[var(--text-muted)] mr-1 uppercase">
+          Event Day:
+        </span>
+        {[1, 2, 3, 4, 5].map((day) => {
+          const isSel = selectedDay === day;
+          return (
+            <button
+              key={day}
+              type="button"
+              onClick={() => setSelectedDay(day)}
+              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all min-h-[34px] ${
+                isSel
+                  ? 'bg-[#C51E2E]/15 text-[#C51E2E] border border-[#C51E2E]/40'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] border border-transparent'
+              }`}
+            >
+              Day {day}
+            </button>
+          );
+        })}
+      </div>
 
       {/* 4. MEAL SESSION FILTER PILLS (When in Food mode) */}
       {mode === 'food' && (

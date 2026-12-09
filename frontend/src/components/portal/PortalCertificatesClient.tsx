@@ -15,8 +15,8 @@ import {
 import {
   downloadCertificatePdf,
   downloadCertificatePng,
-  type IssuedCertificateItem,
 } from '../../lib/certificates/renderCertificate';
+import type { IssuedCertificateItem } from '../../lib/certificates/types';
 import { CertificatePreviewModal } from '../certificates/CertificatePreviewModal';
 
 interface PortalCertificatesClientProps {
@@ -83,9 +83,21 @@ export function PortalCertificatesClient({
 
   return (
     <>
-      <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 sm:p-8">
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-          {certificates.map((cert) => {
+      <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 sm:p-8 space-y-8">
+        {(() => {
+          const standaloneCerts: IssuedCertificateItem[] = [];
+          const groupedCerts = new Map<string, IssuedCertificateItem[]>();
+          for (const cert of certificates) {
+            if (cert.parent_event_title) {
+              const list = groupedCerts.get(cert.parent_event_title) ?? [];
+              list.push(cert);
+              groupedCerts.set(cert.parent_event_title, list);
+            } else {
+              standaloneCerts.push(cert);
+            }
+          }
+
+          const renderCertCard = (cert: IssuedCertificateItem) => {
             const pngLoading = downloadingKey === `${cert.id}:png`;
             const pdfLoading = downloadingKey === `${cert.id}:pdf`;
 
@@ -184,8 +196,35 @@ export function PortalCertificatesClient({
                 </div>
               </article>
             );
-          })}
-        </div>
+          };
+
+          return (
+            <>
+              {Array.from(groupedCerts.entries()).map(([parentTitle, group]) => (
+                <div key={parentTitle} className="space-y-4">
+                  <div className="flex items-center gap-2 border-b border-[var(--border-hairline)] pb-2">
+                    <span className="h-3.5 w-1 rounded-full bg-[#C01E30]" aria-hidden="true" />
+                    <h2 className="text-sm font-bold tracking-tight text-[var(--color-2-mood)]">
+                      {parentTitle}
+                    </h2>
+                    <span className="rounded-full bg-[var(--surface-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-muted)]">
+                      {group.length}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                    {group.map(renderCertCard)}
+                  </div>
+                </div>
+              ))}
+
+              {standaloneCerts.length > 0 && (
+                <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                  {standaloneCerts.map(renderCertCard)}
+                </div>
+              )}
+            </>
+          );
+        })()}
       </div>
 
       <CertificatePreviewModal

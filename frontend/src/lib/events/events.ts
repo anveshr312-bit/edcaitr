@@ -65,6 +65,11 @@ export interface PublicEvent {
   max_capacity: number | null;
   cancellation_reason?: string | null;
   planning_stage?: string | null;
+  parent_event_id?: string | null;
+  event_kind?: 'standalone' | 'flagship' | 'sub_event';
+  day_number?: number | null;
+  access_mode?: 'included_in_parent' | 'separate_registration';
+  sub_events_count?: number;
 }
 
 export interface PublicEventGuest {
@@ -190,7 +195,7 @@ const fetchPublicEventsCached = unstable_cache(
     try {
       const query = await supabase
         .from('events')
-        .select('id, slug, title, summary, description, venue, starts_at, ends_at, registration_opens_at, registration_closes_at, status, is_paid, fee_amount, poster_ref, max_capacity, cancellation_reason, planning_stage')
+        .select('id, slug, title, summary, description, venue, starts_at, ends_at, registration_opens_at, registration_closes_at, status, is_paid, fee_amount, poster_ref, max_capacity, cancellation_reason, planning_stage, parent_event_id, event_kind, day_number, access_mode')
         .or('audience.eq.public,audience.is.null')
         .in('status', statuses)
         .order('starts_at', { ascending: false, nullsFirst: false });
@@ -221,7 +226,24 @@ const fetchPublicEventsCached = unstable_cache(
       return [];
     }
 
-    return (data as PublicEvent[]) ?? [];
+    const allEvents = (data as PublicEvent[]) ?? [];
+    const subEventCounts = new Map<string, number>();
+    for (const ev of allEvents) {
+      if (ev.event_kind === 'sub_event' && ev.parent_event_id) {
+        subEventCounts.set(
+          ev.parent_event_id,
+          (subEventCounts.get(ev.parent_event_id) ?? 0) + 1
+        );
+      }
+    }
+
+    return allEvents
+      .filter((ev) => ev.event_kind !== 'sub_event')
+      .map((ev) =>
+        ev.event_kind === 'flagship'
+          ? { ...ev, sub_events_count: subEventCounts.get(ev.id) ?? 0 }
+          : ev
+      );
   },
   ['public-events-list-v1'],
   { revalidate: 60, tags: [CACHE_TAGS.EVENTS] }
@@ -251,9 +273,10 @@ export const getPublicEventBySlug = cache(
     guests: PublicEventGuest[];
     highlights: PublicEventHighlight[];
     manuals: PublicEventManual[];
+    subEvents: PublicEvent[];
   }> => {
     const supabase = createPublicClient();
-    if (!supabase) return { event: null, guests: [], highlights: [], manuals: [] };
+    if (!supabase) return { event: null, guests: [], highlights: [], manuals: [], subEvents: [] };
 
     let event: any = null;
     let error: any = null;
@@ -262,7 +285,7 @@ export const getPublicEventBySlug = cache(
 
     let queryBuilder = supabase
       .from('events')
-      .select('id, slug, title, summary, description, venue, starts_at, ends_at, registration_opens_at, registration_closes_at, status, is_paid, fee_amount, poster_ref, max_capacity, cancellation_reason, planning_stage')
+      .select('id, slug, title, summary, description, venue, starts_at, ends_at, registration_opens_at, registration_closes_at, status, is_paid, fee_amount, poster_ref, max_capacity, cancellation_reason, planning_stage, parent_event_id, event_kind, day_number, access_mode')
       .in('status', ['published', 'ongoing', 'wrap_up', 'closed', 'archived', 'cancelled', 'draft']);
 
     queryBuilder = isUuid ? queryBuilder.or(`slug.eq.${slug},id.eq.${slug}`) : queryBuilder.eq('slug', slug);
@@ -291,22 +314,58 @@ export const getPublicEventBySlug = cache(
 
     if (error) {
       console.error('getPublicEventBySlug query error for slug', slug, ':', error);
-      return { event: null, guests: [], highlights: [], manuals: [] };
+      return { event: null, guests: [], highlights: [], manuals: [], subEvents: [] };
     }
 
-    if (!event) return { event: null, guests: [], highlights: [], manuals: [] };
+    if (!event) return { event: null, guests: [], highlights: [], manuals: [], subEvents: [] };
 
-    const [{ data: guests }, { data: highlights }, { data: manuals }] = await Promise.all([
+    const isFlagship = event.event_kind === 'flagship';
+
+    const [{ data: guests }, { data: highlights }, { data: manuals }, subEventsRes] = await Promise.all([
       supabase.rpc('get_public_event_guests', { p_event_id: event.id }),
       supabase.rpc('get_public_event_highlights', { p_event_id: event.id }),
       supabase.rpc('get_public_event_manuals', { p_event_id: event.id }),
+      isFlagship
+        ? supabase
+            .from('events')
+            .select('id, slug, title, summary, description, venue, starts_at, ends_at, registration_opens_at, registration_closes_at, status, is_paid, fee_amount, poster_ref, max_capacity, cancellation_reason, planning_stage, parent_event_id, event_kind, day_number, access_mode')
+            .eq('parent_event_id', event.id)
+            .or('audience.eq.public,audience.is.null')
+            .in('status', ['published', 'ongoing', 'wrap_up', 'closed', 'archived', 'cancelled'])
+            .order('day_number', { ascending: true, nullsFirst: false })
+            .order('starts_at', { ascending: true, nullsFirst: false })
+        : Promise.resolve({ data: [] as any[] }),
     ]);
+
+    const subEvents = (subEventsRes?.data as PublicEvent[]) ?? [];
+    let mergedHighlights = (highlights as PublicEventHighlight[]) ?? [];
+
+    if (isFlagship && subEvents.length > 0) {
+      const subIds = subEvents.map((s) => s.id);
+      const { data: subHighlights } = await supabase
+        .from('event_highlights')
+        .select('id, title, caption, media_type, media_ref, display_order')
+        .in('event_id', subIds)
+        .eq('is_published', true)
+        .order('display_order', { ascending: true });
+
+      if (Array.isArray(subHighlights) && subHighlights.length > 0) {
+        const seen = new Set(mergedHighlights.map((h) => h.id));
+        for (const h of subHighlights as PublicEventHighlight[]) {
+          if (!seen.has(h.id)) {
+            seen.add(h.id);
+            mergedHighlights.push(h);
+          }
+        }
+      }
+    }
 
     return {
       event: event as PublicEvent,
       guests: (guests as PublicEventGuest[]) ?? [],
-      highlights: (highlights as PublicEventHighlight[]) ?? [],
+      highlights: mergedHighlights,
       manuals: (manuals as PublicEventManual[]) ?? [],
+      subEvents,
     };
   }
 );
