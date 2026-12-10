@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent, useCallback } from 'react';
-import jsQR from 'jsqr';
+import type QrScanner from 'qr-scanner';
 import {
   AlertTriangle,
   Camera,
@@ -104,12 +104,9 @@ export default function CheckinClient({
   const [hasTorch, setHasTorch] = useState(false);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const scanIntervalRef = useRef<NodeJS.Timeout | null>(null);
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const scannerRef = useRef<QrScanner | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const lastScannedRef = useRef<{ token: string; timestamp: number } | null>(null);
-  const scanTickRef = useRef(0);
   const busyRef = useRef(false);
 
   // Low Network / Offline State
@@ -583,184 +580,86 @@ export default function CheckinClient({
     void processToken(tokenInput);
   }
 
-  // Scan frame with universal jsQR (high-res center reticle crop + full-frame fallback)
-  const scanVideoFrame = useCallback(() => {
-    if (busyRef.current) return;
+  // Start Camera with Nimiq QrScanner (Web Worker + hardware-accelerated)
+  const startCamera = useCallback(async (facing: 'environment' | 'user' = 'environment') => {
+    setIsRequestingCamera(true);
+    setCameraError(null);
+
+    if (scannerRef.current) {
+      scannerRef.current.stop();
+      scannerRef.current.destroy();
+      scannerRef.current = null;
+    }
+
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setCameraError('Camera API is not supported in this browser. Please use Chrome/Safari or photo upload.');
+      setCameraOn(false);
+      setIsRequestingCamera(false);
+      return;
+    }
+
     const video = videoRef.current;
-    if (!video || video.readyState < video.HAVE_CURRENT_DATA) return;
-    const vw = video.videoWidth;
-    const vh = video.videoHeight;
-    if (!vw || !vh) return;
-
-    if (!canvasRef.current) {
-      canvasRef.current = document.createElement('canvas');
-    }
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx) return;
-
-    scanTickRef.current += 1;
-
-    // 1. Native-resolution center reticle crop (72% of shorter edge) for crisp dense QR decoding
-    const cropSize = Math.floor(Math.min(vw, vh) * 0.72);
-    const sx = Math.floor((vw - cropSize) / 2);
-    const sy = Math.floor((vh - cropSize) / 2);
-    if (cropSize > 120) {
-      canvas.width = cropSize;
-      canvas.height = cropSize;
-      ctx.drawImage(video, sx, sy, cropSize, cropSize, 0, 0, cropSize, cropSize);
-      const roiData = ctx.getImageData(0, 0, cropSize, cropSize);
-      const roiCode = jsQR(roiData.data, roiData.width, roiData.height, {
-        inversionAttempts: 'attemptBoth',
-      });
-      if (roiCode && roiCode.data) {
-        void processTokenRef.current(roiCode.data);
-        return;
-      }
+    if (!video) {
+      setIsRequestingCamera(false);
+      return;
     }
 
-    // 2. Full-frame fallback on alternate frames for off-center / close-up QRs
-    if (scanTickRef.current % 2 === 0) {
-      const scale = vw > 900 ? 900 / vw : 1;
-      const fw = Math.floor(vw * scale);
-      const fh = Math.floor(vh * scale);
-      canvas.width = fw;
-      canvas.height = fh;
-      ctx.drawImage(video, 0, 0, fw, fh);
-      const fullData = ctx.getImageData(0, 0, fw, fh);
-      const fullCode = jsQR(fullData.data, fullData.width, fullData.height, {
-        inversionAttempts: 'attemptBoth',
-      });
-      if (fullCode && fullCode.data) {
-        void processTokenRef.current(fullCode.data);
+    try {
+      const { default: QrScanner } = await import('qr-scanner');
+      const scanner = new QrScanner(
+        video,
+        (result) => {
+          if (!busyRef.current && result?.data) {
+            void processTokenRef.current(result.data);
+          }
+        },
+        {
+          preferredCamera: facing,
+          maxScansPerSecond: 12,
+          returnDetailedScanResult: true,
+          highlightScanRegion: false,
+          highlightCodeOutline: true,
+        }
+      );
+
+      scannerRef.current = scanner;
+      await scanner.start();
+
+      const flashSupported = await scanner.hasFlash().catch(() => false);
+      setHasTorch(flashSupported);
+      setTorchOn(false);
+      setCameraOn(true);
+      setFacingMode(facing);
+      setCameraError(null);
+    } catch (err: any) {
+      console.warn('Camera permission or device error:', err);
+      if (scannerRef.current) {
+        scannerRef.current.stop();
+        scannerRef.current.destroy();
+        scannerRef.current = null;
       }
+      const name = err?.name;
+      if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+        setCameraError('Camera permission was denied. Tap the button below to grant permission in your browser.');
+      } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+        setCameraError('No camera found on this device. You can manually enter the ticket code or upload a photo.');
+      } else if (name === 'NotReadableError' || name === 'TrackStartError') {
+        setCameraError('Camera is in use by another app or browser tab. Please close other tabs and retry.');
+      } else {
+        setCameraError('Could not start camera. Tap the button below to retry with camera permissions.');
+      }
+      setCameraOn(false);
+    } finally {
+      setIsRequestingCamera(false);
     }
   }, []);
 
-  // Helper to query media stream across fallback constraints
-  async function acquireCameraStream(facing: 'environment' | 'user'): Promise<MediaStream> {
-    const attempts: MediaStreamConstraints[] = [
-      {
-        video: {
-          facingMode: { ideal: facing },
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
-        },
-        audio: false,
-      },
-      {
-        video: { facingMode: facing },
-        audio: false,
-      },
-      {
-        video: true,
-        audio: false,
-      },
-    ];
-
-    let lastError: any = null;
-    for (const c of attempts) {
-      try {
-        const s = await navigator.mediaDevices.getUserMedia(c);
-        if (s) return s;
-      } catch (err: any) {
-        lastError = err;
-        if (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError') {
-          throw err;
-        }
-      }
-    }
-    throw lastError || new Error('No camera stream available');
-  }
-
-  // Start Camera with explicit permissions & constraints
-  const startCamera = useCallback(
-    async (facing: 'environment' | 'user' = 'environment') => {
-      setIsRequestingCamera(true);
-      setCameraError(null);
-
-      // Clean up any existing stream & scan loops
-      if (scanIntervalRef.current) {
-        clearInterval(scanIntervalRef.current);
-        scanIntervalRef.current = null;
-      }
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop());
-        streamRef.current = null;
-      }
-
-      if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-        setCameraError('Camera API is not supported in this browser. Please use Chrome/Safari or photo upload.');
-        setCameraOn(false);
-        setIsRequestingCamera(false);
-        return;
-      }
-
-      try {
-        const stream = await acquireCameraStream(facing);
-        streamRef.current = stream;
-
-        // Check torch capabilities
-        const videoTrack = stream.getVideoTracks()[0];
-        if (videoTrack) {
-          const capabilities = (videoTrack as any).getCapabilities?.() || {};
-          setHasTorch(Boolean(capabilities.torch));
-        }
-
-        // Attach stream to video element and guarantee active playback before showing
-        const video = videoRef.current;
-        if (video) {
-          video.srcObject = stream;
-          video.playsInline = true;
-          video.muted = true;
-          video.setAttribute('playsinline', 'true');
-          video.setAttribute('webkit-playsinline', 'true');
-
-          try {
-            await video.play();
-          } catch (playErr) {
-            console.warn('Video play deferred, waiting for user activation or stream render', playErr);
-          }
-        }
-
-        setCameraOn(true);
-        setFacingMode(facing);
-        setCameraError(null);
-
-        // Run high-speed scanner frame processing every 120ms
-        scanIntervalRef.current = setInterval(scanVideoFrame, 120);
-      } catch (err: any) {
-        console.warn('Camera permission or device error:', err);
-        const name = err?.name;
-        if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
-          setCameraError('Camera permission was denied. Tap the button below to grant permission in your browser.');
-        } else if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-          setCameraError('No camera found on this device. You can manually enter the ticket code or upload a photo.');
-        } else if (name === 'NotReadableError' || name === 'TrackStartError') {
-          setCameraError('Camera is in use by another app or browser tab. Please close other tabs and retry.');
-        } else {
-          setCameraError('Could not start camera. Tap the button below to retry with camera permissions.');
-        }
-        setCameraOn(false);
-      } finally {
-        setIsRequestingCamera(false);
-      }
-    },
-    [scanVideoFrame]
-  );
-
   // Stop camera
   const stopCamera = useCallback(() => {
-    if (scanIntervalRef.current) {
-      clearInterval(scanIntervalRef.current);
-      scanIntervalRef.current = null;
-    }
-    if (streamRef.current) {
-      streamRef.current.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-    }
-    if (videoRef.current) {
-      videoRef.current.srcObject = null;
+    if (scannerRef.current) {
+      scannerRef.current.stop();
+      scannerRef.current.destroy();
+      scannerRef.current = null;
     }
     setCameraOn(false);
     setTorchOn(false);
@@ -779,65 +678,57 @@ export default function CheckinClient({
   // Switch between back and front cameras
   async function switchFacingMode() {
     const nextMode = facingMode === 'environment' ? 'user' : 'environment';
+    if (scannerRef.current) {
+      try {
+        await scannerRef.current.setCamera(nextMode);
+        setFacingMode(nextMode);
+        const flashSupported = await scannerRef.current.hasFlash().catch(() => false);
+        setHasTorch(flashSupported);
+        setTorchOn(false);
+        return;
+      } catch {
+        // Fallback to full restart if setCamera is unsupported
+      }
+    }
     await startCamera(nextMode);
   }
 
   // Toggle phone torch / flashlight
   async function toggleTorch() {
-    const videoTrack = streamRef.current?.getVideoTracks()[0];
-    if (!videoTrack) return;
+    if (!scannerRef.current) return;
     try {
-      const nextState = !torchOn;
-      await (videoTrack as any).applyConstraints({
-        advanced: [{ torch: nextState }],
-      });
-      setTorchOn(nextState);
+      await scannerRef.current.toggleFlash();
+      setTorchOn(scannerRef.current.isFlashOn());
     } catch {}
   }
 
   // Handle direct photo capture/upload fallback
-  function handlePhotoCapture(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handlePhotoCapture(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
     busyRef.current = true;
     setBusy(true);
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const scale = img.width > 1200 ? 1200 / img.width : 1;
-        canvas.width = Math.floor(img.width * scale);
-        canvas.height = Math.floor(img.height * scale);
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          busyRef.current = false;
-          setBusy(false);
-          return;
-        }
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const decoded = jsQR(imgData.data, imgData.width, imgData.height, {
-          inversionAttempts: 'attemptBoth',
-        });
-        if (decoded && decoded.data) {
-          void processToken(decoded.data);
-        } else {
-          playFeedback(false);
-          setResult({
-            ok: false,
-            message: 'No readable QR code found in photo.',
-            detail: 'Please take a clearer, well-lit photo of the ticket QR.',
-          });
-          busyRef.current = false;
-          setBusy(false);
-        }
-      };
-      img.src = event.target?.result as string;
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
+    try {
+      const { default: QrScanner } = await import('qr-scanner');
+      const result = await QrScanner.scanImage(file, { returnDetailedScanResult: true });
+      if (result?.data) {
+        void processToken(result.data);
+        return;
+      }
+    } catch {
+      // Fall through to no-QR error state
+    }
+
+    playFeedback(false);
+    setResult({
+      ok: false,
+      message: 'No readable QR code found in photo.',
+      detail: 'Please take a clearer, well-lit photo of the ticket QR.',
+    });
+    busyRef.current = false;
+    setBusy(false);
   }
 
   // Auto-attempt starting camera on component mount if supported and allowed
@@ -866,8 +757,11 @@ export default function CheckinClient({
 
     return () => {
       active = false;
-      if (scanIntervalRef.current) clearInterval(scanIntervalRef.current);
-      streamRef.current?.getTracks().forEach((t) => t.stop());
+      if (scannerRef.current) {
+        scannerRef.current.stop();
+        scannerRef.current.destroy();
+        scannerRef.current = null;
+      }
     };
   }, [startCamera]);
 
@@ -1013,13 +907,7 @@ export default function CheckinClient({
         <div className="relative w-full aspect-[4/3] sm:aspect-video overflow-hidden bg-neutral-950 flex items-center justify-center">
           {/* Video element with native playsInline, muted and onPlaying events */}
           <video
-            ref={(el) => {
-              videoRef.current = el;
-              if (el && streamRef.current && el.srcObject !== streamRef.current) {
-                el.srcObject = streamRef.current;
-                el.play().catch(() => {});
-              }
-            }}
+            ref={videoRef}
             muted
             playsInline
             autoPlay
@@ -1132,7 +1020,7 @@ export default function CheckinClient({
         <div className="flex items-center justify-between px-3 py-2 bg-neutral-900 border-t border-neutral-800 text-[11px] text-gray-400">
           <div className="flex items-center gap-1.5">
             <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>High-Speed jsQR Scanner</span>
+            <span>High-Speed QR Scanner</span>
           </div>
 
           <button
