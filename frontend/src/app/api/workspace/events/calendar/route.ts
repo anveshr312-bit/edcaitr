@@ -39,11 +39,25 @@ export async function GET() {
       `)
       .order('starts_at', { ascending: true, nullsFirst: false });
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+    if (!error) {
+      return NextResponse.json({ events: events ?? [] });
     }
 
-    return NextResponse.json({ events: events ?? [] });
+    // Fallback when optional migration columns (017 / 024) are not yet applied
+    const { data: fallbackEvents, error: fallbackError } = await admin
+      .from('events')
+      .select(`
+        id, title, slug, starts_at, ends_at, venue, status,
+        is_paid, fee_amount, max_capacity,
+        created_at
+      `)
+      .order('starts_at', { ascending: true, nullsFirst: false });
+
+    if (fallbackError) {
+      return NextResponse.json({ error: fallbackError.message }, { status: 500 });
+    }
+
+    return NextResponse.json({ events: fallbackEvents ?? [], schemaFallback: true });
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Failed to fetch calendar events.';
     return NextResponse.json({ error: message }, { status: 500 });

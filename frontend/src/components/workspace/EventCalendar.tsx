@@ -124,6 +124,8 @@ export function EventCalendar({ userRole, userDomain }: Props) {
   const [previewEvent, setPreviewEvent] = useState<CalendarEvent | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [schemaFallback, setSchemaFallback] = useState(false);
   const [actionMsg, setActionMsg] = useState<{ text: string; isError?: boolean } | null>(null);
 
   // Form fields
@@ -145,14 +147,18 @@ export function EventCalendar({ userRole, userDomain }: Props) {
 
   const fetchEvents = async () => {
     setLoading(true);
+    setFetchError(null);
     try {
       const res = await fetch('/api/workspace/events/calendar', { cache: 'no-store' });
-      if (res.ok) {
-        const data = await res.json();
-        setEvents(data.events ?? []);
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setFetchError(data?.error || `Failed to load calendar events (HTTP ${res.status}).`);
+        return;
       }
-    } catch {
-      // Graceful fallback
+      setEvents(data.events ?? []);
+      setSchemaFallback(Boolean(data.schemaFallback));
+    } catch (err) {
+      setFetchError(err instanceof Error ? err.message : 'Network error loading calendar events.');
     } finally {
       setLoading(false);
     }
@@ -541,6 +547,24 @@ export function EventCalendar({ userRole, userDomain }: Props) {
         </div>
       )}
 
+      {fetchError && (
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-[16px] border border-rose-500/25 bg-rose-500/10 px-4 py-3 text-xs font-medium text-rose-700 dark:text-rose-300">
+          <span>Calendar sync warning: {fetchError}</span>
+          <button
+            type="button"
+            onClick={() => void fetchEvents()}
+            className="m-0 border-0 rounded-full bg-rose-600 px-3 py-1 text-[11px] font-semibold text-white cursor-pointer"
+          >
+            Retry
+          </button>
+        </div>
+      )}
+      {schemaFallback && !fetchError && (
+        <div className="mb-4 rounded-[16px] border border-amber-500/25 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-800 dark:text-amber-200">
+          Showing base events (some optional planning/flagship columns are not yet migrated in this database).
+        </div>
+      )}
+
       {/* ════ MOBILE EXPERIENCE (REFERENCE 3: Dark Top Calendar + Overlapping Light Sheet) ════ */}
       <div className="lg:hidden">
         {/* Dark Upper Sheet */}
@@ -828,7 +852,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
           {unscheduledEvents.length > 0 && (
             <div className="mt-4 pt-3 border-t border-black/[0.05] dark:border-white/[0.06]">
               <div className="text-[11px] font-medium text-[#777570] dark:text-[#A39E96] mb-2">
-                Unscheduled Pipeline ({unscheduledEvents.length})
+                Unscheduled / Date TBA ({unscheduledEvents.length})
               </div>
               <div className="space-y-1.5">
                 {unscheduledEvents.map((ev, idx) => renderNumberedRow(ev, idx))}
@@ -972,7 +996,7 @@ export function EventCalendar({ userRole, userDomain }: Props) {
             {unscheduledEvents.length > 0 && (
               <div className="pt-4 border-t border-white/10 space-y-2">
                 <div className="flex items-center justify-between text-xs text-white/60">
-                  <span>Tentative / Date TBA</span>
+                  <span>Unscheduled / Date TBA</span>
                   <span className="tabular-nums">{unscheduledEvents.length}</span>
                 </div>
                 <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
