@@ -1,25 +1,32 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent, useCallback } from 'react';
 import type QrScanner from 'qr-scanner';
 import {
   AlertTriangle,
+  ArrowLeft,
   Camera,
   CameraOff,
   CheckCircle2,
+  ChevronDown,
   Clock,
   Flashlight,
   FlashlightOff,
   Image as ImageIcon,
+  Keyboard,
   Loader2,
   MapPin,
   QrCode,
   RefreshCw,
+  Search,
   ShieldAlert,
   Sparkles,
   SwitchCamera,
   Ticket,
   UtensilsCrossed,
+  Volume2,
+  VolumeX,
   Wifi,
   WifiOff,
   X,
@@ -36,14 +43,26 @@ export interface ScannerEventOption {
   venue: string | null;
 }
 
+type FeedbackState = 'success' | 'already' | 'error';
+
 interface ScanResult {
   ok: boolean;
+  state: FeedbackState;
   message: string;
   detail?: string;
   isAlreadyRedeemed?: boolean;
   mealTitle?: string;
   offlineQueued?: boolean;
   resolvedEvent?: ScannerEventOption | null;
+  priorTime?: string;
+}
+
+interface RecentScanItem {
+  id: string;
+  state: FeedbackState;
+  message: string;
+  detail?: string;
+  time: string;
 }
 
 interface CachedAttendee {
@@ -68,9 +87,12 @@ interface OfflineQueueItem {
 export default function CheckinClient({
   eventId: initialEventId,
   activeEvents: initialActiveEvents = [],
+  backHref = '/workspace',
 }: {
   eventId: string;
   activeEvents?: ScannerEventOption[];
+  backHref?: string;
+  backLabel?: string;
 }) {
   const [activeEventId, setActiveEventId] = useState<string>(initialEventId);
   const [eventOptions, setEventOptions] = useState<ScannerEventOption[]>(initialActiveEvents);
@@ -94,6 +116,19 @@ export default function CheckinClient({
   const [tokenInput, setTokenInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ScanResult | null>(null);
+  const [recentScans, setRecentScans] = useState<RecentScanItem[]>([]);
+  const [eventSheetOpen, setEventSheetOpen] = useState(false);
+  const [eventSearch, setEventSearch] = useState('');
+  const [manualSheetOpen, setManualSheetOpen] = useState(false);
+  const [soundOn, setSoundOn] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    try {
+      return localStorage.getItem('edc_scanner_sound') !== '0';
+    } catch {
+      return true;
+    }
+  });
+  const audioCtxRef = useRef<AudioContext | null>(null);
 
   // Camera & Scanner State
   const [cameraOn, setCameraOn] = useState(false);
@@ -235,49 +270,97 @@ export default function CheckinClient({
     }
   }
 
-  // Audio & Haptic feedback on scan
-  function playFeedback(success: boolean) {
+  const unlockAudio = useCallback(() => {
+    if (typeof window === 'undefined') return null;
+    try {
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!audioCtxRef.current) {
+        audioCtxRef.current = new AudioCtx();
+      }
+      if (audioCtxRef.current.state === 'suspended') {
+        void audioCtxRef.current.resume();
+      }
+      return audioCtxRef.current;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const toggleSound = () => {
+    const next = !soundOn;
+    setSoundOn(next);
+    if (next) unlockAudio();
+    try {
+      localStorage.setItem('edc_scanner_sound', next ? '1' : '0');
+    } catch {}
+  };
+
+  const pushResult = useCallback((nextResult: ScanResult) => {
+    setResult(nextResult);
+    setRecentScans((prev) => [
+      {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        state: nextResult.state,
+        message: nextResult.message,
+        detail: nextResult.detail,
+        time: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      },
+      ...prev.slice(0, 2),
+    ]);
+  }, []);
+
+  // 3-State Audio & Haptic feedback on scan ('success' | 'already' | 'error')
+  const playFeedback = useCallback((state: FeedbackState) => {
     if (typeof window === 'undefined') return;
 
-    // Haptic vibration (Android/iOS supported browsers)
     try {
       if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
-        if (success) {
-          navigator.vibrate([80, 40, 80]);
+        if (state === 'success') {
+          navigator.vibrate([40, 30, 60]);
+        } else if (state === 'already') {
+          navigator.vibrate([50, 50, 50]);
         } else {
-          navigator.vibrate([250, 60, 250]);
+          navigator.vibrate([120, 50, 120]);
         }
       }
     } catch {}
 
-    // Web Audio chime
+    if (!soundOn) return;
+
     try {
-      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (AudioCtx) {
-        const audioCtx = new AudioCtx();
-        const osc = audioCtx.createOscillator();
-        const gain = audioCtx.createGain();
-        osc.connect(gain);
-        gain.connect(audioCtx.destination);
+      const ctx = unlockAudio();
+      if (!ctx) return;
+      const now = ctx.currentTime;
 
-        if (success) {
-          osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5
-          osc.frequency.setValueAtTime(880, audioCtx.currentTime + 0.08); // A5
-          gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.28);
-          osc.start();
-          osc.stop(audioCtx.currentTime + 0.28);
-        } else {
-          osc.frequency.setValueAtTime(329.63, audioCtx.currentTime); // E4
-          osc.frequency.setValueAtTime(220, audioCtx.currentTime + 0.12); // A3
-          gain.gain.setValueAtTime(0.25, audioCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
-          osc.start();
-          osc.stop(audioCtx.currentTime + 0.35);
-        }
+      const playTone = (freq: number, startOffset: number, dur: number, vol: number) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + startOffset);
+        gain.gain.setValueAtTime(vol, now + startOffset);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + startOffset);
+        osc.stop(now + startOffset + dur);
+      };
+
+      if (state === 'success') {
+        // C5 -> G5 soft rising two-note chime
+        playTone(523.25, 0, 0.12, 0.12);
+        playTone(783.99, 0.09, 0.18, 0.12);
+      } else if (state === 'already') {
+        // F4 x 2 neutral double-tap muted tone
+        playTone(349.23, 0, 0.09, 0.1);
+        playTone(349.23, 0.12, 0.09, 0.1);
+      } else {
+        // E4 -> A3 soft low descending tone
+        playTone(329.63, 0, 0.14, 0.14);
+        playTone(220.0, 0.12, 0.2, 0.14);
       }
     } catch {}
-  }
+  }, [soundOn, unlockAudio]);
 
   // Sync queued offline check-ins to server
   async function syncOfflineQueue() {
@@ -346,13 +429,18 @@ export default function CheckinClient({
         const cached = offlineAttendees[token] || offlineAttendees[token.toUpperCase()];
         if (cached) {
           if (cached.checked_in) {
-            playFeedback(false);
-            setResult({
+            playFeedback('already');
+            pushResult({
               ok: false,
+              state: 'already',
+              isAlreadyRedeemed: true,
               message: `Already Checked In: ${cached.participant_name}`,
               detail: cached.checked_in_at
                 ? `Prior time: ${new Date(cached.checked_in_at).toLocaleTimeString('en-IN')}`
                 : 'Scanned previously.',
+              priorTime: cached.checked_in_at
+                ? new Date(cached.checked_in_at).toLocaleTimeString('en-IN')
+                : undefined,
             });
             return true;
           }
@@ -383,11 +471,12 @@ export default function CheckinClient({
           localStorage.setItem(`edc_offline_queue_${eventId}`, JSON.stringify(updatedQueue));
           setStats((prev) => ({ ...prev, checkedIn: prev.checkedIn + 1 }));
 
-          playFeedback(true);
-          setResult({
+          playFeedback('success');
+          pushResult({
             ok: true,
-            message: `Checked in (Offline Mode): ${cached.participant_name}`,
-            detail: `Ticket: ${cached.ticket_code} · Queued for cloud sync`,
+            state: 'success',
+            message: `Checked in (Offline): ${cached.participant_name}`,
+            detail: `Ticket: ${cached.ticket_code} · Day ${selectedDay} · Queued for sync`,
             offlineQueued: true,
           });
           return true;
@@ -399,18 +488,20 @@ export default function CheckinClient({
         // If device is completely offline, verify against local cache immediately
         if (isOffline) {
           if (activeMode === 'food') {
-            playFeedback(false);
-            setResult({
+            playFeedback('error');
+            pushResult({
               ok: false,
+              state: 'error',
               message: 'Device is offline.',
               detail: 'Connect to internet to verify & tear meal coupons.',
             });
           } else {
             const handled = tryOfflineVerification();
             if (!handled) {
-              playFeedback(false);
-              setResult({
+              playFeedback('error');
+              pushResult({
                 ok: false,
+                state: 'error',
                 message: 'Token not found in offline roster cache.',
                 detail: 'Connect to internet to verify new registrations.',
               });
@@ -447,31 +538,50 @@ export default function CheckinClient({
           }
 
           if (!res.ok) {
-            playFeedback(false);
-            setResult({
+            const isDup = Boolean(data.is_already_redeemed || data.already_checked_in || /already/i.test(data.error ?? ''));
+            playFeedback(isDup ? 'already' : 'error');
+            pushResult({
               ok: false,
+              state: isDup ? 'already' : 'error',
               message: data.error ?? 'Verification rejected.',
               detail: data.participant_name
                 ? `${data.participant_name}${data.ticket_code ? ` (${data.ticket_code})` : ''}`
                 : undefined,
-              isAlreadyRedeemed: Boolean(data.is_already_redeemed),
+              isAlreadyRedeemed: isDup,
               mealTitle: data.meal_title,
               resolvedEvent: evMeta,
+              priorTime: data.redeemed_at || data.checked_in_at
+                ? new Date(data.redeemed_at || data.checked_in_at).toLocaleTimeString('en-IN')
+                : undefined,
+            });
+          } else if (data.already_checked_in) {
+            playFeedback('already');
+            pushResult({
+              ok: false,
+              state: 'already',
+              isAlreadyRedeemed: true,
+              message: `Already Checked In: ${data.participant_name ?? 'Attendee'}`,
+              detail: data.checked_in_at
+                ? `Prior scan: ${new Date(data.checked_in_at).toLocaleTimeString('en-IN')}`
+                : evMeta?.title,
+              resolvedEvent: evMeta,
+              priorTime: data.checked_in_at
+                ? new Date(data.checked_in_at).toLocaleTimeString('en-IN')
+                : undefined,
             });
           } else {
-            playFeedback(true);
-            setResult({
+            playFeedback('success');
+            pushResult({
               ok: true,
+              state: 'success',
               message:
                 activeMode === 'food'
-                  ? data.message ?? 'Food Coupon Redeemed Successfully!'
-                  : `Checked in for Day ${selectedDay}: ${data.participant_name} (${data.ticket_code})`,
+                  ? data.message ?? 'Food Coupon Redeemed!'
+                  : `${data.participant_name} (${data.ticket_code})`,
               detail:
                 activeMode === 'food'
                   ? `${data.meal_title} · ${data.participant_name}`
-                  : data.sheets_synced
-                    ? 'Synced to Google Sheets.'
-                    : evMeta?.title || 'Recorded in portal.',
+                  : `Day ${selectedDay} · ${data.sheets_synced ? 'Synced to Sheets' : evMeta?.title || 'Checked in'}`,
               mealTitle: data.meal_title,
               resolvedEvent: evMeta,
             });
@@ -492,22 +602,28 @@ export default function CheckinClient({
           const data = await res.json();
 
           if (!res.ok) {
-            playFeedback(false);
-            setResult({
+            const isDup = Boolean(data.is_already_redeemed || /already/i.test(data.error ?? ''));
+            playFeedback(isDup ? 'already' : 'error');
+            pushResult({
               ok: false,
+              state: isDup ? 'already' : 'error',
               message: data.error ?? 'Redemption rejected.',
               detail: data.redeemed_at
                 ? `Prior scan: ${new Date(data.redeemed_at).toLocaleTimeString('en-IN')}`
                 : 'Coupon denied.',
-              isAlreadyRedeemed: Boolean(data.is_already_redeemed),
+              isAlreadyRedeemed: isDup,
               mealTitle: data.meal_title,
+              priorTime: data.redeemed_at
+                ? new Date(data.redeemed_at).toLocaleTimeString('en-IN')
+                : undefined,
             });
           } else {
-            playFeedback(true);
-            setResult({
+            playFeedback('success');
+            pushResult({
               ok: true,
-              message: data.message ?? 'Food Coupon Redeemed Successfully!',
-              detail: `${data.meal_title} · Attendee: ${data.participant_name}`,
+              state: 'success',
+              message: data.message ?? 'Food Coupon Redeemed!',
+              detail: `${data.meal_title} · ${data.participant_name}`,
               mealTitle: data.meal_title,
             });
           }
@@ -522,22 +638,38 @@ export default function CheckinClient({
           const data = await res.json();
 
           if (!res.ok) {
-            playFeedback(false);
-            setResult({
+            const isDup = Boolean(data.already_checked_in || /already/i.test(data.error ?? ''));
+            playFeedback(isDup ? 'already' : 'error');
+            pushResult({
               ok: false,
+              state: isDup ? 'already' : 'error',
+              isAlreadyRedeemed: isDup,
               message: data.error ?? 'Check-in rejected.',
               detail: data.participant_name
                 ? `${data.participant_name} (${data.ticket_code})`
                 : undefined,
             });
+          } else if (data.already_checked_in) {
+            playFeedback('already');
+            pushResult({
+              ok: false,
+              state: 'already',
+              isAlreadyRedeemed: true,
+              message: `Already Checked In: ${data.participant_name ?? 'Attendee'}`,
+              detail: data.checked_in_at
+                ? `Prior scan: ${new Date(data.checked_in_at).toLocaleTimeString('en-IN')}`
+                : `Ticket ${data.ticket_code ?? ''}`,
+              priorTime: data.checked_in_at
+                ? new Date(data.checked_in_at).toLocaleTimeString('en-IN')
+                : undefined,
+            });
           } else {
-            playFeedback(true);
-            setResult({
+            playFeedback('success');
+            pushResult({
               ok: true,
-              message: `Checked in for Day ${selectedDay}: ${data.participant_name} (${data.ticket_code})`,
-              detail: data.sheets_synced
-                ? 'Synced to Google Sheets.'
-                : data.sheets_note || 'Recorded in portal.',
+              state: 'success',
+              message: `${data.participant_name} (${data.ticket_code})`,
+              detail: `Day ${selectedDay} · ${data.sheets_synced ? 'Synced to Google Sheets' : data.sheets_note || 'Recorded in portal'}`,
             });
             setStats((prev) => ({ ...prev, checkedIn: prev.checkedIn + 1 }));
           }
@@ -545,9 +677,10 @@ export default function CheckinClient({
         setTokenInput('');
       } catch {
         if (activeMode === 'food') {
-          playFeedback(false);
-          setResult({
+          playFeedback('error');
+          pushResult({
             ok: false,
+            state: 'error',
             message: 'Network timeout verifying meal coupon.',
             detail: 'Live connection is required to verify and tear meal coupons without duplicates.',
           });
@@ -555,9 +688,10 @@ export default function CheckinClient({
           // Network timeout or drop: fallback to offline admission verification!
           const handled = tryOfflineVerification();
           if (!handled) {
-            playFeedback(false);
-            setResult({
+            playFeedback('error');
+            pushResult({
               ok: false,
+              state: 'error',
               message: 'Weak campus network and token not in offline cache.',
               detail: 'Please retry or type the Ticket Code manually.',
             });
@@ -569,7 +703,7 @@ export default function CheckinClient({
         setBusy(false);
       }
     },
-    [eventId, isOffline, mode, offlineAttendees, offlineQueue, selectedDay, selectedMeal]
+    [eventId, isOffline, mode, offlineAttendees, offlineQueue, playFeedback, pushResult, selectedDay, selectedMeal]
   );
 
   const processTokenRef = useRef(processToken);
@@ -577,11 +711,14 @@ export default function CheckinClient({
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    unlockAudio();
+    setManualSheetOpen(false);
     void processToken(tokenInput);
   }
 
   // Start Camera with Nimiq QrScanner (Web Worker + hardware-accelerated)
   const startCamera = useCallback(async (facing: 'environment' | 'user' = 'environment') => {
+    unlockAudio();
     setIsRequestingCamera(true);
     setCameraError(null);
 
@@ -652,7 +789,7 @@ export default function CheckinClient({
     } finally {
       setIsRequestingCamera(false);
     }
-  }, []);
+  }, [unlockAudio]);
 
   // Stop camera
   const stopCamera = useCallback(() => {
@@ -708,22 +845,24 @@ export default function CheckinClient({
     e.target.value = '';
     if (!file) return;
 
+    unlockAudio();
     busyRef.current = true;
     setBusy(true);
     try {
       const { default: QrScanner } = await import('qr-scanner');
-      const result = await QrScanner.scanImage(file, { returnDetailedScanResult: true });
-      if (result?.data) {
-        void processToken(result.data);
+      const scanRes = await QrScanner.scanImage(file, { returnDetailedScanResult: true });
+      if (scanRes?.data) {
+        void processToken(scanRes.data);
         return;
       }
     } catch {
       // Fall through to no-QR error state
     }
 
-    playFeedback(false);
-    setResult({
+    playFeedback('error');
+    pushResult({
       ok: false,
+      state: 'error',
       message: 'No readable QR code found in photo.',
       detail: 'Please take a clearer, well-lit photo of the ticket QR.',
     });
@@ -776,482 +915,688 @@ export default function CheckinClient({
     }
   };
 
-  return (
-    <div className="mx-auto w-full max-w-xl space-y-3 px-0.5">
-      {/* 0. TOP EVENT TOGGLE SWITCHER & AUTO-DETECT STATUS */}
-      <div className="rounded-[20px] border border-black/[0.06] dark:border-white/[0.08] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-3 shadow-[0_10px_28px_-16px_rgba(32,32,32,0.12)] space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="text-[10px] font-medium uppercase tracking-wider text-[#777570] dark:text-[#A39E96]">
-              {activeEventId === 'auto' ? 'Smart Mode · Auto-Detect Active' : 'Locked Event Gate'}
+  const activeEventTitle =
+    activeEventId === 'auto'
+      ? resolvedEvent
+        ? `Auto · ${resolvedEvent.title}`
+        : 'Auto-Detect (Any Event)'
+      : eventOptions.find((e) => e.id === activeEventId)?.title || resolvedEvent?.title || 'Selected Event';
+
+  const filteredEventOptions = eventOptions.filter((ev) => {
+    const q = eventSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      ev.title.toLowerCase().includes(q) ||
+      (ev.venue ?? '').toLowerCase().includes(q)
+    );
+  });
+
+  const renderFeedbackCard = (compact = false) => {
+    if (!result) return null;
+    const isSuccess = result.state === 'success';
+    const isAlready = result.state === 'already';
+    const borderClass = isSuccess
+      ? 'border-emerald-500/40 bg-[#0F1F18]/95'
+      : isAlready
+        ? 'border-amber-500/40 bg-[#211A0E]/95'
+        : 'border-[#C51E2E]/50 bg-[#231114]/95';
+
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        className={`relative rounded-xl border ${borderClass} ${compact ? 'p-3' : 'p-4'} text-white`}
+      >
+        <button
+          type="button"
+          onClick={() => setResult(null)}
+          className="absolute top-2 right-2 rounded-lg p-1.5 text-white/60 hover:text-white cursor-pointer border-0 bg-transparent"
+          aria-label="Dismiss scan result"
+        >
+          <X className="h-4 w-4" />
+        </button>
+
+        <div className="flex items-start gap-2.5 pr-7">
+          {isSuccess ? (
+            <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0 mt-0.5" />
+          ) : isAlready ? (
+            <ShieldAlert className="h-5 w-5 text-amber-400 shrink-0 mt-0.5" />
+          ) : (
+            <AlertTriangle className="h-5 w-5 text-[#F87171] shrink-0 mt-0.5" />
+          )}
+
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              {isAlready && (
+                <span className="rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide bg-amber-500/20 text-amber-300">
+                  {result.mealTitle ? 'Already Redeemed' : 'Already Checked In'}
+                </span>
+              )}
+              <p className="text-sm font-semibold leading-snug text-white truncate">
+                {result.message}
+              </p>
             </div>
-            <div className="font-display text-sm font-medium text-[#202020] dark:text-[#F4F3EF] truncate">
-              {activeEventId === 'auto'
-                ? resolvedEvent
-                  ? `Detected: ${resolvedEvent.title}`
-                  : 'Any Event QR Pass'
-                : eventOptions.find((e) => e.id === activeEventId)?.title || resolvedEvent?.title || 'Selected Event'}
+
+            {result.detail && (
+              <p className="text-xs text-white/75 leading-snug">
+                {result.detail}
+              </p>
+            )}
+
+            {result.resolvedEvent && activeEventId === 'auto' && (
+              <div className="pt-1 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1 text-[11px] text-white/70 truncate">
+                  <MapPin className="h-3 w-3 shrink-0" />
+                  <span className="truncate">{result.resolvedEvent.title}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleSwitchEvent(result.resolvedEvent!.id)}
+                  className="shrink-0 rounded-lg bg-[#C51E2E] px-2.5 py-1 text-[11px] font-semibold text-white border-0 cursor-pointer"
+                >
+                  Lock Gate to Event
+                </button>
+              </div>
+            )}
+
+            {result.offlineQueued && (
+              <div className="inline-flex items-center gap-1 text-[11px] text-emerald-300">
+                <Clock className="h-3 w-3" />
+                <span>Queued offline for cloud sync</span>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col h-[100dvh] w-full bg-[#0B0C0E] text-white overflow-hidden select-none">
+      {/* 1. COMPACT TERMINAL HEADER */}
+      <header className="shrink-0 flex items-center justify-between gap-2 px-3 sm:px-5 pb-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] border-b border-white/10 bg-[#141518]">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <Link
+            href={backHref}
+            className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] rounded-xl border border-white/10 bg-[#0B0C0E] text-white/85 hover:text-white no-underline shrink-0"
+            aria-label="Back"
+          >
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
+          <div className="min-w-0">
+            <div className="text-sm font-semibold tracking-tight text-white truncate">
+              Gate Scanner
+            </div>
+            <div className="text-[11px] text-white/60 tabular-nums">
+              Checked in: <span className="text-white font-semibold">{stats.checkedIn}/{stats.total}</span>
             </div>
           </div>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={toggleSound}
+            className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-xl border border-white/10 bg-[#0B0C0E] text-xs font-medium text-white/85 hover:text-white cursor-pointer"
+            aria-label={soundOn ? 'Mute scanner sound' : 'Turn scanner sound on'}
+          >
+            {soundOn ? <Volume2 className="h-4 w-4 text-white" /> : <VolumeX className="h-4 w-4 text-white/50" />}
+            <span className="hidden sm:inline">{soundOn ? 'Sound On' : 'Muted'}</span>
+          </button>
+
+          <div
+            className={`inline-flex items-center gap-1.5 min-h-[44px] px-2.5 sm:px-3 rounded-xl border text-xs font-medium ${
+              isOffline
+                ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
+                : 'border-white/10 bg-[#0B0C0E] text-emerald-400'
+            }`}
+          >
+            {isOffline ? <WifiOff className="h-3.5 w-3.5" /> : <Wifi className="h-3.5 w-3.5" />}
+            <span className="hidden sm:inline">{isOffline ? 'Offline' : 'Online'}</span>
+          </div>
+        </div>
+      </header>
+
+      {/* 2. MOBILE COMPACT CONTROL STRIP (< 1024px) */}
+      <div className="lg:hidden shrink-0 border-b border-white/10 bg-[#141518] px-3 py-2 space-y-2">
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setEventSheetOpen(true)}
+            className="flex-1 min-w-0 min-h-[44px] flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0B0C0E] px-3 text-left text-xs font-medium text-white cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-1.5 min-w-0">
+              {activeEventId === 'auto' && <Sparkles className="h-3.5 w-3.5 text-[#C51E2E] shrink-0" />}
+              <span className="truncate">{activeEventTitle}</span>
+            </span>
+            <ChevronDown className="h-4 w-4 text-white/50 shrink-0" />
+          </button>
 
           <select
-            aria-label="Toggle scanner event"
-            value={activeEventId}
-            onChange={(e) => handleSwitchEvent(e.target.value)}
-            className="rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-[#F4F3EF] dark:bg-[#171614] px-3 py-1.5 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] max-w-[165px] truncate focus:border-[#C51E2E] focus:outline-none cursor-pointer"
+            aria-label="Event Day"
+            value={selectedDay}
+            onChange={(e) => setSelectedDay(Number(e.target.value))}
+            className="min-h-[44px] rounded-xl border border-white/10 bg-[#0B0C0E] px-2.5 text-xs font-semibold text-white cursor-pointer focus:border-[#C51E2E] focus:outline-none"
           >
-            <option value="auto">Auto-Detect (Any)</option>
-            {eventOptions.map((ev) => (
-              <option key={ev.id} value={ev.id}>
-                {ev.title}
+            {[1, 2, 3, 4, 5].map((day) => (
+              <option key={day} value={day} className="bg-[#141518] text-white">
+                Day {day}
               </option>
             ))}
           </select>
         </div>
 
-        {/* Scrollable Event Toggle Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <button
-            type="button"
-            onClick={() => handleSwitchEvent('auto')}
-            className={`m-0 border-0 inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-              activeEventId === 'auto'
-                ? 'bg-[#C51E2E] text-white'
-                : 'bg-[#EAE7E0] dark:bg-[#2A2825] text-[#4C4943] dark:text-[#D5D1C9] hover:text-[#202020]'
-            }`}
-          >
-            <Sparkles className="h-3 w-3" />
-            <span>Auto-Detect</span>
-          </button>
-
-          {eventOptions.map((ev) => {
-            const isSel = activeEventId === ev.id;
-            return (
-              <button
-                key={ev.id}
-                type="button"
-                onClick={() => handleSwitchEvent(ev.id)}
-                className={`m-0 border-0 rounded-full px-3 py-1 text-[11px] font-medium whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                  isSel
-                    ? 'bg-[#242424] text-[#FCFBF8] dark:bg-[#F4F3EF] dark:text-[#202020]'
-                    : 'bg-[#F4F3EF] dark:bg-[#171614] text-[#777570] dark:text-[#A39E96] hover:text-[#202020]'
-                }`}
-              >
-                {ev.title}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* 1. TOP STATUS & QUICK MODE BAR */}
-      <div className="flex items-center justify-between gap-2 rounded-[18px] border border-black/[0.06] dark:border-white/[0.08] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-2 shadow-xs">
-        {/* Mode Selector Tabs */}
-        <div className="inline-flex rounded-xl bg-[var(--surface-subtle)] p-1">
-          <button
-            type="button"
-            onClick={() => {
-              setMode('admission');
-              setResult(null);
-            }}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
-              mode === 'admission'
-                ? 'bg-[#C01E30] text-white shadow-xs'
-                : 'text-[var(--text-secondary)] hover:text-[var(--color-2-mood)]'
-            }`}
-          >
-            <Ticket className="h-3.5 w-3.5" />
-            <span>Admission</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode('food');
-              setResult(null);
-            }}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-all ${
-              mode === 'food'
-                ? 'bg-emerald-600 text-white shadow-xs'
-                : 'text-[var(--text-secondary)] hover:text-[var(--color-2-mood)]'
-            }`}
-          >
-            <UtensilsCrossed className="h-3.5 w-3.5" />
-            <span>Meals</span>
-          </button>
-        </div>
-
-        {/* Checked In Count & Network Status */}
-        <div className="flex items-center gap-2 pr-1 text-xs">
-          <div className="flex items-center gap-1 text-[var(--color-2-mood)] font-bold">
-            <span className="text-[11px] text-[var(--text-muted)] font-normal">Checked in:</span>
-            <span>{stats.checkedIn}/{stats.total}</span>
-          </div>
-
-          <div
-            className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-              isOffline
-                ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
-                : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-            }`}
-            title={isOffline ? 'Weak network - caching locally' : 'Live server connected'}
-          >
-            {isOffline ? <WifiOff className="h-3 w-3" /> : <Wifi className="h-3 w-3" />}
-            <span className="hidden sm:inline">{isOffline ? 'Offline' : 'Online'}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. THE CAMERA SCANNER VIEWFINDER - FIRST THING THE VOLUNTEER SEES */}
-      <div className="relative overflow-hidden rounded-2xl border-2 border-[var(--border-hairline)] bg-black shadow-lg">
-        {/* Video Screen container */}
-        <div className="relative w-full aspect-[4/3] sm:aspect-video overflow-hidden bg-neutral-950 flex items-center justify-center">
-          {/* Video element with native playsInline, muted and onPlaying events */}
-          <video
-            ref={videoRef}
-            muted
-            playsInline
-            autoPlay
-            onPlaying={() => setCameraOn(true)}
-            className={`w-full h-full object-cover transition-opacity duration-300 ${
-              cameraOn ? 'opacity-100' : 'opacity-0 absolute pointer-events-none'
-            }`}
-          />
-
-          {/* Active Viewfinder Reticle Overlay */}
-          {cameraOn && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none p-4">
-              {/* Target Scan Reticle */}
-              <div className="relative h-48 w-48 sm:h-56 sm:w-56 rounded-2xl border-2 border-emerald-400/70 shadow-[0_0_24px_rgba(16,185,129,0.25)] flex flex-col items-center justify-between p-2">
-                {/* Corner Accents */}
-                <span className="absolute -top-1 -left-1 h-4 w-4 border-t-4 border-l-4 border-emerald-400 rounded-tl-md" />
-                <span className="absolute -top-1 -right-1 h-4 w-4 border-t-4 border-r-4 border-emerald-400 rounded-tr-md" />
-                <span className="absolute -bottom-1 -left-1 h-4 w-4 border-b-4 border-l-4 border-emerald-400 rounded-bl-md" />
-                <span className="absolute -bottom-1 -right-1 h-4 w-4 border-b-4 border-r-4 border-emerald-400 rounded-br-md" />
-
-                {/* Laser animation bar */}
-                <div className="w-full h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent animate-pulse my-auto" />
-
-                <span className="text-[11px] font-semibold text-emerald-300 bg-black/70 px-2.5 py-0.5 rounded-full border border-emerald-500/30">
-                  Align QR Inside Box
-                </span>
-              </div>
-            </div>
-          )}
-
-          {/* Camera Controls Overlay (Top Buttons) */}
-          {cameraOn && (
-            <div className="absolute top-2.5 right-2.5 flex items-center gap-2 z-10">
-              {hasTorch && (
-                <button
-                  type="button"
-                  onClick={() => void toggleTorch()}
-                  className={`rounded-full p-2.5 backdrop-blur-md transition-all ${
-                    torchOn
-                      ? 'bg-amber-500 text-black shadow-md'
-                      : 'bg-black/60 text-white hover:bg-black/80 border border-white/20'
-                  }`}
-                  title={torchOn ? 'Turn Off Flashlight' : 'Turn On Flashlight'}
-                >
-                  {torchOn ? <FlashlightOff className="h-4 w-4" /> : <Flashlight className="h-4 w-4" />}
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => void switchFacingMode()}
-                className="rounded-full bg-black/60 p-2.5 text-white hover:bg-black/80 backdrop-blur-md transition-all border border-white/20"
-                title="Flip to front/back camera"
-              >
-                <SwitchCamera className="h-4 w-4" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => void toggleCamera()}
-                className="rounded-full bg-rose-600/90 p-2.5 text-white hover:bg-rose-700 backdrop-blur-md transition-all shadow-md"
-                title="Stop Camera"
-              >
-                <CameraOff className="h-4 w-4" />
-              </button>
-            </div>
-          )}
-
-          {/* Placeholder / Permission Request Screen when camera is not running */}
-          {!cameraOn && (
-            <div className="relative z-10 flex flex-col items-center justify-center p-6 text-center max-w-sm">
-              <div className="h-16 w-16 rounded-2xl bg-white/10 flex items-center justify-center mb-3 border border-white/10 text-white">
-                {isRequestingCamera ? (
-                  <Loader2 className="h-8 w-8 animate-spin text-emerald-400" />
-                ) : (
-                  <Camera className="h-8 w-8 text-emerald-400" />
-                )}
-              </div>
-
-              <h3 className="text-base font-bold text-white mb-1">
-                {isRequestingCamera ? 'Accessing Camera…' : 'Camera Scanner Ready'}
-              </h3>
-
-              <p className="text-xs text-gray-300 mb-4 leading-relaxed">
-                {cameraError ? (
-                  <span className="text-rose-300 font-medium">{cameraError}</span>
-                ) : (
-                  'Point your phone camera at an attendee’s ticket QR code to check them in instantly.'
-                )}
-              </p>
-
-              <button
-                type="button"
-                onClick={() => void startCamera(facingMode)}
-                disabled={isRequestingCamera}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-xs sm:text-sm font-bold text-white shadow-lg hover:bg-emerald-500 active:scale-95 transition-all min-h-[46px]"
-              >
-                {isRequestingCamera ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Camera className="h-4 w-4" />
-                )}
-                <span>{cameraError ? 'Allow Camera Permission & Retry' : 'Tap to Start Camera'}</span>
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Viewfinder Bottom Bar: Quick Snap Photo Fallback */}
-        <div className="flex items-center justify-between px-3 py-2 bg-neutral-900 border-t border-neutral-800 text-[11px] text-gray-400">
-          <div className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>High-Speed QR Scanner</span>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1 font-semibold text-emerald-400 hover:text-emerald-300 transition-colors"
-          >
-            <ImageIcon className="h-3.5 w-3.5" />
-            <span>Snap / Upload Photo</span>
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            onChange={handlePhotoCapture}
-            className="hidden"
-          />
-        </div>
-      </div>
-
-      {/* 3. INSTANT SCAN FEEDBACK BANNER (Appears immediately below camera) */}
-      {result && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`relative rounded-2xl border p-4 transition-all shadow-md animate-in fade-in duration-200 ${
-            result.ok
-              ? 'border-emerald-500/40 bg-emerald-500/15'
-              : result.isAlreadyRedeemed
-              ? 'border-rose-500/40 bg-rose-500/15'
-              : 'border-amber-500/40 bg-amber-500/15'
-          }`}
-        >
-          <button
-            type="button"
-            onClick={() => setResult(null)}
-            className="absolute top-2.5 right-2.5 rounded-full p-1 text-[var(--text-muted)] hover:text-[var(--color-2-mood)] transition-colors"
-            title="Dismiss notification"
-          >
-            <X className="h-4 w-4" />
-          </button>
-
-          <div className="flex items-start gap-3 pr-6">
-            {result.ok ? (
-              <CheckCircle2 className="h-6 w-6 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-            ) : result.isAlreadyRedeemed ? (
-              <ShieldAlert className="h-6 w-6 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
-            ) : (
-              <AlertTriangle className="h-6 w-6 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-            )}
-
-            <div className="space-y-1">
-              <h4
-                className={`text-sm sm:text-base font-bold ${
-                  result.ok
-                    ? 'text-emerald-800 dark:text-emerald-200'
-                    : result.isAlreadyRedeemed
-                    ? 'text-rose-800 dark:text-rose-200'
-                    : 'text-amber-800 dark:text-amber-200'
-                }`}
-              >
-                {result.message}
-              </h4>
-
-              {result.detail && (
-                <p className="text-xs text-[var(--color-2-mood)] font-medium">
-                  {result.detail}
-                </p>
-              )}
-
-              {result.resolvedEvent && (
-                <div className="mt-1.5 flex flex-wrap items-center gap-2 rounded-[12px] bg-[#FCFBF8]/85 dark:bg-[#1E1D1B]/85 px-2.5 py-1.5 text-[11px] border border-black/[0.06] dark:border-white/[0.08]">
-                  <span className="font-semibold text-[#202020] dark:text-[#F4F3EF]">
-                    {result.resolvedEvent.title}
-                  </span>
-                  {result.resolvedEvent.venue && (
-                    <span className="inline-flex items-center gap-1 text-[#777570]">
-                      <MapPin className="h-3 w-3" />
-                      {result.resolvedEvent.venue}
-                    </span>
-                  )}
-                  {activeEventId === 'auto' && (
-                    <button
-                      type="button"
-                      onClick={() => handleSwitchEvent(result.resolvedEvent!.id)}
-                      className="m-0 border-0 ml-auto rounded-full bg-[#242424] px-2.5 py-0.5 text-[10px] font-medium text-white cursor-pointer"
-                    >
-                      Lock Gate to Event
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {result.offlineQueued && (
-                <div className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
-                  <Clock className="h-3 w-3" />
-                  <span>Will sync to cloud automatically when network resumes.</span>
-                </div>
-              )}
-
-              {result.isAlreadyRedeemed && (
-                <div className="mt-1.5 inline-flex items-center gap-1 rounded-lg bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">
-                  <XCircle className="h-3 w-3" />
-                  <span>
-                    {result.mealTitle
-                      ? `REPEAT SCAN DENIED: ${result.mealTitle} already redeemed.`
-                      : 'REPEAT SCAN DENIED: Already marked as attended.'}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 3b. EVENT DAY SELECTOR */}
-      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface)] p-2">
-        <span className="text-[11px] font-bold text-[var(--text-muted)] mr-1 uppercase">
-          Event Day:
-        </span>
-        {[1, 2, 3, 4, 5].map((day) => {
-          const isSel = selectedDay === day;
-          return (
+        <div className="flex items-center gap-2">
+          <div className="grid grid-cols-2 flex-1 rounded-xl bg-[#0B0C0E] p-1 border border-white/10">
             <button
-              key={day}
               type="button"
-              onClick={() => setSelectedDay(day)}
-              className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-all min-h-[34px] ${
-                isSel
-                  ? 'bg-[#C51E2E]/15 text-[#C51E2E] border border-[#C51E2E]/40'
-                  : 'text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] border border-transparent'
+              onClick={() => {
+                setMode('admission');
+                setResult(null);
+              }}
+              className={`min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold border-0 cursor-pointer transition-colors ${
+                mode === 'admission' ? 'bg-[#C51E2E] text-white' : 'bg-transparent text-white/65'
               }`}
             >
-              Day {day}
+              <Ticket className="h-3.5 w-3.5" />
+              <span>Admission</span>
             </button>
-          );
-        })}
-      </div>
+            <button
+              type="button"
+              onClick={() => {
+                setMode('food');
+                setResult(null);
+              }}
+              className={`min-h-[36px] inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold border-0 cursor-pointer transition-colors ${
+                mode === 'food' ? 'bg-[#C51E2E] text-white' : 'bg-transparent text-white/65'
+              }`}
+            >
+              <UtensilsCrossed className="h-3.5 w-3.5" />
+              <span>Meals</span>
+            </button>
+          </div>
+        </div>
 
-      {/* 4. MEAL SESSION FILTER PILLS (When in Food mode) */}
-      {mode === 'food' && (
-        <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface)] p-2">
-          <span className="text-[11px] font-bold text-[var(--text-muted)] mr-1 uppercase">
-            Active Meal:
-          </span>
-          {(['all', 'breakfast', 'lunch', 'high_tea', 'dinner'] as const).map((m) => {
-            const isSel = selectedMeal === m;
-            return (
+        {mode === 'food' && (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {(['all', 'breakfast', 'lunch', 'high_tea', 'dinner'] as const).map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setSelectedMeal(m)}
-                className={`rounded-lg px-2.5 py-1 text-xs font-semibold capitalize transition-all min-h-[34px] ${
-                  isSel
-                    ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40'
-                    : 'text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] border border-transparent'
+                className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-semibold capitalize border cursor-pointer ${
+                  selectedMeal === m
+                    ? 'border-[#C51E2E] bg-[#C51E2E]/20 text-white'
+                    : 'border-white/10 bg-[#0B0C0E] text-white/65'
                 }`}
               >
-                {m === 'all' ? 'All' : m.replace('_', ' ')}
+                {m === 'all' ? 'All Meals' : m.replace('_', ' ')}
               </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* 5. MANUAL TOKEN INPUT & BACKUP CHECK-IN FORM */}
-      <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-3.5 sm:p-4 shadow-xs">
-        <form onSubmit={handleSubmit} className="space-y-3">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-semibold text-[var(--text-secondary)]">
-              Manual Ticket Code Input
-            </label>
-            <span className="text-[10px] text-[var(--text-muted)]">
-              (Use if attendee phone screen is cracked)
-            </span>
-          </div>
-
-          <div className="flex gap-2">
-            <div className="relative flex-1">
-              <input
-                type="text"
-                value={tokenInput}
-                onChange={(e) => setTokenInput(e.target.value)}
-                placeholder={
-                  mode === 'food'
-                    ? 'Paste coupon token…'
-                    : 'Type Ticket Code (e.g. EDC-AITR-…)'
-                }
-                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3.5 py-2.5 pr-9 text-xs sm:text-sm text-[var(--color-2-mood)] placeholder:text-[var(--text-muted)] focus:border-[#C01E30] focus:outline-none focus:ring-1 focus:ring-[#C01E30]"
-              />
-              <QrCode className="absolute right-3 top-3 h-4 w-4 text-[var(--text-muted)] pointer-events-none" />
-            </div>
-
-            <button
-              type="submit"
-              disabled={busy || !tokenInput.trim()}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-xl px-4 py-2.5 text-xs sm:text-sm font-bold text-white transition-all disabled:opacity-50 min-h-[42px] ${
-                mode === 'food'
-                  ? 'bg-emerald-600 hover:bg-emerald-700'
-                  : 'bg-[#C01E30] hover:bg-[#a01828]'
-              }`}
-            >
-              {busy ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <CheckCircle2 className="h-4 w-4" />
-              )}
-              <span>Verify</span>
-            </button>
-          </div>
-        </form>
-
-        {/* Sync Offline Queue Button if items exist */}
-        {offlineQueue.length > 0 && (
-          <div className="mt-3 pt-2.5 border-t border-[var(--border-hairline)] flex items-center justify-between text-xs">
-            <span className="text-amber-600 dark:text-amber-400 font-medium">
-              {offlineQueue.length} check-in(s) stored locally
-            </span>
-            <button
-              type="button"
-              onClick={() => void syncOfflineQueue()}
-              disabled={syncingQueue || isOffline}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500/15 px-3 py-1 font-bold text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 transition-all disabled:opacity-50"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${syncingQueue ? 'animate-spin' : ''}`} />
-              <span>{syncingQueue ? 'Syncing…' : 'Sync to Cloud Now'}</span>
-            </button>
+            ))}
           </div>
         )}
       </div>
+
+      {/* 3. MAIN SPLIT AREA: VIEWFINDER (LEFT/CENTER) + DESKTOP OPERATIONS PANEL (RIGHT) */}
+      <div className="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-[1fr_380px] xl:grid-cols-[1fr_420px]">
+        {/* CAMERA VIEWFINDER PANE */}
+        <div className="relative flex-1 min-h-0 flex flex-col bg-[#0B0C0E] overflow-hidden">
+          <div className="relative flex-1 min-h-0 flex items-center justify-center overflow-hidden">
+            <video
+              ref={videoRef}
+              muted
+              playsInline
+              autoPlay
+              onPlaying={() => setCameraOn(true)}
+              className={`w-full h-full object-cover transition-opacity duration-200 ${
+                cameraOn ? 'opacity-100' : 'opacity-0 absolute pointer-events-none'
+              }`}
+            />
+
+            {/* Subtle Viewfinder Vignette & White Corner Brackets */}
+            {cameraOn && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none p-4">
+                <div className="relative h-52 w-52 sm:h-64 sm:w-64 rounded-2xl shadow-[0_0_0_9999px_rgba(0,0,0,0.42)] flex flex-col items-center justify-between p-3">
+                  <span className="absolute top-0 left-0 h-6 w-6 border-t-[3px] border-l-[3px] border-white rounded-tl-xl" />
+                  <span className="absolute top-0 right-0 h-6 w-6 border-t-[3px] border-r-[3px] border-white rounded-tr-xl" />
+                  <span className="absolute bottom-0 left-0 h-6 w-6 border-b-[3px] border-l-[3px] border-white rounded-bl-xl" />
+                  <span className="absolute bottom-0 right-0 h-6 w-6 border-b-[3px] border-r-[3px] border-white rounded-br-xl" />
+
+                  <div className="w-full h-[1.5px] bg-white/70 animate-pulse my-auto" />
+                </div>
+
+                <span className="mt-4 rounded-full bg-[#0B0C0E]/80 border border-white/10 px-3 py-1 text-xs font-medium text-white/90">
+                  Scan attendee QR code
+                </span>
+              </div>
+            )}
+
+            {/* Floating Camera Controls (Torch / Flip / Stop) */}
+            {cameraOn && (
+              <div className="absolute top-3 right-3 flex items-center gap-2 z-10">
+                {hasTorch && (
+                  <button
+                    type="button"
+                    onClick={() => void toggleTorch()}
+                    className={`min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border transition-colors cursor-pointer ${
+                      torchOn
+                        ? 'border-amber-400 bg-amber-400 text-black'
+                        : 'border-white/15 bg-[#141518]/90 text-white hover:bg-[#141518]'
+                    }`}
+                    title={torchOn ? 'Turn Off Flashlight' : 'Turn On Flashlight'}
+                  >
+                    {torchOn ? <FlashlightOff className="h-4 w-4" /> : <Flashlight className="h-4 w-4" />}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => void switchFacingMode()}
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-white/15 bg-[#141518]/90 text-white hover:bg-[#141518] cursor-pointer"
+                  title="Flip Camera"
+                >
+                  <SwitchCamera className="h-4 w-4" />
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => void toggleCamera()}
+                  className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-xl border border-[#C51E2E]/60 bg-[#C51E2E] text-white cursor-pointer"
+                  title="Stop Camera"
+                >
+                  <CameraOff className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+
+            {/* Placeholder when Camera is Off */}
+            {!cameraOn && (
+              <div className="relative z-10 flex flex-col items-center justify-center p-6 text-center max-w-sm">
+                <div className="h-14 w-14 rounded-2xl bg-[#141518] border border-white/10 flex items-center justify-center mb-3 text-white">
+                  {isRequestingCamera ? (
+                    <Loader2 className="h-6 w-6 animate-spin text-white" />
+                  ) : (
+                    <Camera className="h-6 w-6 text-white/85" />
+                  )}
+                </div>
+
+                <h3 className="text-base font-semibold text-white mb-1">
+                  {isRequestingCamera ? 'Starting Camera…' : 'Camera Ready'}
+                </h3>
+
+                <p className="text-xs text-white/65 mb-4 leading-relaxed">
+                  {cameraError ? (
+                    <span className="text-[#F87171]">{cameraError}</span>
+                  ) : (
+                    'Point camera at an attendee QR ticket to verify instantly.'
+                  )}
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => void startCamera(facingMode)}
+                  disabled={isRequestingCamera}
+                  className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#C51E2E] px-5 py-2.5 text-sm font-semibold text-white border-0 cursor-pointer disabled:opacity-50"
+                >
+                  {isRequestingCamera ? <Loader2 className="h-4 w-4 animate-spin" /> : <Camera className="h-4 w-4" />}
+                  <span>{cameraError ? 'Retry Camera' : 'Start Camera'}</span>
+                </button>
+              </div>
+            )}
+
+            {/* Mobile Instant Scan Feedback Banner (Overlays bottom edge of viewfinder without layout shift) */}
+            {result && (
+              <div className="lg:hidden absolute inset-x-3 bottom-3 z-20">
+                {renderFeedbackCard(true)}
+              </div>
+            )}
+          </div>
+
+          {/* Desktop Viewfinder Footer */}
+          <div className="hidden lg:flex items-center justify-between px-4 py-2.5 border-t border-white/10 bg-[#141518] text-xs text-white/65">
+            <div className="flex items-center gap-2">
+              <span className={`h-2 w-2 rounded-full ${cameraOn ? 'bg-emerald-400' : 'bg-white/30'}`} />
+              <span>High-Speed QR Scanner</span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="min-h-[36px] inline-flex items-center gap-1.5 rounded-lg border border-white/10 bg-[#0B0C0E] px-3 py-1.5 text-xs font-medium text-white hover:border-white/25 cursor-pointer"
+            >
+              <ImageIcon className="h-3.5 w-3.5" />
+              <span>Upload QR</span>
+            </button>
+          </div>
+        </div>
+
+        {/* DESKTOP OPERATIONS SIDE PANEL (>= 1024px) */}
+        <aside className="hidden lg:flex lg:flex-col lg:justify-between bg-[#141518] border-l border-white/10 p-5 overflow-y-auto gap-4">
+          <div className="space-y-4">
+            {/* Event Selector + Day Selector */}
+            <div className="space-y-2.5">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-white/50">
+                Active Event Gate
+              </label>
+              <button
+                type="button"
+                onClick={() => setEventSheetOpen(true)}
+                className="w-full min-h-[44px] flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0B0C0E] px-3.5 text-left text-sm font-medium text-white hover:border-white/25 cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2 min-w-0">
+                  {activeEventId === 'auto' && <Sparkles className="h-4 w-4 text-[#C51E2E] shrink-0" />}
+                  <span className="truncate">{activeEventTitle}</span>
+                </span>
+                <ChevronDown className="h-4 w-4 text-white/50 shrink-0" />
+              </button>
+
+              <div className="flex items-center gap-1.5">
+                {[1, 2, 3, 4, 5].map((day) => (
+                  <button
+                    key={day}
+                    type="button"
+                    onClick={() => setSelectedDay(day)}
+                    className={`flex-1 min-h-[36px] rounded-lg text-xs font-semibold border cursor-pointer transition-colors ${
+                      selectedDay === day
+                        ? 'border-[#C51E2E] bg-[#C51E2E]/15 text-white'
+                        : 'border-white/10 bg-[#0B0C0E] text-white/60 hover:text-white'
+                    }`}
+                  >
+                    Day {day}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Mode Toggle */}
+            <div className="space-y-2">
+              <div className="grid grid-cols-2 rounded-xl bg-[#0B0C0E] p-1 border border-white/10">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('admission');
+                    setResult(null);
+                  }}
+                  className={`min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold border-0 cursor-pointer ${
+                    mode === 'admission' ? 'bg-[#C51E2E] text-white' : 'bg-transparent text-white/65 hover:text-white'
+                  }`}
+                >
+                  <Ticket className="h-3.5 w-3.5" />
+                  <span>Admission</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMode('food');
+                    setResult(null);
+                  }}
+                  className={`min-h-[40px] inline-flex items-center justify-center gap-1.5 rounded-lg text-xs font-semibold border-0 cursor-pointer ${
+                    mode === 'food' ? 'bg-[#C51E2E] text-white' : 'bg-transparent text-white/65 hover:text-white'
+                  }`}
+                >
+                  <UtensilsCrossed className="h-3.5 w-3.5" />
+                  <span>Meals</span>
+                </button>
+              </div>
+
+              {mode === 'food' && (
+                <div className="flex flex-wrap gap-1.5">
+                  {(['all', 'breakfast', 'lunch', 'high_tea', 'dinner'] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setSelectedMeal(m)}
+                      className={`rounded-lg px-2.5 py-1.5 text-[11px] font-semibold capitalize border cursor-pointer ${
+                        selectedMeal === m
+                          ? 'border-[#C51E2E] bg-[#C51E2E]/20 text-white'
+                          : 'border-white/10 bg-[#0B0C0E] text-white/65 hover:text-white'
+                      }`}
+                    >
+                      {m === 'all' ? 'All Meals' : m.replace('_', ' ')}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Latest Scan Feedback Card */}
+            <div className="space-y-2">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-white/50">
+                Latest Scan
+              </div>
+              {result ? (
+                renderFeedbackCard(false)
+              ) : (
+                <div className="rounded-xl border border-white/10 bg-[#0B0C0E] p-4 text-xs text-white/50">
+                  Waiting for next QR scan or manual ticket code…
+                </div>
+              )}
+            </div>
+
+            {/* Recent 3 Scans */}
+            {recentScans.length > 0 && (
+              <div className="space-y-1.5">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-white/50">
+                  Recent Activity
+                </div>
+                <div className="divide-y divide-white/10 rounded-xl border border-white/10 bg-[#0B0C0E]">
+                  {recentScans.map((item) => (
+                    <div key={item.id} className="flex items-center justify-between gap-2 px-3 py-2 text-xs">
+                      <span className="truncate text-white/85 font-medium">{item.message}</span>
+                      <span className="shrink-0 text-[10px] text-white/45 tabular-nums">{item.time}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Inline Manual Ticket Input + Offline Sync */}
+          <div className="space-y-3 pt-3 border-t border-white/10">
+            <form onSubmit={handleSubmit} className="space-y-2">
+              <label className="block text-[11px] font-semibold uppercase tracking-wider text-white/50">
+                Manual Ticket Code
+              </label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={tokenInput}
+                  onChange={(e) => setTokenInput(e.target.value)}
+                  placeholder={mode === 'food' ? 'Coupon token…' : 'EDC-AITR-…'}
+                  className="flex-1 min-w-0 min-h-[44px] rounded-xl border border-white/10 bg-[#0B0C0E] px-3 text-sm text-white placeholder:text-white/40 focus:border-[#C51E2E] focus:outline-none"
+                />
+                <button
+                  type="submit"
+                  disabled={busy || !tokenInput.trim()}
+                  className="min-h-[44px] px-4 rounded-xl bg-[#C51E2E] text-sm font-semibold text-white border-0 cursor-pointer disabled:opacity-50"
+                >
+                  {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Verify'}
+                </button>
+              </div>
+            </form>
+
+            {offlineQueue.length > 0 && (
+              <button
+                type="button"
+                onClick={() => void syncOfflineQueue()}
+                disabled={syncingQueue || isOffline}
+                className="w-full min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 text-xs font-semibold text-amber-300 cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${syncingQueue ? 'animate-spin' : ''}`} />
+                <span>{syncingQueue ? 'Syncing…' : `Sync Offline Queue (${offlineQueue.length})`}</span>
+              </button>
+            )}
+          </div>
+        </aside>
+      </div>
+
+      {/* 4. MOBILE COMPACT BOTTOM ACTION BAR (< 1024px) */}
+      <div className="lg:hidden shrink-0 border-t border-white/10 bg-[#141518] px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] space-y-2">
+        {offlineQueue.length > 0 && (
+          <button
+            type="button"
+            onClick={() => void syncOfflineQueue()}
+            disabled={syncingQueue || isOffline}
+            className="w-full min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 text-xs font-semibold text-amber-300 cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${syncingQueue ? 'animate-spin' : ''}`} />
+            <span>{syncingQueue ? 'Syncing…' : `Sync Offline Queue (${offlineQueue.length})`}</span>
+          </button>
+        )}
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-[#0B0C0E] text-xs font-semibold text-white cursor-pointer"
+          >
+            <ImageIcon className="h-4 w-4" />
+            <span>Upload QR</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setManualSheetOpen(true)}
+            className="min-h-[44px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#C51E2E] text-xs font-semibold text-white border-0 cursor-pointer"
+          >
+            <Keyboard className="h-4 w-4" />
+            <span>Manual Entry</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Hidden Photo Capture / Upload Input */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        onChange={handlePhotoCapture}
+        className="hidden"
+      />
+
+      {/* SEARCHABLE EVENT SELECTOR SHEET / MODAL */}
+      {eventSheetOpen && (
+        <div
+          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center bg-black/75 p-0 sm:p-4"
+          onClick={() => setEventSheetOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full sm:max-w-md max-h-[82dvh] flex flex-col rounded-t-2xl sm:rounded-2xl border border-white/10 bg-[#141518] text-white overflow-hidden"
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
+              <h3 className="text-sm font-semibold text-white">Select Event Gate</h3>
+              <button
+                type="button"
+                onClick={() => setEventSheetOpen(false)}
+                className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg bg-white/5 text-white/70 hover:text-white border-0 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="p-3 border-b border-white/10">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40" />
+                <input
+                  type="search"
+                  value={eventSearch}
+                  onChange={(e) => setEventSearch(e.target.value)}
+                  placeholder="Search active events…"
+                  className="w-full min-h-[42px] rounded-xl border border-white/10 bg-[#0B0C0E] pl-9 pr-3 text-sm text-white placeholder:text-white/40 focus:border-[#C51E2E] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto divide-y divide-white/10 pb-[env(safe-area-inset-bottom)]">
+              <button
+                type="button"
+                onClick={() => {
+                  handleSwitchEvent('auto');
+                  setEventSheetOpen(false);
+                }}
+                className={`w-full min-h-[48px] px-4 py-3 text-left flex items-center justify-between gap-2 border-0 cursor-pointer ${
+                  activeEventId === 'auto' ? 'bg-[#C51E2E]/15 text-white' : 'bg-transparent text-white/85 hover:bg-white/5'
+                }`}
+              >
+                <span className="inline-flex items-center gap-2 text-sm font-medium">
+                  <Sparkles className="h-4 w-4 text-[#C51E2E]" />
+                  <span>Auto-Detect (Any Event)</span>
+                </span>
+                {activeEventId === 'auto' && <span className="text-xs font-semibold text-[#C51E2E]">Active</span>}
+              </button>
+
+              {filteredEventOptions.map((ev) => (
+                <button
+                  key={ev.id}
+                  type="button"
+                  onClick={() => {
+                    handleSwitchEvent(ev.id);
+                    setEventSheetOpen(false);
+                  }}
+                  className={`w-full min-h-[48px] px-4 py-3 text-left flex items-center justify-between gap-2 border-0 cursor-pointer ${
+                    activeEventId === ev.id ? 'bg-[#C51E2E]/15 text-white' : 'bg-transparent text-white/85 hover:bg-white/5'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium truncate">{ev.title}</div>
+                    {ev.venue && <div className="text-xs text-white/50 truncate">{ev.venue}</div>}
+                  </div>
+                  {activeEventId === ev.id && <span className="text-xs font-semibold text-[#C51E2E] shrink-0">Locked</span>}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MOBILE MANUAL ENTRY BOTTOM SHEET */}
+      {manualSheetOpen && (
+        <div
+          className="lg:hidden fixed inset-0 z-[60] flex items-end justify-center bg-black/75"
+          onClick={() => setManualSheetOpen(false)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full rounded-t-2xl border-t border-white/10 bg-[#141518] p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] space-y-3"
+          >
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-white">Manual Ticket Entry</h3>
+              <button
+                type="button"
+                onClick={() => setManualSheetOpen(false)}
+                className="min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg bg-white/5 text-white/70 border-0 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-3">
+              <div className="relative">
+                <input
+                  type="text"
+                  autoFocus
+                  value={tokenInput}
+                  onChange={(e) => setTokenInput(e.target.value)}
+                  placeholder={mode === 'food' ? 'Paste coupon token…' : 'Type Ticket Code (e.g. EDC-AITR-…)'}
+                  className="w-full min-h-[46px] rounded-xl border border-white/10 bg-[#0B0C0E] px-3.5 pr-10 text-sm text-white placeholder:text-white/40 focus:border-[#C51E2E] focus:outline-none"
+                />
+                <QrCode className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/40 pointer-events-none" />
+              </div>
+
+              <button
+                type="submit"
+                disabled={busy || !tokenInput.trim()}
+                className="w-full min-h-[46px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#C51E2E] text-sm font-semibold text-white border-0 cursor-pointer disabled:opacity-50"
+              >
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+                <span>Verify</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

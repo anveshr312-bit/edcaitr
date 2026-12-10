@@ -272,7 +272,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
 
       {/* Editorial Header (Hidden on unified workspace dashboard routes which provide their own single topbar) */}
       {!isUnifiedWorkspaceShell && (
-      <header className={`sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--surface)] transition-colors ${pathname.includes('/checkin') ? 'hidden sm:block' : ''
+      <header className={`sticky top-0 z-40 border-b border-[var(--border-hairline)] bg-[var(--surface)] transition-colors ${pathname.includes('/checkin') ? 'hidden' : ''
         }`}>
         {navPendingHref && (
           <div
