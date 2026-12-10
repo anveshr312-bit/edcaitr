@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { X, Award, Mail, Check, ExternalLink, ArrowUpRight } from "lucide-react";
 import { getImageKitUrl } from "../../lib/media/imagekit";
@@ -42,7 +43,7 @@ export function MemberProfileModal({ member, onClose }: Props) {
     };
   }, [member, onClose]);
 
-  if (!member) return null;
+  if (!member || typeof document === "undefined") return null;
 
   const photo = member.avatarUrl
     ? getImageKitUrl(member.avatarUrl) || member.avatarUrl
@@ -78,7 +79,7 @@ export function MemberProfileModal({ member, onClose }: Props) {
     }
   };
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-[120] flex items-center justify-center p-4 pt-20 pb-8 sm:p-6 bg-black/80 backdrop-blur-md animate-in fade-in duration-200 overflow-y-auto"
       onClick={onClose}
@@ -194,7 +195,8 @@ export function MemberProfileModal({ member, onClose }: Props) {
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
