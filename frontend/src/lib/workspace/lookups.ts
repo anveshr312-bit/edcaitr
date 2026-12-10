@@ -54,7 +54,7 @@ const fetchSpocCandidatesCached = unstable_cache(
 
     const { data: profiles } = await admin
       .from('profiles')
-      .select('id, full_name, designation, email')
+      .select('id, full_name, designation')
       .in('id', userIds);
 
     const profileMap = new Map(
@@ -68,7 +68,6 @@ const fetchSpocCandidatesCached = unstable_cache(
       const p = profileMap.get(uid);
       const resolvedName =
         (p?.full_name ? String(p.full_name).trim() : '') ||
-        (p?.email ? String(p.email).split('@')[0] : '') ||
         'Core Member';
       byUser.set(uid, {
         id: uid,
@@ -82,7 +81,7 @@ const fetchSpocCandidatesCached = unstable_cache(
       a.full_name.localeCompare(b.full_name)
     );
   },
-  ['workspace-spoc-candidates-v3'],
+  ['workspace-spoc-candidates-v4'],
   { revalidate: 60, tags: [CACHE_TAGS.ORG_ROLES] }
 );
 

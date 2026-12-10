@@ -40,13 +40,13 @@ export default async function EventTeamsPage({
     getCachedOperationalTeams(),
     admin
       .from('event_team_members')
-      .select('id, user_id, team_code, is_coordinator, profiles!user_id(full_name, designation, email)')
+      .select('id, user_id, team_code, is_coordinator, profiles!user_id(full_name, designation)')
       .eq('event_id', id),
     getCachedSpocCandidates(),
     supabase.rpc('can_manage_event', { p_event_id: id, p_user_id: userId }),
     admin
       .from('event_spocs')
-      .select('id, user_id, is_primary, profiles!user_id(full_name, designation, email)')
+      .select('id, user_id, is_primary, profiles!user_id(full_name, designation)')
       .eq('event_id', id),
   ]);
 
@@ -61,7 +61,6 @@ export default async function EventTeamsPage({
     const resolvedName =
       p?.full_name?.trim() ||
       cand?.full_name?.trim() ||
-      (p?.email ? String(p.email).split('@')[0] : '') ||
       'Core Member';
     return {
       id: String(m.id),
@@ -80,7 +79,6 @@ export default async function EventTeamsPage({
     const resolvedName =
       p?.full_name?.trim() ||
       cand?.full_name?.trim() ||
-      (p?.email ? String(p.email).split('@')[0] : '') ||
       'Core Member';
     return {
       id: String(s.id),

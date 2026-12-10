@@ -29,7 +29,7 @@ export default async function ManageEventPage({
       supabase.from('events').select('*').eq('id', id).maybeSingle(),
       admin
         .from('event_spocs')
-        .select('user_id, is_primary, profiles!user_id(full_name, designation, email)')
+        .select('user_id, is_primary, profiles!user_id(full_name, designation)')
         .eq('event_id', id),
       supabase.from('event_guests').select('*').eq('event_id', id).order('display_order'),
       getCachedSpocCandidates(),
@@ -47,7 +47,6 @@ export default async function ManageEventPage({
     const resolvedName =
       p?.full_name?.trim() ||
       cand?.full_name?.trim() ||
-      (p?.email ? String(p.email).split('@')[0] : '') ||
       'Core Member';
     return {
       user_id: uid,
