@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { requireWorkspacePageAuth } from '../../../../../lib/analytics/workspacePageAuth';
+import { createAdminClient } from '../../../../../lib/auth/authorization';
 import { getMemberHeaderContext } from '../../../../../lib/analytics/serverAnalytics';
 import {
   getCachedOperationalTeams,
@@ -23,6 +24,7 @@ export default async function EventTeamsPage({
 }) {
   const { id } = await params;
   const { userId, supabase } = await requireWorkspacePageAuth();
+  const admin = createAdminClient();
 
   const [
     identity,
@@ -36,40 +38,56 @@ export default async function EventTeamsPage({
     getMemberHeaderContext(userId),
     supabase.from('events').select('id, title').eq('id', id).maybeSingle(),
     getCachedOperationalTeams(),
-    supabase
+    admin
       .from('event_team_members')
-      .select('id, user_id, team_code, is_coordinator, profiles!user_id(full_name, designation)')
+      .select('id, user_id, team_code, is_coordinator, profiles!user_id(full_name, designation, email)')
       .eq('event_id', id),
     getCachedSpocCandidates(),
     supabase.rpc('can_manage_event', { p_event_id: id, p_user_id: userId }),
-    supabase
+    admin
       .from('event_spocs')
-      .select('id, user_id, is_primary, profiles!user_id(full_name, designation)')
+      .select('id, user_id, is_primary, profiles!user_id(full_name, designation, email)')
       .eq('event_id', id),
   ]);
 
   if (!event) notFound();
 
+  const candidateMap = new Map(studentCandidates.map((c) => [c.id, c]));
+
   const normalizedMembers = (members ?? []).map((m) => {
     const p = Array.isArray(m.profiles) ? (m.profiles[0] ?? null) : (m.profiles ?? null);
+    const uid = String(m.user_id);
+    const cand = candidateMap.get(uid);
+    const resolvedName =
+      p?.full_name?.trim() ||
+      cand?.full_name?.trim() ||
+      (p?.email ? String(p.email).split('@')[0] : '') ||
+      'Core Member';
     return {
       id: String(m.id),
-      user_id: String(m.user_id),
+      user_id: uid,
       team_code: String(m.team_code),
       is_coordinator: Boolean(m.is_coordinator),
-      full_name: p?.full_name ? String(p.full_name) : 'Unnamed Member',
-      designation: p?.designation ? String(p.designation) : null,
+      full_name: resolvedName,
+      designation: p?.designation ? String(p.designation) : cand?.designation ?? null,
     };
   });
 
   const normalizedSpocs = (spocs ?? []).map((s) => {
     const p = Array.isArray(s.profiles) ? (s.profiles[0] ?? null) : (s.profiles ?? null);
+    const uid = String(s.user_id);
+    const cand = candidateMap.get(uid);
+    const resolvedName =
+      p?.full_name?.trim() ||
+      cand?.full_name?.trim() ||
+      (p?.email ? String(p.email).split('@')[0] : '') ||
+      'Core Member';
     return {
       id: String(s.id),
-      user_id: String(s.user_id),
+      user_id: uid,
       is_primary: Boolean(s.is_primary),
-      full_name: p?.full_name ? String(p.full_name) : 'Unnamed SPOC',
-      designation: p?.designation ? String(p.designation) : null,
+      full_name: resolvedName,
+      designation: p?.designation ? String(p.designation) : cand?.designation ?? null,
     };
   });
 

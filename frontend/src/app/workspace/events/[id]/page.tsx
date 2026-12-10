@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { requireWorkspacePageAuth } from '../../../../lib/analytics/workspacePageAuth';
+import { createAdminClient } from '../../../../lib/auth/authorization';
 import { getMemberHeaderContext } from '../../../../lib/analytics/serverAnalytics';
 import { getCachedSpocCandidates } from '../../../../lib/workspace/lookups';
 import ManageEventClient from './ManageEventClient';
@@ -20,14 +21,15 @@ export default async function ManageEventPage({
 }) {
   const { id } = await params;
   const { userId, supabase } = await requireWorkspacePageAuth();
+  const admin = createAdminClient();
 
   const [identity, { data: event }, { data: spocs }, { data: guests }, studentCandidates] =
     await Promise.all([
       getMemberHeaderContext(userId),
       supabase.from('events').select('*').eq('id', id).maybeSingle(),
-      supabase
+      admin
         .from('event_spocs')
-        .select('user_id, is_primary, profiles!user_id(full_name, designation)')
+        .select('user_id, is_primary, profiles!user_id(full_name, designation, email)')
         .eq('event_id', id),
       supabase.from('event_guests').select('*').eq('event_id', id).order('display_order'),
       getCachedSpocCandidates(),
@@ -35,13 +37,22 @@ export default async function ManageEventPage({
 
   if (!event) notFound();
 
+  const candidateMap = new Map(studentCandidates.map((c) => [c.id, c]));
+
   const normalizedSpocs = (spocs ?? []).map((s) => {
     const p = Array.isArray(s.profiles) ? (s.profiles[0] ?? null) : (s.profiles ?? null);
+    const uid = String(s.user_id);
+    const cand = candidateMap.get(uid);
+    const resolvedName =
+      p?.full_name?.trim() ||
+      cand?.full_name?.trim() ||
+      (p?.email ? String(p.email).split('@')[0] : '') ||
+      'Core Member';
     return {
-      user_id: String(s.user_id),
+      user_id: uid,
       is_primary: Boolean(s.is_primary),
-      full_name: p?.full_name ? String(p.full_name) : 'Unnamed',
-      designation: p?.designation ? String(p.designation) : null,
+      full_name: resolvedName,
+      designation: p?.designation ? String(p.designation) : cand?.designation ?? null,
     };
   });
 
