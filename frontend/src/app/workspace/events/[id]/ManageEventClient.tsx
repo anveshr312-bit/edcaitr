@@ -55,6 +55,7 @@ export default function ManageEventClient({
   initialSpocs,
   initialGuests,
   candidates,
+  canManage = true,
 }: {
   event: {
     id: string;
@@ -73,6 +74,7 @@ export default function ManageEventClient({
   initialSpocs: Spoc[];
   initialGuests: Guest[];
   candidates: Candidate[];
+  canManage?: boolean;
 }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'overview' | 'spocs' | 'guests'>('overview');
@@ -304,6 +306,11 @@ export default function ManageEventClient({
 
   return (
     <div className="space-y-4">
+      {!canManage && (
+        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs font-medium text-amber-800 dark:text-amber-300">
+          View-only mode for core event settings. Only an Event Coordinator (SPOC), Advisor, or Director can change event details, status, or registration closing.
+        </div>
+      )}
       {/* ── LIVE PLANNING READINESS & QUICK CONTROLS ── */}
       <section className="card rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-5 shadow-xs space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -318,6 +325,7 @@ export default function ManageEventClient({
           <div className="flex flex-wrap items-center gap-2">
             <select
               aria-label="Planning stage"
+              disabled={!canManage}
               value={planningStage}
               onChange={(e) => {
                 const stage = e.target.value;
@@ -325,7 +333,7 @@ export default function ManageEventClient({
                   stage === 'idea' ? 20 : stage === 'in_progress' ? 55 : stage === 'ready' ? 100 : planningProgress;
                 updatePlanningReadiness(stage, defaultProgress);
               }}
-              className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)]"
+              className="min-h-[44px] rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] disabled:opacity-60"
             >
               <option value="idea">Idea / Proposal</option>
               <option value="in_progress">In Progress</option>
@@ -334,9 +342,9 @@ export default function ManageEventClient({
 
             <button
               type="button"
-              disabled={busy}
+              disabled={busy || !canManage}
               onClick={toggleRegistrationStatus}
-              className={`rounded-xl px-3.5 py-1.5 text-xs font-bold border transition-colors ${
+              className={`min-h-[44px] rounded-xl px-3.5 py-1.5 text-xs font-bold border transition-colors disabled:opacity-60 ${
                 registrationClosesAt
                   ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25'
                   : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30 hover:bg-amber-500/25'
@@ -347,8 +355,9 @@ export default function ManageEventClient({
 
             <button
               type="button"
+              disabled={!canManage}
               onClick={() => setShowModulesPanel((prev) => !prev)}
-              className="inline-flex items-center gap-1 rounded-xl border border-dashed border-[var(--border-hairline)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              className="min-h-[44px] inline-flex items-center gap-1 rounded-xl border border-dashed border-[var(--border-hairline)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-60"
             >
               <Plus className="h-3.5 w-3.5" />
               <span>Enable More Modules</span>

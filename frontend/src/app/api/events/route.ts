@@ -48,7 +48,12 @@ export async function POST(request: Request) {
 
   const title = body.title?.trim() ?? '';
   const slug = (body.slug?.trim() || title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''));
-  const spocIds = Array.isArray(body.spoc_ids) && body.spoc_ids.length > 0 ? body.spoc_ids : [ctx!.id];
+  const spocIds = Array.from(
+    new Set([
+      ctx!.id,
+      ...(Array.isArray(body.spoc_ids) ? body.spoc_ids.filter(Boolean) : []),
+    ])
+  );
 
   if (!title || !slug || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
     return NextResponse.json(

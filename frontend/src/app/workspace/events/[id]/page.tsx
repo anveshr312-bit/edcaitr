@@ -23,7 +23,7 @@ export default async function ManageEventPage({
   const { userId, supabase } = await requireWorkspacePageAuth();
   const admin = createAdminClient();
 
-  const [identity, { data: event }, { data: spocs }, { data: guests }, studentCandidates] =
+  const [identity, { data: event }, { data: spocs }, { data: guests }, studentCandidates, { data: canManage }] =
     await Promise.all([
       getMemberHeaderContext(userId),
       supabase.from('events').select('*').eq('id', id).maybeSingle(),
@@ -33,6 +33,7 @@ export default async function ManageEventPage({
         .eq('event_id', id),
       supabase.from('event_guests').select('*').eq('event_id', id).order('display_order'),
       getCachedSpocCandidates(),
+      supabase.rpc('can_manage_event', { p_event_id: id, p_user_id: userId }),
     ]);
 
   if (!event) notFound();
@@ -109,6 +110,7 @@ export default async function ManageEventPage({
             initialSpocs={normalizedSpocs}
             initialGuests={guests ?? []}
             candidates={studentCandidates}
+            canManage={Boolean(canManage)}
           />
         </section>
       </div>

@@ -37,12 +37,39 @@ export const getCachedOperationalTeams = cache(async () =>
 const fetchSpocCandidatesCached = unstable_cache(
   async (): Promise<SpocCandidateRow[]> => {
     const admin = createAdminClient();
-    const { data } = await admin.rpc('get_approved_spoc_candidates');
-    return ((data as SpocCandidateRow[]) ?? []).filter(
-      (c) => c.role !== 'director' && c.role !== 'advisor'
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const { data, error } = await admin
+      .from('org_memberships')
+      .select('user_id, role, effective_until, profiles!user_id(id, full_name, designation, email)')
+      .eq('status', 'approved')
+      .eq('role', 'core_team');
+
+    if (error || !data) return [];
+
+    const byUser = new Map<string, SpocCandidateRow>();
+    for (const row of data) {
+      if (row.effective_until && String(row.effective_until) <= todayIso) continue;
+      const p = Array.isArray(row.profiles) ? (row.profiles[0] ?? null) : (row.profiles ?? null);
+      const uid = String(row.user_id);
+      const resolvedName =
+        (p?.full_name ? String(p.full_name).trim() : '') ||
+        (p?.email ? String(p.email).split('@')[0] : '') ||
+        'Core Member';
+      if (!byUser.has(uid)) {
+        byUser.set(uid, {
+          id: uid,
+          full_name: resolvedName,
+          designation: p?.designation ? String(p.designation) : null,
+          role: String(row.role),
+        });
+      }
+    }
+
+    return Array.from(byUser.values()).sort((a, b) =>
+      a.full_name.localeCompare(b.full_name)
     );
   },
-  ['workspace-spoc-candidates-v1'],
+  ['workspace-spoc-candidates-v2'],
   { revalidate: 60, tags: [CACHE_TAGS.ORG_ROLES] }
 );
 

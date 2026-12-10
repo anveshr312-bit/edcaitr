@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { CACHE_TAGS, invalidateCacheTags } from '../../../../lib/cache/tags';
-import { createSessionClient, getUserContext, requireRole } from '../../../../lib/auth/authorization';
+import { createAdminClient, createSessionClient, getUserContext, requireRole } from '../../../../lib/auth/authorization';
 import { encodeEventFoodConfig } from '../../../../lib/events/foodCoupons';
 
 export async function PATCH(
@@ -39,6 +39,29 @@ export async function PATCH(
   ];
   for (const f of fields) {
     if (f in body) allowedUpdates[f] = body[f];
+  }
+
+  const SPOC_PROTECTED_FIELDS = new Set([
+    'title', 'summary', 'description', 'venue', 'starts_at', 'ends_at',
+    'status', 'is_paid', 'fee_amount', 'upi_id', 'upi_qr_ref', 'poster_ref',
+    'max_capacity', 'outcome', 'outcome_status', 'registration_closes_at', 'lead_user_id',
+  ]);
+  const touchesSpocField = Object.keys(allowedUpdates).some((k) => SPOC_PROTECTED_FIELDS.has(k));
+  if (touchesSpocField && ctx!.role === 'core_team') {
+    const admin = createAdminClient();
+    const { data: spocRow } = await admin
+      .from('event_spocs')
+      .select('id')
+      .eq('event_id', id)
+      .eq('user_id', ctx!.id)
+      .maybeSingle();
+
+    if (!spocRow) {
+      return NextResponse.json(
+        { error: 'Only an Event SPOC (or Advisor/Director) can update event details, status, or registration closing.' },
+        { status: 403 }
+      );
+    }
   }
   if (body.outcome === 'conducted') {
     if (!body.conducted_at) allowedUpdates['conducted_at'] = new Date().toISOString();
