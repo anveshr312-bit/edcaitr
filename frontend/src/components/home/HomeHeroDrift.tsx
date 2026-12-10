@@ -18,6 +18,84 @@ const DriftWall = dynamic(() => import('../ui/DriftWall').then(module => module.
 import { KineticHeading } from '../ui/KineticHeading';
 import { LiquidButton } from '../ui/LiquidButton';
 
+/**
+ * ============================================================================
+ * HERO_CONFIG — Organized by element!
+ * Search for any element ("headline", "description", "buttons", "bottomStrip")
+ * to edit its text, size, typography, color, and spacing in one place.
+ * ============================================================================
+ */
+export const HERO_CONFIG = {
+  // 1. OVERALL HERO SECTION POSITION & PADDING
+  container: {
+    align: 'center' as 'center' | 'left' | 'right', // 'center' | 'left' | 'right'
+    paddingClass: 'px-4 py-10 sm:px-0 sm:py-16 lg:py-20',
+  },
+
+  // 2. MAIN HEADLINE (e.g. "Empowering the Next Wave of Student Founders" / "From Curious Minds To Fearless Founders.")
+  headline: {
+    // Fallback text (live text comes from Workspace Content if set)
+    fallbackText: 'From Curious Minds To',
+    fallbackAccentText: 'Fearless Founders',
+    // Size & Width
+    fontSize: 'clamp(2.25rem, 6vw, 5.5rem)',
+    maxWidth: '1350px',
+    // Typography
+    fontClass: 'font-display', // 'font-display' | 'font-sans' | 'font-mono'
+    weightClass: 'font-bold',
+    leadingClass: 'leading-[1.03]',
+    trackingClass: 'tracking-[-0.03em]',
+    breakBeforeAccent: 'md' as 'never' | 'sm' | 'md',
+    // Colors
+    colorClass: 'text-[var(--color-2-mood)]',
+    accentColorClass: 'text-[#C01E30] dark:text-[#D93848]',
+  },
+
+  // 3. DESCRIPTION PARAGRAPH
+  description: {
+    fallbackText:
+      'A student-led community where ideas take shape, possibilities turn into ventures, and students connect with founders and industry leaders to build beyond the classroom.',
+    // Size, Typography, Color & Spacing
+    typographyClass: 'text-[14.5px] leading-[1.58] sm:text-[1.0625rem] sm:leading-[1.6]',
+    maxWidth: '66ch',
+    color: 'var(--ink-secondary)',
+    marginTopClass: 'mt-3.5 sm:mt-6',
+  },
+
+  // 4. CTA BUTTONS ("Explore Live Events", "Sign In to Portal")
+  buttons: {
+    primaryFallbackLabel: 'Explore Live Events',
+    primaryFallbackLink: '/events',
+    secondaryFallbackLabel: 'Sign In to Portal',
+    secondaryFallbackLink: '/account',
+    marginTopClass: 'mt-5 sm:mt-8',
+    gapClass: 'gap-2.5 sm:gap-3.5',
+  },
+
+  // 5. BOTTOM LOCATION / AFFILIATION STRIP
+  bottomStrip: {
+    items: [
+      '',
+    ],
+    typographyClass: 'text-xs font-medium sm:text-[13px]',
+    maxWidth: '36rem',
+    color: 'var(--ink-secondary)',
+    dotColor: 'rgba(192, 30, 48, 0.75)',
+    marginTopClass: 'mt-5 sm:mt-8',
+    paddingTopClass: 'pt-3.5 sm:pt-5',
+  },
+
+  // 6. BACKGROUND 3D PHOTO WALL (DriftWall)
+  backgroundWall: {
+    direction: 'up' as 'up' | 'down',
+    overlayLight: '#fafafc',
+    overlayDark: '#101011',
+    mobile: { columns: 3, tileWidth: 148, tileHeight: 100, gap: 12, radius: 7, tilt: 6, turn: -4, perspective: 1000, depth: 40, speed: 15, variance: 0.25, parallax: 0, lift: 24, fade: 0.4 },
+    tablet: { columns: 4, tileWidth: 192, tileHeight: 128, gap: 16, radius: 8, tilt: 10, turn: -8, perspective: 1200, depth: 68, speed: 18, variance: 0.32, parallax: 0.26, lift: 32, fade: 0.36 },
+    desktop: { columns: 6, tileWidth: 214, tileHeight: 142, gap: 18, radius: 8, tilt: 13, turn: -11, perspective: 1300, depth: 90, speed: 20, variance: 0.35, parallax: 0.36, lift: 40, fade: 0.32 },
+  },
+};
+
 export function useHomeViewport() {
   const [viewport, setViewport] = useState<'mobile' | 'tablet' | 'desktop'>('desktop');
   useEffect(() => {
@@ -78,14 +156,20 @@ export function HomeHeroDrift({ initialContent }: { initialContent?: any }) {
   }, []);
 
   const hero = content.hero || defaultSiteContent.hero;
-  const primaryBtn = hero.primaryBtn || { label: 'Explore Live Events', link: '/events' };
-  const secondaryBtn = hero.secondaryBtn || { label: 'Sign In to Portal', link: '/account' };
+  const primaryBtn = hero.primaryBtn || {
+    label: HERO_CONFIG.buttons.primaryFallbackLabel,
+    link: HERO_CONFIG.buttons.primaryFallbackLink,
+  };
+  const secondaryBtn = hero.secondaryBtn || {
+    label: HERO_CONFIG.buttons.secondaryFallbackLabel,
+    link: HERO_CONFIG.buttons.secondaryFallbackLink,
+  };
 
   const isStaff = ['director', 'advisor', 'core_team'].includes(role);
 
   // Dynamic secondary CTA based on authenticated state
-  let resolvedSecondaryLabel = secondaryBtn.label || 'Sign In to Portal';
-  let resolvedSecondaryLink = secondaryBtn.link || '/account';
+  let resolvedSecondaryLabel = secondaryBtn.label || HERO_CONFIG.buttons.secondaryFallbackLabel;
+  let resolvedSecondaryLink = secondaryBtn.link || HERO_CONFIG.buttons.secondaryFallbackLink;
 
   if (user) {
     if (isStaff) {
@@ -98,10 +182,24 @@ export function HomeHeroDrift({ initialContent }: { initialContent?: any }) {
   }
 
   const wall = viewport === 'mobile'
-    ? { columns: 3, tileWidth: 148, tileHeight: 100, gap: 12, radius: 7, tilt: 6, turn: -4, perspective: 1000, depth: 40, speed: 15, variance: 0.25, parallax: 0, lift: 24, fade: 0.4, dim: isDark ? 0.22 : 0.18 }
+    ? { ...HERO_CONFIG.backgroundWall.mobile, dim: isDark ? 0.22 : 0.18 }
     : viewport === 'tablet'
-      ? { columns: 4, tileWidth: 192, tileHeight: 128, gap: 16, radius: 8, tilt: 10, turn: -8, perspective: 1200, depth: 68, speed: 18, variance: 0.32, parallax: 0.26, lift: 32, fade: 0.36, dim: isDark ? 0.18 : 0.14 }
-      : { columns: 6, tileWidth: 214, tileHeight: 142, gap: 18, radius: 8, tilt: 13, turn: -11, perspective: 1300, depth: 90, speed: 20, variance: 0.35, parallax: 0.36, lift: 40, fade: 0.32, dim: isDark ? 0.14 : 0.1 };
+      ? { ...HERO_CONFIG.backgroundWall.tablet, dim: isDark ? 0.18 : 0.14 }
+      : { ...HERO_CONFIG.backgroundWall.desktop, dim: isDark ? 0.14 : 0.1 };
+
+  const alignItemsClass =
+    HERO_CONFIG.container.align === 'left'
+      ? 'items-start text-left'
+      : HERO_CONFIG.container.align === 'right'
+        ? 'items-end text-right'
+        : 'items-center text-center';
+
+  const justifyCtaClass =
+    HERO_CONFIG.container.align === 'left'
+      ? 'justify-start'
+      : HERO_CONFIG.container.align === 'right'
+        ? 'justify-end'
+        : 'justify-center';
 
   return (
       <section className="home-hero relative isolate overflow-hidden border-b border-[var(--border-hairline)]">
@@ -116,33 +214,45 @@ export function HomeHeroDrift({ initialContent }: { initialContent?: any }) {
           {introReady && <DriftWall
             items={viewport === 'mobile' ? DRIFT_WALL_TILES.slice(0, 9) : DRIFT_WALL_TILES}
             {...wall}
-            direction="up"
-            overlayColor={isDark ? '#101011' : '#fafafc'}
+            direction={HERO_CONFIG.backgroundWall.direction}
+            overlayColor={isDark ? HERO_CONFIG.backgroundWall.overlayDark : HERO_CONFIG.backgroundWall.overlayLight}
           />}
         </div>
         <div
           aria-hidden="true"
           className="hero-scrim pointer-events-none absolute inset-0"
         />
-        <div className="home-shell relative z-10 flex flex-col items-center px-4 py-10 text-center sm:px-0 sm:py-16 lg:py-20">
-          <div className="w-full max-w-[1060px] text-[clamp(2rem,4.9vw,4.35rem)]">
+        <div className={`home-shell relative z-10 flex flex-col ${alignItemsClass} ${HERO_CONFIG.container.paddingClass}`}>
+          <div
+            className="w-full"
+            style={{
+              maxWidth: HERO_CONFIG.headline.maxWidth,
+            }}
+          >
             <KineticHeading
               as="h1"
-              text={hero.headline || 'Empowering the Next Wave of'}
-              accentText={hero.headlineAccent || 'Student Founders'}
-              breakBeforeAccent="md"
+              text={hero.headline || HERO_CONFIG.headline.fallbackText}
+              accentText={hero.headlineAccent || HERO_CONFIG.headline.fallbackAccentText}
+              breakBeforeAccent={HERO_CONFIG.headline.breakBeforeAccent}
               replayKey={`home-hero-headline-${hero.headline}-${hero.headlineAccent}`}
               immediate
-              className="font-display text-[var(--color-2-mood)] font-bold leading-[1.03] tracking-[-0.03em]"
-              accentClassName="text-[#C01E30] dark:text-[#D93848]"
+              style={{ fontSize: HERO_CONFIG.headline.fontSize }}
+              className={`${HERO_CONFIG.headline.fontClass} ${HERO_CONFIG.headline.weightClass} ${HERO_CONFIG.headline.leadingClass} ${HERO_CONFIG.headline.trackingClass} ${HERO_CONFIG.headline.colorClass}`}
+              accentClassName={HERO_CONFIG.headline.accentColorClass}
             />
           </div>
-          <p className="mx-auto mt-3.5 max-w-[56ch] text-[14.5px] leading-[1.58] text-[var(--ink-secondary)] sm:mt-6 sm:text-[1.0625rem] sm:leading-[1.65]">
-            {hero.description || 'Operating in partnership with the AIIH Foundation (Acropolis Institutional Incubation Hub), EDC Acropolis guides student builders from first hardware prototype to DPIIT recognition, pre-incubation grants, and angel investment across Central India.'}
+          <p
+            className={`${HERO_CONFIG.container.align === 'center' ? 'mx-auto' : ''} ${HERO_CONFIG.description.marginTopClass} ${HERO_CONFIG.description.typographyClass}`}
+            style={{
+              maxWidth: HERO_CONFIG.description.maxWidth,
+              color: HERO_CONFIG.description.color,
+            }}
+          >
+            {hero.description || HERO_CONFIG.description.fallbackText}
           </p>
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5 sm:mt-8 sm:gap-3.5">
-            <LiquidButton variant={primaryBtn.variant || 'crimson-solid'} onClick={() => router.push(primaryBtn.link || '/events')}>
-              <span>{primaryBtn.label || 'Explore Live Events'}</span><ArrowRight className="h-4 w-4" />
+          <div className={`${HERO_CONFIG.buttons.marginTopClass} flex flex-wrap items-center ${justifyCtaClass} ${HERO_CONFIG.buttons.gapClass}`}>
+            <LiquidButton variant={primaryBtn.variant || 'crimson-solid'} onClick={() => router.push(primaryBtn.link || HERO_CONFIG.buttons.primaryFallbackLink)}>
+              <span>{primaryBtn.label || HERO_CONFIG.buttons.primaryFallbackLabel}</span><ArrowRight className="h-4 w-4" />
             </LiquidButton>
             <LiquidButton
               variant={secondaryBtn.variant || 'outline'}
@@ -161,10 +271,21 @@ export function HomeHeroDrift({ initialContent }: { initialContent?: any }) {
               )}
             </LiquidButton>
           </div>
-          <div className="mt-5 flex w-full max-w-xl flex-wrap items-center justify-center gap-x-3 gap-y-1 border-t border-[var(--border-strong)]/70 pt-3.5 text-xs font-medium text-[var(--ink-secondary)] sm:mt-8 sm:gap-x-3.5 sm:gap-y-1.5 sm:pt-5 sm:text-[13px]">
-            <span>Manglia Square, Indore</span><span aria-hidden="true" className="text-[#C01E30]/75">·</span>
-            <span>Backed by AIIH Foundation</span><span aria-hidden="true" className="text-[#C01E30]/75">·</span>
-            <span>IIC (MoE Innovation Cell) Affiliated</span>
+          <div
+            className={`${HERO_CONFIG.bottomStrip.marginTopClass} flex w-full flex-wrap items-center ${justifyCtaClass} gap-x-3 gap-y-1 border-t border-[var(--border-strong)]/70 ${HERO_CONFIG.bottomStrip.paddingTopClass} ${HERO_CONFIG.bottomStrip.typographyClass} sm:gap-x-3.5 sm:gap-y-1.5`}
+            style={{
+              maxWidth: HERO_CONFIG.bottomStrip.maxWidth,
+              color: HERO_CONFIG.bottomStrip.color,
+            }}
+          >
+            {HERO_CONFIG.bottomStrip.items.map((item, idx) => (
+              <span key={item} className="inline-flex items-center gap-x-3 sm:gap-x-3.5">
+                {idx > 0 && (
+                  <span aria-hidden="true" style={{ color: HERO_CONFIG.bottomStrip.dotColor }}>·</span>
+                )}
+                <span>{item}</span>
+              </span>
+            ))}
           </div>
         </div>
       </section>

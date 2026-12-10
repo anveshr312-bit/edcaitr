@@ -24,6 +24,7 @@ export interface KineticHeadingProps {
   breakBeforeAccent?: 'never' | 'sm' | 'md';
   className?: string;
   accentClassName?: string;
+  style?: React.CSSProperties;
 }
 
 /**
@@ -42,6 +43,7 @@ export const KineticHeading: React.FC<KineticHeadingProps> = ({
   breakBeforeAccent = 'never',
   className = '',
   accentClassName = 'text-[#C01E30] dark:text-[#F87171]',
+  style,
 }) => {
   const { introReady, reducedMotion } = useMotionSystem();
   const ref = useRef<HTMLHeadingElement | null>(null);
@@ -76,7 +78,7 @@ export const KineticHeading: React.FC<KineticHeadingProps> = ({
     MOTION_TRACKS.publicEditorial;
 
   return (
-    <HeadingTag ref={ref} className={className}>
+    <HeadingTag ref={ref} className={className} style={style}>
       {/* Clean continuous text for screen readers & assistive tech */}
       <span className="sr-only">{fullAccessibleText}</span>
 
