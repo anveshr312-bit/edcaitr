@@ -24,7 +24,16 @@ interface Task {
 interface Assignee {
   id: string;
   full_name: string;
+  designation?: string | null;
 }
+
+const STATUS_LABELS: Record<string, string> = {
+  todo: 'To Do',
+  in_progress: 'In Progress',
+  submitted: 'Done (Pending Review)',
+  approved: 'Verified',
+  changes_requested: 'Needs Changes',
+};
 
 interface CommentItem {
   id: string;
@@ -55,6 +64,8 @@ export default function EventTasksClient({
   const [brief, setBrief] = useState('');
   const [deliverableSpec, setDeliverableSpec] = useState('');
   const [assigneeId, setAssigneeId] = useState('');
+  const [assigneeSearch, setAssigneeSearch] = useState('');
+  const [showOptionalSpecs, setShowOptionalSpecs] = useState(false);
   const [dueAt, setDueAt] = useState('');
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -227,55 +238,153 @@ export default function EventTasksClient({
   return (
     <div style={{ display: 'grid', gap: 28 }}>
       {canManage && (
-        <section className="card" style={{ maxWidth: 600 }}>
-          <h2>Assign New Task</h2>
-          <form onSubmit={createTask} style={{ maxWidth: '100%' }}>
-            <label>
-              Task Title *
-              <input type="text" required value={title} onChange={(e) => setTitle(e.target.value)} />
-            </label>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-              <label>
-                Operational Team
-                <select value={teamCode} onChange={(e) => setTeamCode(e.target.value)}>
+        <section className="rounded-[22px] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-5 sm:p-6 shadow-[0_14px_34px_-18px_rgba(32,32,32,0.12)] border border-black/[0.04] dark:border-white/[0.06] max-w-2xl w-full">
+          <h2 className="m-0 mb-4 font-display text-lg font-medium text-[#202020] dark:text-[#F4F3EF]">
+            Assign New Task
+          </h2>
+          <form onSubmit={createTask} className="space-y-4">
+            <div>
+              <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1.5">
+                What needs to be done? <span className="text-[#C51E2E]">*</span>
+              </label>
+              <input
+                type="text"
+                required
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="e.g. Design stage backdrop & standees"
+                className="w-full rounded-[14px] border border-black/[0.08] dark:border-white/[0.1] bg-[#F4F3EF] dark:bg-[#161514] px-3.5 py-2.5 text-sm text-[#202020] dark:text-[#F4F3EF] focus:border-[#C51E2E] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1.5">
+                Who is doing it?
+              </label>
+              <input
+                type="search"
+                value={assigneeSearch}
+                onChange={(e) => setAssigneeSearch(e.target.value)}
+                placeholder="Search Core Team member..."
+                className="w-full rounded-t-[14px] border border-b-0 border-black/[0.08] dark:border-white/[0.1] bg-[#F4F3EF] dark:bg-[#161514] px-3.5 py-2 text-xs text-[#202020] dark:text-[#F4F3EF] focus:border-[#C51E2E] focus:outline-none"
+              />
+              <div className="max-h-44 overflow-y-auto rounded-b-[14px] border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#161514] divide-y divide-black/[0.04] dark:divide-white/[0.05]">
+                <button
+                  type="button"
+                  onClick={() => setAssigneeId('')}
+                  className={`w-full text-left px-3.5 py-2.5 text-xs flex items-center justify-between cursor-pointer border-0 ${
+                    assigneeId === ''
+                      ? 'bg-[#C51E2E]/10 text-[#C51E2E] font-semibold'
+                      : 'bg-transparent text-[#202020] dark:text-[#F4F3EF] hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
+                  }`}
+                >
+                  <span>Entire team (unassigned)</span>
+                  {assigneeId === '' && <span>Selected</span>}
+                </button>
+                {assignees
+                  .filter((a) => {
+                    const q = assigneeSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      a.full_name.toLowerCase().includes(q) ||
+                      (a.designation ?? '').toLowerCase().includes(q)
+                    );
+                  })
+                  .map((a) => (
+                    <button
+                      key={a.id}
+                      type="button"
+                      onClick={() => setAssigneeId(a.id)}
+                      className={`w-full text-left px-3.5 py-2.5 text-xs flex items-center justify-between gap-2 cursor-pointer border-0 ${
+                        assigneeId === a.id
+                          ? 'bg-[#C51E2E]/10 text-[#C51E2E] font-semibold'
+                          : 'bg-transparent text-[#202020] dark:text-[#F4F3EF] hover:bg-black/[0.03] dark:hover:bg-white/[0.04]'
+                      }`}
+                    >
+                      <span className="truncate">{a.full_name}</span>
+                      {a.designation && (
+                        <span className="shrink-0 text-[11px] text-[#777570] dark:text-[#A39E96] truncate max-w-[140px]">
+                          {a.designation}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1.5">
+                  Team
+                </label>
+                <select
+                  value={teamCode}
+                  onChange={(e) => setTeamCode(e.target.value)}
+                  className="w-full rounded-[14px] border border-black/[0.08] dark:border-white/[0.1] bg-[#F4F3EF] dark:bg-[#161514] px-3.5 py-2.5 text-sm text-[#202020] dark:text-[#F4F3EF] focus:border-[#C51E2E] focus:outline-none"
+                >
                   {teams.map((t) => (
                     <option key={t.code} value={t.code}>
                       {t.name}
                     </option>
                   ))}
                 </select>
-              </label>
-              <label>
-                Specific Owner (optional)
-                <select value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
-                  <option value="">Entire team</option>
-                  {assignees.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {a.full_name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1.5">
+                  Due Date (optional)
+                </label>
+                <input
+                  type="date"
+                  value={dueAt}
+                  onChange={(e) => setDueAt(e.target.value)}
+                  className="w-full rounded-[14px] border border-black/[0.08] dark:border-white/[0.1] bg-[#F4F3EF] dark:bg-[#161514] px-3.5 py-2.5 text-sm text-[#202020] dark:text-[#F4F3EF] focus:border-[#C51E2E] focus:outline-none"
+                />
+              </div>
             </div>
-            <label>
-              Brief
-              <textarea rows={2} value={brief} onChange={(e) => setBrief(e.target.value)} />
-            </label>
-            <label>
-              Deliverable Spec (dimensions, copy, quantities)
-              <input
-                type="text"
-                value={deliverableSpec}
-                onChange={(e) => setDeliverableSpec(e.target.value)}
-                placeholder="e.g. 16:9 podium graphic + 3 backdrops"
-              />
-            </label>
-            <label>
-              Due Date
-              <input type="datetime-local" value={dueAt} onChange={(e) => setDueAt(e.target.value)} />
-            </label>
-            <button type="submit" disabled={busy}>
-              {busy ? 'Creating…' : 'Create Task'}
+
+            <div>
+              <button
+                type="button"
+                onClick={() => setShowOptionalSpecs((prev) => !prev)}
+                className="m-0 border-0 bg-transparent p-0 text-xs font-medium text-[#C51E2E] cursor-pointer"
+              >
+                {showOptionalSpecs ? '− Hide brief & specs' : '+ Add brief or specs (optional)'}
+              </button>
+              {showOptionalSpecs && (
+                <div className="mt-3 space-y-3">
+                  <div>
+                    <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1">
+                      Brief
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={brief}
+                      onChange={(e) => setBrief(e.target.value)}
+                      className="w-full rounded-[14px] border border-black/[0.08] dark:border-white/[0.1] bg-[#F4F3EF] dark:bg-[#161514] px-3.5 py-2 text-sm text-[#202020] dark:text-[#F4F3EF] focus:border-[#C51E2E] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1">
+                      Deliverable Spec (dimensions, copy, quantities)
+                    </label>
+                    <input
+                      type="text"
+                      value={deliverableSpec}
+                      onChange={(e) => setDeliverableSpec(e.target.value)}
+                      placeholder="e.g. 16:9 podium graphic + 3 backdrops"
+                      className="w-full rounded-[14px] border border-black/[0.08] dark:border-white/[0.1] bg-[#F4F3EF] dark:bg-[#161514] px-3.5 py-2 text-sm text-[#202020] dark:text-[#F4F3EF] focus:border-[#C51E2E] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full sm:w-auto rounded-full border-0 bg-[#C51E2E] px-6 py-2.5 text-sm font-medium text-white cursor-pointer disabled:opacity-50"
+            >
+              {busy ? 'Assigning…' : 'Assign Task'}
             </button>
           </form>
         </section>
@@ -313,7 +422,9 @@ export default function EventTasksClient({
               return (
                 <article key={task.id} id={`task-${task.id}`} className="card">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                    <span className="badge badge-accent">{task.status.replace('_', ' ')}</span>
+                    <span className="badge badge-accent">
+                      {STATUS_LABELS[task.status] ?? task.status.replace('_', ' ')}
+                    </span>
                     <span className="mono-meta">
                       {task.team_code}
                       {owner ? ` · ${owner.full_name}` : ''}
@@ -340,8 +451,8 @@ export default function EventTasksClient({
 
                   <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 mt-3">
                     {task.status === 'todo' && (
-                      <button type="button" className="btn btn-primary" style={{ padding: '8px 16px', minHeight: 40 }} disabled={busy} onClick={() => void updateTask(task.id, { status: 'in_progress' })}>
-                        Start work
+                      <button type="button" className="btn btn-primary w-full sm:w-auto" style={{ padding: '8px 16px', minHeight: 40 }} disabled={busy} onClick={() => void updateTask(task.id, { status: 'in_progress' })}>
+                        Start
                       </button>
                     )}
                     {(task.status === 'in_progress' || task.status === 'changes_requested') && (
@@ -355,7 +466,7 @@ export default function EventTasksClient({
                         />
                         <button
                           type="button"
-                          className="btn btn-primary"
+                          className="btn btn-primary w-full sm:w-auto"
                           style={{ padding: '8px 16px', minHeight: 40, whiteSpace: 'nowrap' }}
                           disabled={busy}
                           onClick={() =>
@@ -365,29 +476,29 @@ export default function EventTasksClient({
                             })
                           }
                         >
-                          Submit for review
+                          Mark Done
                         </button>
                       </div>
                     )}
                     {canManage && task.status === 'submitted' && (
-                      <div className="flex gap-2">
+                      <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
                         <button
                           type="button"
-                          className="btn btn-primary"
+                          className="btn btn-primary w-full sm:w-auto"
                           style={{ padding: '8px 16px', minHeight: 40 }}
                           disabled={busy}
                           onClick={() => void updateTask(task.id, { status: 'approved' })}
                         >
-                          Approve
+                          Verify
                         </button>
                         <button
                           type="button"
-                          className="btn btn-outline"
+                          className="btn btn-outline w-full sm:w-auto"
                           style={{ padding: '8px 16px', minHeight: 40 }}
                           disabled={busy}
                           onClick={() => void updateTask(task.id, { status: 'changes_requested' })}
                         >
-                          Request changes
+                          Needs Changes
                         </button>
                       </div>
                     )}

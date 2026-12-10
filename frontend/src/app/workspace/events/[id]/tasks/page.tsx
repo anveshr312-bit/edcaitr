@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { requireWorkspacePageAuth } from '../../../../../lib/analytics/workspacePageAuth';
 import { getMemberHeaderContext } from '../../../../../lib/analytics/serverAnalytics';
-import { getCachedOperationalTeams } from '../../../../../lib/workspace/lookups';
+import { getCachedOperationalTeams, getCachedSpocCandidates } from '../../../../../lib/workspace/lookups';
 import EventTasksClient from './EventTasksClient';
 import EventSubNav from '../../../../../components/workspace/EventSubNav';
 import {
@@ -21,7 +21,7 @@ export default async function EventTasksPage({
   const { id } = await params;
   const { userId, supabase } = await requireWorkspacePageAuth();
 
-  const [identity, { data: event }, teams, { data: tasks }, { data: members }, { data: canManage }] =
+  const [identity, { data: event }, teams, { data: tasks }, candidates, { data: canManage }] =
     await Promise.all([
       getMemberHeaderContext(userId),
       supabase.from('events').select('id, title').eq('id', id).maybeSingle(),
@@ -31,26 +31,19 @@ export default async function EventTasksPage({
         .select('id, team_code, title, brief, deliverable_spec, assignee_id, status, blocker_note, submission_url, due_at')
         .eq('event_id', id)
         .order('created_at', { ascending: false }),
-      supabase
-        .from('event_team_members')
-        .select('user_id, team_code, profiles!user_id(full_name)')
-        .eq('event_id', id),
+      getCachedSpocCandidates(),
       supabase.rpc('can_manage_event', { p_event_id: id, p_user_id: userId }),
     ]);
 
   if (!event) notFound();
 
-  const assignees = Array.from(
-    new Map(
-      (members ?? []).map((m) => {
-        const p = Array.isArray(m.profiles) ? (m.profiles[0] ?? null) : (m.profiles ?? null);
-        return [
-          String(m.user_id),
-          { id: String(m.user_id), full_name: p?.full_name ? String(p.full_name) : 'Unnamed' },
-        ];
-      })
-    ).values()
-  );
+  const assignees = [...candidates]
+    .map((c) => ({
+      id: String(c.id),
+      full_name: c.full_name ? String(c.full_name) : 'Unnamed',
+      designation: c.designation ? String(c.designation) : null,
+    }))
+    .sort((a, b) => a.full_name.localeCompare(b.full_name));
 
   const openCount = (tasks ?? []).filter((t) => t.status !== 'approved').length;
   const blockedCount = (tasks ?? []).filter((t) => t.blocker_note).length;

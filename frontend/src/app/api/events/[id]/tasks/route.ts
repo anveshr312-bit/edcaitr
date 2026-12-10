@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { CACHE_TAGS, invalidateCacheTags } from '../../../../../lib/cache/tags';
-import { createSessionClient, getUserContext, requireRole } from '../../../../../lib/auth/authorization';
+import { createAdminClient, createSessionClient, getUserContext, requireRole } from '../../../../../lib/auth/authorization';
 
 export async function POST(
   request: Request,
@@ -37,6 +37,32 @@ export async function POST(
 
   const supabase = await createSessionClient();
   if (!supabase) return NextResponse.json({ error: 'Service unavailable.' }, { status: 503 });
+
+  if (body.assignee_id) {
+    const { data: canManage } = await supabase.rpc('can_manage_event', {
+      p_event_id: id,
+      p_user_id: ctx!.id,
+    });
+    if (canManage) {
+      const admin = createAdminClient();
+      const { data: existingMember } = await admin
+        .from('event_team_members')
+        .select('id')
+        .eq('event_id', id)
+        .eq('user_id', body.assignee_id)
+        .maybeSingle();
+
+      if (!existingMember) {
+        await admin.from('event_team_members').insert({
+          event_id: id,
+          user_id: body.assignee_id,
+          team_code: body.team_code,
+          is_coordinator: false,
+          assigned_by: ctx!.id,
+        });
+      }
+    }
+  }
 
   const { data, error } = await supabase
     .from('tasks')
