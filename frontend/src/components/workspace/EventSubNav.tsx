@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
+import { normalizeEventModules, type EventModulesConfig } from '../../lib/events/modules';
 import {
   Award,
   BadgeCheck,
@@ -38,17 +39,9 @@ export default function EventSubNav({
     setOptimisticHref(null);
   }, [pathname]);
 
-  const isModuleEnabled = (moduleId: string) => {
-    if (!enabledModules) return true;
-    if (Array.isArray(enabledModules)) {
-      return enabledModules.length === 0 ? true : enabledModules.includes(moduleId);
-    }
-    if (typeof enabledModules === 'object') {
-      const val = (enabledModules as Record<string, unknown>)[moduleId];
-      return val === undefined ? true : Boolean(val);
-    }
-    return true;
-  };
+  const normalizedModules = useMemo(() => normalizeEventModules(enabledModules), [enabledModules]);
+
+  const isModuleEnabled = (moduleId: keyof EventModulesConfig) => normalizedModules[moduleId];
 
   const phases = useMemo(
     () => [
@@ -144,7 +137,7 @@ export default function EventSubNav({
         ],
       },
     ],
-    [eventId, eventKind, enabledModules]
+    [eventId, eventKind, normalizedModules]
   );
 
   const tabs = useMemo(() => phases.flatMap((phase) => phase.tabs), [phases]);

@@ -39,28 +39,22 @@ export async function POST(
   if (!supabase) return NextResponse.json({ error: 'Service unavailable.' }, { status: 503 });
 
   if (body.assignee_id) {
-    const { data: canManage } = await supabase.rpc('can_manage_event', {
+    const admin = createAdminClient();
+    const { data: canManage } = await admin.rpc('can_manage_event', {
       p_event_id: id,
       p_user_id: ctx!.id,
     });
     if (canManage) {
-      const admin = createAdminClient();
-      const { data: existingMember } = await admin
-        .from('event_team_members')
-        .select('id')
-        .eq('event_id', id)
-        .eq('user_id', body.assignee_id)
-        .maybeSingle();
-
-      if (!existingMember) {
-        await admin.from('event_team_members').insert({
+      await admin.from('event_team_members').upsert(
+        {
           event_id: id,
           user_id: body.assignee_id,
           team_code: body.team_code,
           is_coordinator: false,
           assigned_by: ctx!.id,
-        });
-      }
+        },
+        { onConflict: 'event_id,user_id,team_code', ignoreDuplicates: true }
+      );
     }
   }
 

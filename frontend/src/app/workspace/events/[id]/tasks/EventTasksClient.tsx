@@ -30,7 +30,7 @@ interface Assignee {
 const STATUS_LABELS: Record<string, string> = {
   todo: 'To Do',
   in_progress: 'In Progress',
-  submitted: 'Done (Pending Review)',
+  submitted: 'Done · Pending Review',
   approved: 'Verified',
   changes_requested: 'Needs Changes',
 };
@@ -382,7 +382,7 @@ export default function EventTasksClient({
             <button
               type="submit"
               disabled={busy}
-              className="w-full sm:w-auto rounded-full border-0 bg-[#C51E2E] px-6 py-2.5 text-sm font-medium text-white cursor-pointer disabled:opacity-50"
+              className="w-full sm:w-auto min-h-[44px] rounded-full border-0 bg-[#C51E2E] px-6 py-2.5 text-sm font-medium text-white cursor-pointer disabled:opacity-50"
             >
               {busy ? 'Assigning…' : 'Assign Task'}
             </button>
@@ -451,7 +451,7 @@ export default function EventTasksClient({
 
                   <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 mt-3">
                     {task.status === 'todo' && (
-                      <button type="button" className="btn btn-primary w-full sm:w-auto" style={{ padding: '8px 16px', minHeight: 40 }} disabled={busy} onClick={() => void updateTask(task.id, { status: 'in_progress' })}>
+                      <button type="button" className="btn btn-primary w-full sm:w-auto min-h-[44px]" style={{ padding: '8px 16px' }} disabled={busy} onClick={() => void updateTask(task.id, { status: 'in_progress' })}>
                         Start
                       </button>
                     )}
@@ -466,8 +466,8 @@ export default function EventTasksClient({
                         />
                         <button
                           type="button"
-                          className="btn btn-primary w-full sm:w-auto"
-                          style={{ padding: '8px 16px', minHeight: 40, whiteSpace: 'nowrap' }}
+                          className="btn btn-primary w-full sm:w-auto min-h-[44px]"
+                          style={{ padding: '8px 16px', whiteSpace: 'nowrap' }}
                           disabled={busy}
                           onClick={() =>
                             void updateTask(task.id, {
@@ -484,8 +484,8 @@ export default function EventTasksClient({
                       <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
                         <button
                           type="button"
-                          className="btn btn-primary w-full sm:w-auto"
-                          style={{ padding: '8px 16px', minHeight: 40 }}
+                          className="btn btn-primary w-full sm:w-auto min-h-[44px]"
+                          style={{ padding: '8px 16px' }}
                           disabled={busy}
                           onClick={() => void updateTask(task.id, { status: 'approved' })}
                         >
@@ -493,8 +493,8 @@ export default function EventTasksClient({
                         </button>
                         <button
                           type="button"
-                          className="btn btn-outline w-full sm:w-auto"
-                          style={{ padding: '8px 16px', minHeight: 40 }}
+                          className="btn btn-outline w-full sm:w-auto min-h-[44px]"
+                          style={{ padding: '8px 16px' }}
                           disabled={busy}
                           onClick={() => void updateTask(task.id, { status: 'changes_requested' })}
                         >

@@ -24,6 +24,7 @@ import {
   type EventFoodConfig,
   MEAL_THEMES,
 } from '../../../../lib/events/foodCoupons';
+import { normalizeEventModules, type EventModulesConfig } from '../../../../lib/events/modules';
 
 interface Spoc {
   user_id: string;
@@ -63,7 +64,7 @@ export default function ManageEventClient({
     summary: string | null;
     poster_ref?: string | null;
     published_social_links?: any;
-    enabled_modules?: string[] | null;
+    enabled_modules?: unknown;
     planning_stage?: string | null;
     planning_progress?: number | null;
     registration_closes_at?: string | null;
@@ -79,8 +80,8 @@ export default function ManageEventClient({
   const [venue, setVenue] = useState(event.venue ?? '');
   const [summary, setSummary] = useState(event.summary ?? '');
   const [posterRef, setPosterRef] = useState(event.poster_ref ?? '');
-  const [enabledModules, setEnabledModules] = useState<string[]>(
-    Array.isArray(event.enabled_modules) ? event.enabled_modules : []
+  const [enabledModules, setEnabledModules] = useState<EventModulesConfig>(() =>
+    normalizeEventModules(event.enabled_modules)
   );
   const [showModulesPanel, setShowModulesPanel] = useState(false);
   const [planningStage, setPlanningStage] = useState(event.planning_stage ?? 'idea');
@@ -159,12 +160,13 @@ export default function ManageEventClient({
     }
   }
 
-  async function toggleModule(moduleId: string) {
+  async function toggleModule(moduleId: keyof EventModulesConfig) {
     setBusy(true);
     setMessage('');
-    const next = enabledModules.includes(moduleId)
-      ? enabledModules.filter((m) => m !== moduleId)
-      : [...enabledModules, moduleId];
+    const next: EventModulesConfig = {
+      ...enabledModules,
+      [moduleId]: !enabledModules[moduleId],
+    };
     try {
       const res = await fetch(`/api/events/${event.id}`, {
         method: 'PATCH',
@@ -381,13 +383,19 @@ export default function ManageEventClient({
               Optional Event Modules
             </p>
             <div className="flex flex-wrap gap-2">
-              {[
-                { id: 'tasks', label: 'Tasks' },
-                { id: 'teams', label: 'Teams' },
-                { id: 'certificates', label: 'Certificates' },
-                { id: 'sub_events', label: 'Sub-Events' },
-              ].map((mod) => {
-                const enabled = enabledModules.includes(mod.id);
+              {(
+                [
+                  { id: 'tasks', label: 'Tasks' },
+                  { id: 'teams', label: 'Teams' },
+                  { id: 'certificates', label: 'Certificates' },
+                  { id: 'sub_events', label: 'Sub-Events' },
+                  { id: 'food_coupons', label: 'Food Coupons' },
+                  { id: 'guests_and_speakers', label: 'Guests & Speakers' },
+                  { id: 'pre_event_manuals', label: 'Pre-Event Manuals' },
+                  { id: 'google_sheet_sync', label: 'Google Sheet Sync' },
+                ] as Array<{ id: keyof EventModulesConfig; label: string }>
+              ).map((mod) => {
+                const enabled = enabledModules[mod.id];
                 return (
                   <button
                     key={mod.id}

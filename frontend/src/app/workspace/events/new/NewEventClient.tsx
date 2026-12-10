@@ -28,6 +28,7 @@ import {
   type EventFoodConfig,
   MEAL_THEMES,
 } from '../../../../lib/events/foodCoupons';
+import { normalizeEventModules } from '../../../../lib/events/modules';
 
 interface Candidate {
   id: string;
@@ -221,7 +222,13 @@ export default function NewEventClient({
           max_capacity: maxCapacity ? Number(maxCapacity) : null,
           lead_user_id: leadUserId,
           spoc_ids: selectedSpocs,
-          enabled_modules: modules,
+          enabled_modules: normalizeEventModules({
+            ...modules,
+            tasks: modules.squads_and_tasks,
+            teams: modules.squads_and_tasks,
+            certificates: true,
+            sub_events: eventKind === 'flagship',
+          }),
           food_coupon_config: modules.food_coupons ? foodConfig : undefined,
         }),
       });
