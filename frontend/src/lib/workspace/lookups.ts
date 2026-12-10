@@ -38,38 +38,51 @@ const fetchSpocCandidatesCached = unstable_cache(
   async (): Promise<SpocCandidateRow[]> => {
     const admin = createAdminClient();
     const todayIso = new Date().toISOString().slice(0, 10);
-    const { data, error } = await admin
+    const { data: memberships, error: memErr } = await admin
       .from('org_memberships')
-      .select('user_id, role, effective_until, profiles!user_id(id, full_name, designation, email)')
+      .select('user_id, role, effective_until')
       .eq('status', 'approved')
       .eq('role', 'core_team');
 
-    if (error || !data) return [];
+    if (memErr || !memberships || memberships.length === 0) return [];
+
+    const activeMemberships = memberships.filter(
+      (row) => !row.effective_until || String(row.effective_until) > todayIso
+    );
+    const userIds = Array.from(new Set(activeMemberships.map((m) => String(m.user_id))));
+    if (userIds.length === 0) return [];
+
+    const { data: profiles } = await admin
+      .from('profiles')
+      .select('id, full_name, designation, email')
+      .in('id', userIds);
+
+    const profileMap = new Map(
+      (profiles ?? []).map((p) => [String(p.id), p])
+    );
 
     const byUser = new Map<string, SpocCandidateRow>();
-    for (const row of data) {
-      if (row.effective_until && String(row.effective_until) <= todayIso) continue;
-      const p = Array.isArray(row.profiles) ? (row.profiles[0] ?? null) : (row.profiles ?? null);
+    for (const row of activeMemberships) {
       const uid = String(row.user_id);
+      if (byUser.has(uid)) continue;
+      const p = profileMap.get(uid);
       const resolvedName =
         (p?.full_name ? String(p.full_name).trim() : '') ||
         (p?.email ? String(p.email).split('@')[0] : '') ||
         'Core Member';
-      if (!byUser.has(uid)) {
-        byUser.set(uid, {
-          id: uid,
-          full_name: resolvedName,
-          designation: p?.designation ? String(p.designation) : null,
-          role: String(row.role),
-        });
-      }
+      byUser.set(uid, {
+        id: uid,
+        full_name: resolvedName,
+        designation: p?.designation ? String(p.designation) : null,
+        role: String(row.role),
+      });
     }
 
     return Array.from(byUser.values()).sort((a, b) =>
       a.full_name.localeCompare(b.full_name)
     );
   },
-  ['workspace-spoc-candidates-v2'],
+  ['workspace-spoc-candidates-v3'],
   { revalidate: 60, tags: [CACHE_TAGS.ORG_ROLES] }
 );
 
