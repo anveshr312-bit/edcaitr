@@ -82,6 +82,7 @@ export default async function RegistrationDetailPage({
         category={reg.participant_category}
         ticketCode={ticket?.ticket_code ?? null}
         qrDataUrl={qrDataUrl}
+        qrToken={ticket?.qr_token ?? null}
         emailSentAt={ticket?.email_sent_at ?? null}
       />
 

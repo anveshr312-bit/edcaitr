@@ -6,10 +6,12 @@ import {
   Calendar,
   Check,
   CheckCircle2,
+  Copy,
   FileText,
   Loader2,
   MapPin,
   Plus,
+  Share2,
   ShieldCheck,
   Trash2,
   User,
@@ -19,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import ImageUploadField from '../../../../components/ImageUploadField';
+import StyledQrCode from '../../../../components/ui/StyledQrCode';
 import {
   parseEventFoodConfig,
   type EventFoodConfig,
@@ -59,6 +62,7 @@ export default function ManageEventClient({
 }: {
   event: {
     id: string;
+    slug?: string;
     title: string;
     status: string;
     venue: string | null;
@@ -86,6 +90,37 @@ export default function ManageEventClient({
     normalizeEventModules(event.enabled_modules)
   );
   const [showModulesPanel, setShowModulesPanel] = useState(false);
+  const [copiedShareLink, setCopiedShareLink] = useState(false);
+  const [shareOrigin, setShareOrigin] = useState('');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setShareOrigin(window.location.origin);
+    }
+  }, []);
+
+  const permanentShareUrl = shareOrigin ? `${shareOrigin}/e/${event.id}` : `/e/${event.id}`;
+
+  async function handleCopyShareLink() {
+    try {
+      await navigator.clipboard.writeText(permanentShareUrl);
+      setCopiedShareLink(true);
+      setTimeout(() => setCopiedShareLink(false), 2000);
+    } catch {}
+  }
+
+  async function handleNativeShare() {
+    if (typeof navigator !== 'undefined' && navigator.share) {
+      try {
+        await navigator.share({
+          title: event.title,
+          url: permanentShareUrl,
+        });
+        return;
+      } catch {}
+    }
+    await handleCopyShareLink();
+  }
   const [planningStage, setPlanningStage] = useState(event.planning_stage ?? 'idea');
   const [planningProgress, setPlanningProgress] = useState<number>(
     typeof event.planning_progress === 'number' ? event.planning_progress : 0
@@ -454,6 +489,56 @@ export default function ManageEventClient({
 
       {/* ── 1. STATUS & OVERVIEW CARD ── */}
       {activeTab === 'overview' && (
+      <>
+      {canManage && (
+        <section className="card rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-6 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-2 min-w-0 flex-1">
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
+                  Share Event &amp; Permanent QR
+                </h2>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                  Non-expiring event link &amp; high-res EDC QR for posters, standees, and WhatsApp.
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-mono text-[var(--text-secondary)] break-all">
+                {permanentShareUrl}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => void handleCopyShareLink()}
+                  className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#C51E2E] px-3.5 py-2 text-xs font-semibold text-white border-0 cursor-pointer"
+                >
+                  {copiedShareLink ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  <span>{copiedShareLink ? 'Copied Link' : 'Copy Link'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleNativeShare()}
+                  className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  <span>Share</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="shrink-0 flex justify-center">
+              <StyledQrCode
+                data={permanentShareUrl}
+                size={168}
+                downloadName={`${event.slug || event.id}-qr`}
+                showDownloadButtons
+              />
+            </div>
+          </div>
+        </section>
+      )}
+
       <section className="card rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-6 shadow-xs">
         <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] mb-4">
           Event Status &amp; Overview
@@ -618,7 +703,7 @@ export default function ManageEventClient({
 
           <button
             type="submit"
-            disabled={busy}
+            disabled={busy || !canManage}
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#C01E30] px-6 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-[#a01828] transition-all disabled:opacity-50 min-h-[44px]"
           >
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
@@ -626,6 +711,7 @@ export default function ManageEventClient({
           </button>
         </form>
       </section>
+      </>
       )}
 
       {/* ── 2. EVENT LEADS (SPOCS) ── */}

@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import TearTicket from '../../../../components/ui/TearTicket';
+import StyledQrCode from '../../../../components/ui/StyledQrCode';
 import { createClient } from '../../../../lib/supabase/client';
 import {
   type FoodCoupon,
@@ -302,7 +303,13 @@ export default function FoodCouponsSection({ initialCoupons, registrationId }: P
                       className="group relative flex flex-col items-center justify-center rounded-xl bg-white p-2 shadow-sm shrink-0 focus:outline-none disabled:cursor-default"
                       title={isRedeemed ? 'Coupon already redeemed' : 'Tap to enlarge QR'}
                     >
-                      {qrSrc ? (
+                      {coupon.qr_token ? (
+                        <StyledQrCode
+                          data={coupon.qr_token}
+                          size={96}
+                          downloadName={`coupon-${coupon.coupon_code}`}
+                        />
+                      ) : qrSrc ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={qrSrc}
@@ -371,13 +378,21 @@ export default function FoodCouponsSection({ initialCoupons, registrationId }: P
               {zoomedCoupon.participant_name}
             </p>
             <div className="mt-4 flex justify-center rounded-xl border border-neutral-200 bg-white p-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={qrImages[zoomedCoupon.id]}
-                alt="Enlarged Food Coupon QR"
-                className="h-56 w-56 object-contain"
-                style={{ imageRendering: 'pixelated' }}
-              />
+              {zoomedCoupon.qr_token ? (
+                <StyledQrCode
+                  data={zoomedCoupon.qr_token}
+                  size={220}
+                  downloadName={`coupon-${zoomedCoupon.coupon_code}`}
+                />
+              ) : (
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img
+                  src={qrImages[zoomedCoupon.id]}
+                  alt="Enlarged Food Coupon QR"
+                  className="h-56 w-56 object-contain"
+                  style={{ imageRendering: 'pixelated' }}
+                />
+              )}
             </div>
             <p className="mt-3 text-xs font-bold text-neutral-800 tabular-nums">
               {zoomedCoupon.coupon_code}

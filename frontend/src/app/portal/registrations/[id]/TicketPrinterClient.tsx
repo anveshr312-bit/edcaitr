@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ReceiptPrinter, type ReceiptPrinterStage } from '../../../../components/ReceiptPrinter';
+import StyledQrCode from '../../../../components/ui/StyledQrCode';
 import { createClient } from '../../../../lib/supabase/client';
 import { ArrowLeft, CheckCircle2, Clock, Download, Printer, RefreshCw, ShieldCheck } from 'lucide-react';
 
@@ -18,6 +19,7 @@ interface Props {
   category: string;
   ticketCode: string | null;
   qrDataUrl: string | null;
+  qrToken?: string | null;
   emailSentAt: string | null;
 }
 
@@ -32,6 +34,7 @@ export default function TicketPrinterClient({
   category,
   ticketCode,
   qrDataUrl,
+  qrToken,
   emailSentAt,
 }: Props) {
   const router = useRouter();
@@ -259,14 +262,22 @@ export default function TicketPrinterClient({
                 {/* HERO QR Code Centerpiece */}
                 <div className="my-1.5 p-1.5 bg-neutral-50 rounded-lg border border-neutral-200 inline-block">
                   <div className="p-0.5 bg-white rounded shadow-2xs">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={qrDataUrl}
-                      alt={`QR Ticket ${ticketCode}`}
-                      width={124}
-                      height={124}
-                      className="block mx-auto rounded"
-                    />
+                    {qrToken ? (
+                      <StyledQrCode
+                        data={qrToken}
+                        size={132}
+                        downloadName={`ticket-${ticketCode}`}
+                      />
+                    ) : (
+                      /* eslint-disable-next-line @next/next/no-img-element */
+                      <img
+                        src={qrDataUrl}
+                        alt={`QR Ticket ${ticketCode}`}
+                        width={124}
+                        height={124}
+                        className="block mx-auto rounded"
+                      />
+                    )}
                   </div>
 
                   <div className="mt-1 text-[11px] font-bold tracking-wide text-neutral-900 tabular-nums">
