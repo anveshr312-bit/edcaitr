@@ -49,52 +49,73 @@ export default async function EventCertificatesPage({
   const { id } = await params;
   const { userId, supabase } = await requireWorkspacePageAuth();
 
-  const [identity, { data: event }, { data: canManage }, { data: regs }, emailMap] =
-    await Promise.all([
-      getMemberHeaderContext(userId),
-      supabase
-        .from('events')
-        .select('id, title, slug, starts_at, status')
-        .eq('id', id)
-        .maybeSingle(),
-      supabase.rpc('can_manage_event', { p_event_id: id, p_user_id: userId }),
-      supabase
-        .from('registrations')
-        .select(`
-          id, user_id, status,
-          profiles!user_id(full_name),
-          attendance_logs(checked_in_at)
-        `)
-        .eq('event_id', id)
-        .order('created_at', { ascending: false }),
-      loadUserEmailMap(),
-    ]);
-
-  if (!event) notFound();
-
-  // Fetch certificate_templates gracefully in case migration 023 is not yet applied
-  let initialTemplate: CertificateTemplateRecord | null = null;
-  try {
-    const { data: tpl, error: tplError } = await supabase
+  const admin = createAdminClient();
+  const [
+    identityRes,
+    eventRes,
+    canManageRes,
+    regsRes,
+    emailMapRes,
+    tplRes,
+    certsRes,
+    queueRes,
+  ] = await Promise.allSettled([
+    getMemberHeaderContext(userId),
+    supabase
+      .from('events')
+      .select('id, title, slug, starts_at, status')
+      .eq('id', id)
+      .maybeSingle(),
+    supabase.rpc('can_manage_event', { p_event_id: id, p_user_id: userId }),
+    supabase
+      .from('registrations')
+      .select(`
+        id, user_id, status,
+        profiles!user_id(full_name),
+        attendance_logs(checked_in_at)
+      `)
+      .eq('event_id', id)
+      .order('created_at', { ascending: false }),
+    loadUserEmailMap(),
+    supabase
       .from('certificate_templates')
       .select('id, event_id, template_url, canvas_width, canvas_height, layout_config')
       .eq('event_id', id)
-      .maybeSingle();
-    if (!tplError && tpl) {
-      initialTemplate = {
-        id: String(tpl.id),
-        event_id: String(tpl.event_id),
-        template_url: String(tpl.template_url),
-        canvas_width: Number(tpl.canvas_width) || 3000,
-        canvas_height: Number(tpl.canvas_height) || 2121,
-        layout_config: (tpl.layout_config ?? {}) as CertificateLayoutConfig,
-      };
-    }
-  } catch {
-    initialTemplate = null;
+      .maybeSingle(),
+    supabase
+      .from('certificates')
+      .select('user_id, recipient_name, category_label, certificate_code, issued_at')
+      .eq('event_id', id),
+    admin
+      .from('certificate_email_queue')
+      .select('status')
+      .eq('event_id', id),
+  ]);
+
+  if (identityRes.status !== 'fulfilled') {
+    throw identityRes.reason;
+  }
+  const identity = identityRes.value;
+  const event = eventRes.status === 'fulfilled' ? eventRes.value.data : null;
+  const canManage = canManageRes.status === 'fulfilled' ? canManageRes.value.data : false;
+  const regs = regsRes.status === 'fulfilled' ? regsRes.value.data : [];
+  const emailMap = emailMapRes.status === 'fulfilled' ? emailMapRes.value : new Map<string, string>();
+
+  if (!event) notFound();
+
+  let initialTemplate: CertificateTemplateRecord | null = null;
+  if (tplRes.status === 'fulfilled' && !tplRes.value.error && tplRes.value.data) {
+    const tpl = tplRes.value.data;
+    initialTemplate = {
+      id: String(tpl.id),
+      event_id: String(tpl.event_id),
+      template_url: String(tpl.template_url),
+      canvas_width: Number(tpl.canvas_width) || 3000,
+      canvas_height: Number(tpl.canvas_height) || 2121,
+      layout_config: (tpl.layout_config ?? {}) as CertificateLayoutConfig,
+    };
   }
 
-  // Fetch existing certificates, falling back cleanly if recipient_name/category_label columns aren't migrated yet
   const certByUserId = new Map<
     string,
     {
@@ -105,22 +126,17 @@ export default async function EventCertificatesPage({
     }
   >();
 
-  try {
-    const { data: certs, error: certErr } = await supabase
-      .from('certificates')
-      .select('user_id, recipient_name, category_label, certificate_code, issued_at')
-      .eq('event_id', id);
-
-    if (!certErr && certs) {
-      for (const c of certs) {
-        certByUserId.set(String(c.user_id), {
-          certificateCode: String(c.certificate_code),
-          recipientName: c.recipient_name ? String(c.recipient_name) : null,
-          categoryLabel: c.category_label ? String(c.category_label) : 'Participant',
-          issuedAt: String(c.issued_at),
-        });
-      }
-    } else {
+  if (certsRes.status === 'fulfilled' && !certsRes.value.error && certsRes.value.data) {
+    for (const c of certsRes.value.data) {
+      certByUserId.set(String(c.user_id), {
+        certificateCode: String(c.certificate_code),
+        recipientName: c.recipient_name ? String(c.recipient_name) : null,
+        categoryLabel: c.category_label ? String(c.category_label) : 'Participant',
+        issuedAt: String(c.issued_at),
+      });
+    }
+  } else {
+    try {
       const { data: legacyCerts } = await supabase
         .from('certificates')
         .select('user_id, title, certificate_code, issued_at')
@@ -134,29 +150,18 @@ export default async function EventCertificatesPage({
           issuedAt: String(c.issued_at),
         });
       }
+    } catch {
+      // Certificates query failed; proceed with empty map
     }
-  } catch {
-    // Certificates query failed; proceed with empty map
   }
 
-  // Fetch certificate_email_queue counts gracefully
   const queueCounts: CertificateQueueCounts = { sent: 0, pending: 0, failed: 0 };
-  try {
-    const admin = createAdminClient();
-    const { data: queueRows, error: queueErr } = await admin
-      .from('certificate_email_queue')
-      .select('status')
-      .eq('event_id', id);
-
-    if (!queueErr && queueRows) {
-      for (const row of queueRows) {
-        if (row.status === 'sent') queueCounts.sent += 1;
-        else if (row.status === 'pending') queueCounts.pending += 1;
-        else if (row.status === 'failed') queueCounts.failed += 1;
-      }
+  if (queueRes.status === 'fulfilled' && !queueRes.value.error && queueRes.value.data) {
+    for (const row of queueRes.value.data) {
+      if (row.status === 'sent') queueCounts.sent += 1;
+      else if (row.status === 'pending') queueCounts.pending += 1;
+      else if (row.status === 'failed') queueCounts.failed += 1;
     }
-  } catch {
-    // Queue table may not exist yet before migration 023
   }
 
   const roster: CertificateRosterRow[] = (regs ?? []).map((r) => {

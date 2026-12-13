@@ -160,22 +160,24 @@ export async function POST(
   }
 
   const admin = createAdminClient();
-  const { data: canManage } = await admin.rpc('can_manage_event', {
-    p_event_id: eventId,
-    p_user_id: ctx!.id,
-  });
+  const [{ data: canManage }, { data: eventRow, error: eventErr }] = await Promise.all([
+    admin.rpc('can_manage_event', {
+      p_event_id: eventId,
+      p_user_id: ctx!.id,
+    }),
+    admin
+      .from('events')
+      .select('id, title')
+      .eq('id', eventId)
+      .maybeSingle(),
+  ]);
+
   if (!canManage) {
     return NextResponse.json(
       { error: 'Only Event Leads (SPOCs), Advisors, or the Director can issue certificates.' },
       { status: 403 }
     );
   }
-
-  const { data: eventRow, error: eventErr } = await admin
-    .from('events')
-    .select('id, title')
-    .eq('id', eventId)
-    .maybeSingle();
 
   if (eventErr || !eventRow) {
     return NextResponse.json({ error: 'Event not found.' }, { status: 404 });

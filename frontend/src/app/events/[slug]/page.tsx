@@ -92,20 +92,24 @@ export default async function EventDetailPage({
 
   const supabase = await createClient();
 
-  // Safely fetch event tracks if the table exists, fallback gracefully without blocking registration
   let tracks: { id: string; title: string }[] = [];
+  let userId: string | null = null;
+
   if (supabase) {
-    try {
-      const { data, error } = await supabase
+    const [tracksRes, authRes] = await Promise.allSettled([
+      supabase
         .from('event_tracks')
         .select('id,title')
         .eq('event_id', event.id)
-        .order('title');
-      if (!error && data) {
-        tracks = data;
-      }
-    } catch {
-      tracks = [];
+        .order('title'),
+      supabase.auth.getUser(),
+    ]);
+
+    if (tracksRes.status === 'fulfilled' && !tracksRes.value.error && tracksRes.value.data) {
+      tracks = tracksRes.value.data;
+    }
+    if (authRes.status === 'fulfilled') {
+      userId = authRes.value.data.user?.id ?? null;
     }
   }
 
@@ -113,30 +117,28 @@ export default async function EventDetailPage({
   const selectedTrack = tracks.find((track) => track.id === requestedTrack);
   const back = `/events/${event.slug}${selectedTrack ? '?track=' + selectedTrack.id : ''}#registration`;
 
-  let userId: string | null = null;
   let existingReg: { id: string; status: string } | null = null;
   let upiDetails: { upi_id: string | null; upi_qr_ref: string | null } = { upi_id: null, upi_qr_ref: null };
 
-  if (supabase) {
-    const { data: auth } = await supabase.auth.getUser();
-    userId = auth.user?.id ?? null;
-
-    if (userId) {
-      const [{ data: reg }, { data: evPay }] = await Promise.all([
-        supabase
-          .from('registrations')
-          .select('id, status')
-          .eq('event_id', event.id)
-          .eq('user_id', userId)
-          .maybeSingle(),
-        supabase
-          .from('events')
-          .select('upi_id, upi_qr_ref')
-          .eq('id', event.id)
-          .maybeSingle(),
-      ]);
-      existingReg = reg;
-      if (evPay) upiDetails = evPay;
+  if (supabase && userId) {
+    const [regRes, evPayRes] = await Promise.allSettled([
+      supabase
+        .from('registrations')
+        .select('id, status')
+        .eq('event_id', event.id)
+        .eq('user_id', userId)
+        .maybeSingle(),
+      supabase
+        .from('events')
+        .select('upi_id, upi_qr_ref')
+        .eq('id', event.id)
+        .maybeSingle(),
+    ]);
+    if (regRes.status === 'fulfilled' && regRes.value.data) {
+      existingReg = regRes.value.data;
+    }
+    if (evPayRes.status === 'fulfilled' && evPayRes.value.data) {
+      upiDetails = evPayRes.value.data;
     }
   }
 

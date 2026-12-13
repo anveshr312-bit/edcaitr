@@ -91,6 +91,32 @@ export async function GET(
       .order('created_at');
 
     const confirmedRegs = data ?? [];
+
+    // Pre-generate QR PNG buffers in parallel batches of 20 instead of sequentially per badge
+    const qrBuffers: Array<Buffer | null> = new Array(confirmedRegs.length).fill(null);
+    const BATCH_SIZE = 20;
+    for (let b = 0; b < confirmedRegs.length; b += BATCH_SIZE) {
+      const slice = confirmedRegs.slice(b, b + BATCH_SIZE);
+      const batchBuffers = await Promise.all(
+        slice.map(async (reg) => {
+          const t = Array.isArray(reg.tickets) ? reg.tickets[0] : reg.tickets;
+          const qrContent = t?.qr_token || t?.ticket_code || reg.id;
+          try {
+            return await QRCode.toBuffer(qrContent, {
+              margin: 1,
+              width: 140,
+              errorCorrectionLevel: 'M',
+            });
+          } catch {
+            return null;
+          }
+        })
+      );
+      for (let k = 0; k < batchBuffers.length; k++) {
+        qrBuffers[b + k] = batchBuffers[k];
+      }
+    }
+
     const pdfDoc = await PDFDocument.create();
     const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
     const bold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
@@ -182,24 +208,21 @@ export async function GET(
           color: rgb(0.4, 0.4, 0.45),
         });
 
-        // Generate and Embed QR Code
-        const qrContent = t?.qr_token || t?.ticket_code || reg.id;
-        try {
-          const qrBuffer = await QRCode.toBuffer(qrContent, {
-            margin: 1,
-            width: 140,
-            errorCorrectionLevel: 'M',
-          });
-          const qrImage = await pdfDoc.embedPng(qrBuffer);
-          const qrSize = 130;
-          page.drawImage(qrImage, {
-            x: x + (badgeWidth - qrSize) / 2,
-            y: y + 48,
-            width: qrSize,
-            height: qrSize,
-          });
-        } catch (e) {
-          console.error('QR code generation error:', e);
+        // Embed pre-generated QR Code
+        const qrBuffer = qrBuffers[i + j];
+        if (qrBuffer) {
+          try {
+            const qrImage = await pdfDoc.embedPng(qrBuffer);
+            const qrSize = 130;
+            page.drawImage(qrImage, {
+              x: x + (badgeWidth - qrSize) / 2,
+              y: y + 48,
+              width: qrSize,
+              height: qrSize,
+            });
+          } catch (e) {
+            console.error('QR code embed error:', e);
+          }
         }
 
         // Ticket code
