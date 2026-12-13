@@ -212,11 +212,40 @@ export function ShareSheet({
 
   const download = () => {
     if (!qrSvg) return
-    const blob = new Blob([qrSvg], { type: 'image/svg+xml' })
-    const href = URL.createObjectURL(blob)
-    const a = document.createElement('a'); a.href = href; a.download = 'event-share-qr.svg'; document.body.append(a); a.click(); a.remove()
-    setTimeout(() => URL.revokeObjectURL(href), 1000)
-    notify('qr-download')
+    const img = new Image()
+    const svgBlob = new Blob([qrSvg], { type: 'image/svg+xml;charset=utf-8' })
+    const svgUrl = URL.createObjectURL(svgBlob)
+    img.onload = () => {
+      const size = 1024
+      const canvas = document.createElement('canvas')
+      canvas.width = size
+      canvas.height = size
+      const ctx = canvas.getContext('2d')
+      if (ctx) {
+        ctx.fillStyle = '#ffffff'
+        ctx.fillRect(0, 0, size, size)
+        ctx.drawImage(img, 0, 0, size, size)
+        canvas.toBlob((pngBlob) => {
+          if (pngBlob) {
+            const href = URL.createObjectURL(pngBlob)
+            const a = document.createElement('a')
+            a.href = href
+            a.download = 'event-share-qr.png'
+            document.body.append(a)
+            a.click()
+            a.remove()
+            setTimeout(() => URL.revokeObjectURL(href), 1000)
+            notify('qr-download')
+          }
+        }, 'image/png')
+      }
+      URL.revokeObjectURL(svgUrl)
+    }
+    img.onerror = () => {
+      URL.revokeObjectURL(svgUrl)
+      setFeedback('Could not export QR as PNG.')
+    }
+    img.src = svgUrl
   }
 
   const perform = (channel: IconName) => {
