@@ -254,7 +254,13 @@ const loadImage = (cache: Map<string, Promise<HTMLImageElement | null>>, url?: s
     const image = new Image();
     image.crossOrigin = 'anonymous';
     image.decoding = 'async';
-    image.onload = () => resolve(image);
+    image.onload = () => {
+      if (typeof image.decode === 'function') {
+        image.decode().then(() => resolve(image)).catch(() => resolve(image));
+      } else {
+        resolve(image);
+      }
+    };
     image.onerror = () => resolve(null);
     image.src = url;
   });
@@ -1074,13 +1080,13 @@ const Lanyard: React.FC<LanyardProps> = ({
         frontCanvas.height = height;
         backCanvas.width = width;
         backCanvas.height = height;
-        frontTexture.dispose();
-        backTexture.dispose();
       }
       paintFace(frontCanvas, images.front, color, s.imageFit);
       paintFace(backCanvas, images.back || images.front, color, s.imageFit);
       frontTexture.needsUpdate = true;
       backTexture.needsUpdate = true;
+      frontMaterial.needsUpdate = true;
+      backMaterial.needsUpdate = true;
       start();
     };
 

@@ -32,7 +32,7 @@ export const DEVELOPER_LINKS: Required<DeveloperLinksConfig> = {
 };
 
 const DESKTOP_LANYARD_ANCHOR = 0.58;
-const MOBILE_LANYARD_ANCHOR = 0.62;
+const MOBILE_LANYARD_ANCHOR = 0.5;
 
 function GitHubMonoIcon() {
   return (
@@ -165,9 +165,9 @@ export default function DeveloperShowcase({
           }}
         />
 
-        {/* Oversized DEVELOPER watermark behind center-right lanyard */}
-        <div className="absolute inset-y-0 right-[-2%] left-[26%] hidden items-center justify-center lg:flex">
-          <span className="font-sans text-[clamp(8rem,15.5vw,16.5rem)] font-black uppercase leading-none tracking-[-0.045em] text-[#E8E5DF]/[0.038] select-none whitespace-nowrap">
+        {/* Oversized DEVELOPER watermark behind lanyard */}
+        <div className="absolute inset-x-0 top-[46%] flex items-center justify-center lg:inset-y-0 lg:top-0 lg:right-[-2%] lg:left-[26%]">
+          <span className="font-sans text-[21vw] lg:text-[clamp(8rem,15.5vw,16.5rem)] font-black uppercase leading-none tracking-[-0.045em] text-[#E8E5DF]/[0.038] select-none whitespace-nowrap">
             DEVELOPER
           </span>
         </div>
@@ -185,10 +185,10 @@ export default function DeveloperShowcase({
           finish="glossy"
           metal="silver"
           cornerRadius={0.55}
-          strapWidth={isCompactMobile ? 0.68 : 0.78}
-          size={isCompactMobile ? 0.42 : 0.54}
+          strapWidth={isCompactMobile ? 0.65 : 0.78}
+          size={isCompactMobile ? 0.39 : 0.54}
           anchor={isCompactMobile ? MOBILE_LANYARD_ANCHOR : DESKTOP_LANYARD_ANCHOR}
-          strapLength={isCompactMobile ? 0.82 : 0.46}
+          strapLength={isCompactMobile ? 0.76 : 0.46}
           breeze={0.35}
           interactive={true}
           intro={false}
@@ -209,7 +209,7 @@ export default function DeveloperShowcase({
               animate: { opacity: 1, y: 0 },
               transition: { duration: 0.45, delay: 0.12, ease: [0.22, 1, 0.36, 1] },
             })}
-        className="pointer-events-none relative z-30 mx-auto flex h-14 w-full max-w-[1440px] shrink-0 items-center justify-between px-5 sm:h-16 sm:px-10 lg:px-14"
+        className="pointer-events-none relative z-40 mx-auto flex h-14 w-full max-w-[1440px] shrink-0 items-center justify-between bg-gradient-to-b from-[#0C0B0B] via-[#0C0B0B]/85 to-transparent px-5 sm:h-16 sm:px-10 lg:bg-none lg:px-14"
       >
         <Link
           href="/"
@@ -313,17 +313,17 @@ export default function DeveloperShowcase({
         </div>
 
         {/* Zone 2 (Centre-Right ~40%): Flow Spacer & Status Dots (Lanyard renders edge-to-edge above) */}
-        <div className="relative z-10 order-2 flex h-[390px] min-w-0 w-full flex-col items-center justify-end sm:h-[430px] lg:col-span-5 lg:h-[calc(100svh+10px)]">
+        <div className="relative z-10 order-2 flex h-[370px] min-w-0 w-full flex-col items-center justify-end sm:h-[420px] lg:col-span-5 lg:h-[calc(100svh+10px)]">
           {/* Mobile inline subtle hint near badge */}
-          <p className="pointer-events-none mb-1.5 text-[11px] italic tracking-wide text-[#A5A19F]/85 lg:hidden">
+          <p className="pointer-events-none mb-2 text-[11px] italic tracking-wide text-[#A5A19F]/85 lg:hidden">
             Drag, swing or tap to flip the card.
           </p>
         </div>
 
-        {/* Subtle bottom face indicator dots aligned under the desktop card anchor */}
+        {/* Subtle bottom face indicator dots */}
         <div
           aria-hidden="true"
-          className="pointer-events-none relative z-10 hidden items-center justify-center gap-2 lg:absolute lg:bottom-8 lg:left-[58%] lg:flex lg:-translate-x-1/2"
+          className="pointer-events-none relative z-10 order-3 mb-2 flex items-center justify-center gap-2 lg:absolute lg:bottom-8 lg:left-[58%] lg:mb-0 lg:-translate-x-1/2"
         >
           <span
             className={`h-1.5 w-1.5 rounded-full transition-colors duration-300 ${
