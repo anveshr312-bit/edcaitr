@@ -33,6 +33,7 @@ import {
 import type { IssuedCertificateItem } from '../../lib/certificates/types';
 import { CertificatePreviewModal } from '../certificates/CertificatePreviewModal';
 import { CardGridSkeleton } from '../ui/Skeleton';
+import { ShareSheet } from '../ui/ShareSheet';
 import SummitMediaGallery from './SummitMediaGallery';
 
 export type EventsTabKey = 'all' | 'live' | 'past' | 'certificates';
@@ -210,45 +211,54 @@ function EventCard({
           )}
         </div>
 
-        {variant === 'live' && (
-          <Link
-            href={`/events/${ev.slug}`}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
-          >
-            <span>Live &amp; check-in</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <ShareSheet
+            url={`/e/${ev.id}`}
+            title={ev.title}
+            triggerLabel=""
+            triggerClassName="inline-flex items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-2 text-[var(--text-secondary)] hover:text-[var(--color-2-mood)] hover:border-[#C01E30]/40 transition-colors cursor-pointer"
+          />
 
-        {variant === 'upcoming' && (
-          <Link
-            href={`/events/${ev.slug}`}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[#C01E30] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#9E1625]"
-          >
-            <span>Reserve pass</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        )}
+          {variant === 'live' && (
+            <Link
+              href={`/events/${ev.slug}`}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-700"
+            >
+              <span>Live &amp; check-in</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          )}
 
-        {variant === 'concluded' && (
-          <Link
-            href={`/events/${ev.slug}`}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--color-2-mood)] transition-colors hover:border-[#C01E30]/50 hover:text-[#C01E30]"
-          >
-            <span>Event recap</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        )}
+          {variant === 'upcoming' && (
+            <Link
+              href={`/events/${ev.slug}`}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#C01E30] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#9E1625]"
+            >
+              <span>Reserve pass</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          )}
 
-        {variant === 'cancelled' && (
-          <Link
-            href={`/events/${ev.slug}`}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline"
-          >
-            <span>Read advisory</span>
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        )}
+          {variant === 'concluded' && (
+            <Link
+              href={`/events/${ev.slug}`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-strong)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--color-2-mood)] transition-colors hover:border-[#C01E30]/50 hover:text-[#C01E30]"
+            >
+              <span>Event recap</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          )}
+
+          {variant === 'cancelled' && (
+            <Link
+              href={`/events/${ev.slug}`}
+              className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline"
+            >
+              <span>Read advisory</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          )}
+        </div>
       </div>
     </article>
   );

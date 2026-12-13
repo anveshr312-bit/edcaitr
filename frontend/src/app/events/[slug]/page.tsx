@@ -6,12 +6,13 @@ import { getPublicEventBySlug } from '../../../lib/events/events';
 import { getImageKitUrl } from '../../../lib/media/imagekit';
 import { createClient } from '../../../lib/supabase/server';
 import { SkeletonBox } from '../../../components/ui/Skeleton';
-import { createPageMetadata } from '../../../lib/seo';
+import { createPageMetadata, getBaseUrl } from '../../../lib/seo';
 import { EventStructuredData, BreadcrumbStructuredData } from '../../../components/StructuredData';
 import LiquidButton from '../../../components/ui/liquid-button';
 import { eventAvailability } from '../../../lib/events/lifecycle';
 import { EventReminderButton } from '../../../components/events/EventReminderButton';
 import { FlagshipScheduleSection } from '../../../components/events/FlagshipScheduleSection';
+import { ShareSheet } from '../../../components/ui/ShareSheet';
 
 const EventRegisterForm = nextDynamic(
   () => import('../../../components/EventRegisterForm'),
@@ -329,10 +330,16 @@ export default async function EventDetailPage({
                 </div>
               </div>
 
-              {/* Remind Me Button for Upcoming Events */}
-              {!isCancelled && !isConcluded && (
-                <EventReminderButton eventId={event.id} />
-              )}
+              {/* Share & Remind Me Actions */}
+              <div className="flex flex-wrap items-center gap-2">
+                <ShareSheet
+                  url={`${getBaseUrl()}/e/${event.id}`}
+                  title={event.title}
+                />
+                {!isCancelled && !isConcluded && (
+                  <EventReminderButton eventId={event.id} />
+                )}
+              </div>
             </div>
           </div>
         </div>

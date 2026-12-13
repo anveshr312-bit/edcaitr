@@ -26,6 +26,7 @@
     "qr-code-styling": "^1.9.2",
     "qr-scanner": "^1.4.2",
     "qrcode": "^1.5.4",
+    "qrcode-generator": "^2.0.4",
     "react": "latest",
     "react-dom": "latest",
     "three": "^0.187.0"
@@ -34,6 +35,7 @@
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "latest",
     "@types/qrcode": "^1.5.6",
+    "@types/qrcode-generator": "^0.0.16",
     "@types/react": "latest",
     "@types/react-dom": "latest",
     "tailwindcss": "^4.3.5",
