@@ -4,12 +4,14 @@ import {
   getPublicEvents,
   getPublicGalleryHighlights,
 } from '../../lib/events/events';
+import { getImageKitUrl } from '../../lib/media/imagekit';
 import { createPageMetadata } from '../../lib/seo';
 import { BreadcrumbStructuredData } from '../../components/StructuredData';
 import { PublicEventsClient } from '../../components/events/PublicEventsClient';
 import { CardGridSkeleton } from '../../components/ui/Skeleton';
 
-export const revalidate = 60;
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export const metadata: Metadata = createPageMetadata({
   title: 'Events & Summits — Live Conclaves, Hackathons & Masterclasses',
@@ -27,10 +29,15 @@ export const metadata: Metadata = createPageMetadata({
 });
 
 export default async function EventsPage() {
-  const [events, highlights] = await Promise.all([
+  const [rawEvents, highlights] = await Promise.all([
     getPublicEvents(true),
     getPublicGalleryHighlights(),
   ]);
+
+  const events = rawEvents.map((ev) => ({
+    ...ev,
+    posterUrl: getImageKitUrl(ev.poster_ref, 720),
+  }));
 
   return (
     <div className="w-full max-w-[1240px] mx-auto px-3.5 sm:px-6 lg:px-8 py-4 sm:py-10 space-y-5 sm:space-y-10">

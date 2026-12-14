@@ -103,14 +103,17 @@ function toTimestamp(iso: string | null): number {
   return Number.isNaN(parsed) ? 0 : parsed;
 }
 
+type PublicEventCardItem = PublicEvent & { posterUrl?: string | null };
+
 function EventCard({
   ev,
   variant,
 }: {
-  ev: PublicEvent;
+  ev: PublicEventCardItem;
   variant: 'live' | 'upcoming' | 'concluded' | 'cancelled';
 }) {
-  const posterUrl = resolveMediaUrl(ev.poster_ref, 720);
+  const posterUrl = ev.posterUrl ?? resolveMediaUrl(ev.poster_ref, 720);
+  const eventHref = `/events/${ev.slug}`;
 
   return (
     <article
@@ -164,7 +167,10 @@ function EventCard({
         </div>
 
         {posterUrl && (
-          <div className="aspect-[16/9] w-full overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)]">
+          <Link
+            href={eventHref}
+            className="block aspect-[16/9] w-full overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)]"
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={posterUrl}
@@ -172,10 +178,10 @@ function EventCard({
               loading="lazy"
               className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
             />
-          </div>
+          </Link>
         )}
 
-        <div className="space-y-1.5">
+        <Link href={eventHref} className="block space-y-1.5 no-underline">
           <h3
             className={`text-base sm:text-lg font-bold tracking-tight text-[var(--color-2-mood)] leading-snug ${
               variant === 'cancelled'
@@ -194,7 +200,7 @@ function EventCard({
                 : ev.summary}
             </p>
           )}
-        </div>
+        </Link>
       </div>
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[var(--border-hairline)] pt-4">
@@ -265,7 +271,7 @@ function EventCard({
 }
 
 interface PublicEventsClientProps {
-  events: PublicEvent[];
+  events: PublicEventCardItem[];
   highlights: PublicGalleryHighlight[];
 }
 
