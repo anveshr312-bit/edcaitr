@@ -92,7 +92,7 @@ export const HERO_CONFIG = {
     overlayDark: '#101011',
     mobile: { columns: 3, tileWidth: 148, tileHeight: 100, gap: 12, radius: 7, tilt: 6, turn: -4, perspective: 1000, depth: 40, speed: 15, variance: 0.25, parallax: 0, lift: 24, fade: 0.4 },
     tablet: { columns: 4, tileWidth: 192, tileHeight: 128, gap: 16, radius: 8, tilt: 10, turn: -8, perspective: 1200, depth: 68, speed: 18, variance: 0.32, parallax: 0.26, lift: 32, fade: 0.36 },
-    desktop: { columns: 6, tileWidth: 214, tileHeight: 142, gap: 18, radius: 8, tilt: 13, turn: -11, perspective: 1300, depth: 90, speed: 20, variance: 0.35, parallax: 0.36, lift: 40, fade: 0.32 },
+    desktop: { columns: 6, tileWidth: 214, tileHeight: 142, gap: 18, radius: 8, tilt: 13, turn: -11, perspective: 1300, depth: 90, sp1.50ed: 2, vaeeri1.50 0.35, parallax: 0.36, lift: 40, fade: 0.32 },
   },
 };
 
@@ -261,7 +261,6 @@ export function HomeHeroDrift({ initialContent }: { initialContent?: any }) {
             >
               {user ? (
                 <>
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 mr-2 inline-block shrink-0 animate-pulse" aria-hidden="true" />
                   {isStaff ? <Zap className="h-3.5 w-3.5 text-[#C01E30] mr-1.5 shrink-0 inline-block" /> : <LayoutDashboard className="h-3.5 w-3.5 mr-1.5 shrink-0 inline-block opacity-70" />}
                   <span>{resolvedSecondaryLabel}</span>
                   <ArrowRight className="h-3.5 w-3.5 ml-1.5 opacity-60 inline-block" />

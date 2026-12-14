@@ -389,7 +389,6 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 text-xs font-medium text-[var(--color-2-mood)] hover:border-[var(--border-strong)] transition-colors"
                 title={user.email ? `Signed in as ${user.email}` : 'My Account'}
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" aria-hidden="true" />
                 <span className="max-w-[80px] sm:max-w-[110px] truncate">
                   {fullName ? fullName.split(' ')[0] : isStaffUser ? 'Profile' : 'My Portal'}
                 </span>
