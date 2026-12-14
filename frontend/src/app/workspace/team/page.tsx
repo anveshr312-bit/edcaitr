@@ -47,7 +47,7 @@ export default async function WorkspaceAnchorsPage() {
       .from('org_memberships')
       .select(`
         id, user_id, role, status, effective_from,
-        profiles!user_id (full_name, designation, college, domain, avatar_ref, linkedin_url, bio)
+        profiles!user_id (full_name, designation, college, domain, avatar_ref, linkedin_url, bio, hide_from_directory)
       `)
       .in('role', ['advisor', 'core_team'])
       .eq('status', 'approved')
@@ -139,6 +139,10 @@ export default async function WorkspaceAnchorsPage() {
   const roleRank: Record<string, number> = { advisor: 0, core_team: 1 };
 
   const normalized: WorkspaceAnchorMember[] = (memberships ?? [])
+    .filter((m) => {
+      const p = Array.isArray(m.profiles) ? (m.profiles[0] ?? null) : (m.profiles ?? null);
+      return !(p as { hide_from_directory?: boolean } | null)?.hide_from_directory;
+    })
     .map((m) => {
       const p = Array.isArray(m.profiles) ? (m.profiles[0] ?? null) : (m.profiles ?? null);
       const uid = String(m.user_id);

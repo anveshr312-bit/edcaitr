@@ -47,6 +47,7 @@ interface EditableProfile {
   college: string;
   enrollment_no: string;
   is_public: boolean;
+  hide_from_directory: boolean;
   domain: string | null;
   date_of_birth: string;
 }
@@ -186,6 +187,10 @@ export function WorkspaceProfileClient({
 
       if (userRole === 'core_team') {
         payload.domain = form.domain || null;
+      }
+
+      if (['core_team', 'advisor', 'director'].includes(userRole)) {
+        payload.hide_from_directory = form.hide_from_directory;
       }
 
       const { error } = await supabase
@@ -884,6 +889,25 @@ export function WorkspaceProfileClient({
                 onChange={(val) => setForm((prev) => ({ ...prev, avatar_ref: val }))}
               />
 
+              {['core_team', 'advisor', 'director'].includes(userRole) && (
+                <label className="flex items-start gap-2.5 rounded-[14px] bg-[#F4F3EF] dark:bg-[#171614] p-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.hide_from_directory}
+                    onChange={(e) => setForm((prev) => ({ ...prev, hide_from_directory: e.target.checked }))}
+                    className="mt-0.5 h-4 w-4 accent-[#C51E2E]"
+                  />
+                  <div>
+                    <span className="text-xs font-medium text-[#202020] dark:text-[#F4F3EF]">
+                      Hide my name from Core Team &amp; Anchors pages
+                    </span>
+                    <p className="m-0 mt-0.5 text-[11px] text-[#777570]">
+                      Optional (off by default). When enabled, your name and card are hidden from /team and /workspace/team.
+                    </p>
+                  </div>
+                </label>
+              )}
+
               {canManageDisplay && (
                 <div>
                   <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1.5">
@@ -913,6 +937,25 @@ export function WorkspaceProfileClient({
                   className="w-full rounded-[14px] border border-black/[0.08] dark:border-white/[0.1] bg-[#F4F3EF] dark:bg-[#171614] px-3.5 py-2.5 text-xs focus:border-[#C51E2E] focus:outline-none resize-y"
                 />
               </div>
+
+              {['core_team', 'advisor', 'director'].includes(userRole) && (
+                <label className="flex items-start gap-2.5 rounded-[14px] bg-[#F4F3EF] dark:bg-[#171614] p-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.hide_from_directory}
+                    onChange={(e) => setForm((prev) => ({ ...prev, hide_from_directory: e.target.checked }))}
+                    className="mt-0.5 h-4 w-4 accent-[#C51E2E]"
+                  />
+                  <div>
+                    <span className="text-xs font-medium text-[#202020] dark:text-[#F4F3EF]">
+                      Hide my name from Core Team &amp; Anchors pages
+                    </span>
+                    <p className="m-0 mt-0.5 text-[11px] text-[#777570]">
+                      Optional (off by default). When enabled, your name and card are hidden from /team and /workspace/team.
+                    </p>
+                  </div>
+                </label>
+              )}
 
               {canManageDisplay && (
                 <label className="flex items-start gap-2.5 rounded-[14px] bg-[#F4F3EF] dark:bg-[#171614] p-3 cursor-pointer">

@@ -36,6 +36,7 @@ interface Profile {
   college: string;
   enrollment_no: string;
   is_public: boolean;
+  hide_from_directory: boolean;
   domain?: string | null;
   date_of_birth: string;
 }
@@ -50,6 +51,7 @@ const EMPTY: Profile = {
   college: '',
   enrollment_no: '',
   is_public: false,
+  hide_from_directory: false,
   domain: null,
   date_of_birth: '',
 };
@@ -85,7 +87,7 @@ export default function ProfilePage() {
       const [profileRes, { data: roleData }, { data: pendingApp }] = await Promise.all([
         supabase
           .from('profiles')
-          .select('full_name,phone,bio,designation,linkedin_url,avatar_ref,college,enrollment_no,is_public,domain,date_of_birth')
+          .select('full_name,phone,bio,designation,linkedin_url,avatar_ref,college,enrollment_no,is_public,hide_from_directory,domain,date_of_birth')
           .eq('id', data.user.id)
           .single(),
         supabase.rpc('get_user_role', { user_uuid: data.user.id }),
@@ -105,7 +107,7 @@ export default function ProfilePage() {
       }
 
       let p: Record<string, any> | null = profileRes.data;
-      if (profileRes.error && profileRes.error.message?.toLowerCase().includes('date_of_birth')) {
+      if (profileRes.error && (profileRes.error.message?.toLowerCase().includes('date_of_birth') || profileRes.error.message?.toLowerCase().includes('hide_from_directory'))) {
         const fb = await supabase
           .from('profiles')
           .select('full_name,phone,bio,designation,linkedin_url,avatar_ref,college,enrollment_no,is_public,domain')
@@ -196,6 +198,10 @@ export default function ProfilePage() {
 
       if (userRole === 'core_team') {
         payload.domain = profile.domain || null;
+      }
+
+      if (['core_team', 'advisor', 'director'].includes(userRole)) {
+        payload.hide_from_directory = profile.hide_from_directory;
       }
 
       const { error } = await supabase
@@ -530,6 +536,27 @@ export default function ProfilePage() {
           </div>
 
           <div className="space-y-6">
+            {['core_team', 'advisor', 'director'].includes(userRole) && (
+              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-4">
+                <label className="flex items-start gap-3 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={profile.hide_from_directory}
+                    onChange={(e) => setProfile((prev) => ({ ...prev, hide_from_directory: e.target.checked }))}
+                    className="mt-0.5 h-4 w-4 rounded border-[var(--border-hairline)] accent-[#C01E30] focus:ring-[#C01E30]"
+                  />
+                  <div>
+                    <span className="text-sm font-semibold text-[var(--color-2-mood)]">
+                      Hide my name from Core Team &amp; Anchors pages
+                    </span>
+                    <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                      Optional (off by default). When enabled, your name and card are hidden from the public Core Team page (/team) and the Workspace Anchors page (/workspace/team).
+                    </p>
+                  </div>
+                </label>
+              </div>
+            )}
+
             {canManageDisplay && (
               <div>
                 <label className="block text-xs font-semibold text-[var(--color-2-mood)] mb-1.5">
@@ -575,6 +602,27 @@ export default function ProfilePage() {
                 className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--color-2-mood)] transition-all placeholder:text-[var(--text-muted)] focus:border-[#C01E30] focus:bg-[var(--surface)] focus:ring-1 focus:ring-[#C01E30] focus:outline-none resize-y"
               />
             </div>
+
+            {['core_team', 'advisor', 'director'].includes(userRole) && (
+              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-4">
+                <label className="flex items-start gap-3 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={profile.hide_from_directory}
+                    onChange={(e) => setProfile((prev) => ({ ...prev, hide_from_directory: e.target.checked }))}
+                    className="mt-0.5 h-4 w-4 rounded border-[var(--border-hairline)] accent-[#C01E30] focus:ring-[#C01E30]"
+                  />
+                  <div>
+                    <span className="text-sm font-semibold text-[var(--color-2-mood)]">
+                      Hide my name from Core Team &amp; Anchors pages
+                    </span>
+                    <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+                      Optional (off by default). When enabled, your name and card are hidden from the public Core Team page (/team) and the Workspace Anchors page (/workspace/team).
+                    </p>
+                  </div>
+                </label>
+              </div>
+            )}
 
             {canManageDisplay && (
               <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-4">

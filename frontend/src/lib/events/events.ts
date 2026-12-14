@@ -121,28 +121,43 @@ const fetchTeamProfilesCached = unstable_cache(
       return data as PublicTeamMember[];
     }
 
-    const { data: directMembers } = await supabase
+    let { data: directMembers, error: directErr } = await supabase
       .from('org_memberships')
-      .select('user_id, role, effective_from, profiles!user_id(id, full_name, bio, designation, linkedin_url, avatar_ref, display_order)')
+      .select('user_id, role, effective_from, profiles!user_id(id, full_name, bio, designation, linkedin_url, avatar_ref, display_order, hide_from_directory)')
       .eq('status', 'approved')
       .in('role', ['director', 'advisor', 'core_team'])
       .is('effective_until', null);
 
+    if (directErr && directErr.message?.toLowerCase().includes('hide_from_directory')) {
+      const fb = await supabase
+        .from('org_memberships')
+        .select('user_id, role, effective_from, profiles!user_id(id, full_name, bio, designation, linkedin_url, avatar_ref, display_order)')
+        .eq('status', 'approved')
+        .in('role', ['director', 'advisor', 'core_team'])
+        .is('effective_until', null);
+      directMembers = fb.data as typeof directMembers;
+    }
+
     if (directMembers && directMembers.length > 0) {
-      return directMembers.map((m: any) => {
-        const p = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
-        return {
-          id: p?.id ?? m.user_id,
-          full_name: p?.full_name || 'Team Member',
-          bio: p?.bio ?? null,
-          designation: p?.designation ?? null,
-          linkedin_url: p?.linkedin_url ?? null,
-          avatar_ref: p?.avatar_ref ?? null,
-          role: m.role as 'director' | 'advisor' | 'core_team',
-          effective_from: m.effective_from ?? null,
-          display_order: p?.display_order ?? 10,
-        };
-      });
+      return directMembers
+        .filter((m: any) => {
+          const p = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
+          return !p?.hide_from_directory;
+        })
+        .map((m: any) => {
+          const p = Array.isArray(m.profiles) ? m.profiles[0] : m.profiles;
+          return {
+            id: p?.id ?? m.user_id,
+            full_name: p?.full_name || 'Team Member',
+            bio: p?.bio ?? null,
+            designation: p?.designation ?? null,
+            linkedin_url: p?.linkedin_url ?? null,
+            avatar_ref: p?.avatar_ref ?? null,
+            role: m.role as 'director' | 'advisor' | 'core_team',
+            effective_from: m.effective_from ?? null,
+            display_order: p?.display_order ?? 10,
+          };
+        });
     }
 
     return [];

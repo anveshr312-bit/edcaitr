@@ -105,3 +105,61 @@ export async function PATCH(
 
   return NextResponse.json({ ok: true, event: data });
 }
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const ctx = await getUserContext();
+  const authErr = requireRole(ctx, 'advisor');
+  if (authErr) {
+    return NextResponse.json(
+      { error: authErr.message },
+      { status: authErr.code === 'unauthenticated' ? 401 : 403 }
+    );
+  }
+
+  if (ctx!.role === 'director' && !ctx!.hasMfa) {
+    return NextResponse.json(
+      { error: 'Director actions require authenticator-app MFA verification for this session.' },
+      { status: 403 }
+    );
+  }
+
+  const { id } = await context.params;
+  const admin = createAdminClient();
+
+  const { data: existing, error: fetchError } = await admin
+    .from('events')
+    .select('id, slug')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (fetchError) {
+    return NextResponse.json({ error: fetchError.message }, { status: 400 });
+  }
+  if (!existing) {
+    return NextResponse.json({ error: 'Event not found.' }, { status: 404 });
+  }
+
+  const { error: deleteError } = await admin
+    .from('events')
+    .delete()
+    .eq('id', id);
+
+  if (deleteError) {
+    return NextResponse.json({ error: deleteError.message }, { status: 400 });
+  }
+
+  invalidateCacheTags(CACHE_TAGS.EVENTS, CACHE_TAGS.ANALYTICS, CACHE_TAGS.WORKSPACE_LOOKUPS);
+  revalidatePath('/');
+  revalidatePath('/events');
+  if (existing.slug) {
+    revalidatePath(`/events/${existing.slug}`);
+  }
+  revalidatePath('/workspace');
+  revalidatePath('/workspace/events');
+  revalidatePath('/workspace/calendar');
+
+  return NextResponse.json({ ok: true });
+}

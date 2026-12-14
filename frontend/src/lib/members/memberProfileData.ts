@@ -197,7 +197,7 @@ export const getMemberProfileSummary = cache(
     ] = await Promise.all([
       admin
         .from('profiles')
-        .select('id, full_name, bio, designation, linkedin_url, avatar_ref, college, domain, is_public, created_at')
+        .select('id, full_name, bio, designation, linkedin_url, avatar_ref, college, domain, is_public, hide_from_directory, created_at')
         .eq('id', memberId)
         .maybeSingle(),
       admin
@@ -222,8 +222,8 @@ export const getMemberProfileSummary = cache(
     ]);
 
     if (!profileRow && !publicMatch) return null;
-    // Do not expose non-public profiles to public visitors
-    if (!includePrivateDossier && !profileRow?.is_public && !publicMatch) {
+    // Do not expose non-public or directory-hidden profiles to public visitors
+    if (!includePrivateDossier && ((profileRow as any)?.hide_from_directory || (!profileRow?.is_public && !publicMatch))) {
       return null;
     }
 

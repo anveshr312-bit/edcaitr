@@ -59,6 +59,7 @@ export default function ManageEventClient({
   initialGuests,
   candidates,
   canManage = true,
+  canDeleteEvent = false,
 }: {
   event: {
     id: string;
@@ -79,6 +80,7 @@ export default function ManageEventClient({
   initialGuests: Guest[];
   candidates: Candidate[];
   canManage?: boolean;
+  canDeleteEvent?: boolean;
 }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<'overview' | 'spocs' | 'guests'>('overview');
@@ -92,6 +94,8 @@ export default function ManageEventClient({
   const [showModulesPanel, setShowModulesPanel] = useState(false);
   const [copiedShareLink, setCopiedShareLink] = useState(false);
   const [shareOrigin, setShareOrigin] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -107,6 +111,26 @@ export default function ManageEventClient({
       setCopiedShareLink(true);
       setTimeout(() => setCopiedShareLink(false), 2000);
     } catch {}
+  }
+
+  async function handleDeleteEvent() {
+    if (!canDeleteEvent || deleting) return;
+    setDeleting(true);
+    setMessage('');
+    try {
+      const res = await fetch(`/api/events/${event.id}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMessage(data?.error || 'Failed to delete event.');
+        setDeleting(false);
+        return;
+      }
+      router.push('/workspace/events');
+      router.refresh();
+    } catch {
+      setMessage('Network error while deleting event.');
+      setDeleting(false);
+    }
   }
 
   async function handleNativeShare() {
@@ -711,6 +735,52 @@ export default function ManageEventClient({
           </button>
         </form>
       </section>
+
+      {canDeleteEvent && (
+        <section className="card rounded-2xl border border-rose-500/30 bg-rose-500/[0.04] p-4 sm:p-6 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <h3 className="text-sm sm:text-base font-bold text-rose-700 dark:text-rose-400">
+                Delete Event
+              </h3>
+              <p className="text-xs text-[var(--text-muted)] max-w-xl">
+                Permanently deletes this event along with its registrations, tickets, tasks, certificates, and attendance logs. Only Advisors and Directors can perform this action.
+              </p>
+            </div>
+
+            {!confirmDelete ? (
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(true)}
+                className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-500/20 transition-all min-h-[44px]"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Delete Event</span>
+              </button>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => void handleDeleteEvent()}
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-rose-700 transition-all disabled:opacity-50 min-h-[44px]"
+                >
+                  {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                  <span>{deleting ? 'Deleting…' : 'Confirm Permanent Delete'}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={() => setConfirmDelete(false)}
+                  className="inline-flex items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--surface)] px-4 py-2.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] min-h-[44px]"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
       </>
       )}
 

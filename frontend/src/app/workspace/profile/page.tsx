@@ -38,13 +38,13 @@ export default async function WorkspaceProfilePage() {
     getMemberProfileSummary(user.id, true),
     admin
       .from('profiles')
-      .select('full_name, phone, bio, designation, linkedin_url, avatar_ref, college, enrollment_no, is_public, domain, date_of_birth')
+      .select('full_name, phone, bio, designation, linkedin_url, avatar_ref, college, enrollment_no, is_public, hide_from_directory, domain, date_of_birth')
       .eq('id', user.id)
       .maybeSingle(),
   ]);
 
   let rawProfile: Record<string, any> | null = profileAttempt.data;
-  if (profileAttempt.error && profileAttempt.error.message?.toLowerCase().includes('date_of_birth')) {
+  if (profileAttempt.error && (profileAttempt.error.message?.toLowerCase().includes('date_of_birth') || profileAttempt.error.message?.toLowerCase().includes('hide_from_directory'))) {
     const fallback = await admin
       .from('profiles')
       .select('full_name, phone, bio, designation, linkedin_url, avatar_ref, college, enrollment_no, is_public, domain')
@@ -65,6 +65,7 @@ export default async function WorkspaceProfilePage() {
     college: rawProfile?.college ?? '',
     enrollment_no: rawProfile?.enrollment_no ?? '',
     is_public: Boolean(rawProfile?.is_public),
+    hide_from_directory: Boolean(rawProfile?.hide_from_directory),
     domain: rawProfile?.domain ?? null,
     date_of_birth: rawProfile?.date_of_birth ? String(rawProfile.date_of_birth).slice(0, 10) : '',
   };

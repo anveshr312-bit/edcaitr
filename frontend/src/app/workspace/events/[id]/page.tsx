@@ -20,7 +20,8 @@ export default async function ManageEventPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { userId, supabase } = await requireWorkspacePageAuth();
+  const { userId, role, supabase } = await requireWorkspacePageAuth();
+  const canDeleteEvent = role === 'advisor' || role === 'director';
   const admin = createAdminClient();
 
   const [identity, { data: event }, { data: spocs }, { data: guests }, studentCandidates, { data: canManage }] =
@@ -110,6 +111,7 @@ export default async function ManageEventPage({
             initialGuests={guests ?? []}
             candidates={studentCandidates}
             canManage={Boolean(canManage)}
+            canDeleteEvent={canDeleteEvent}
           />
         </section>
       </div>
