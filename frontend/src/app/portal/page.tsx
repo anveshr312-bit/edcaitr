@@ -16,8 +16,10 @@ import {
 } from 'lucide-react';
 import { createClient } from '../../lib/supabase/server';
 import { getSessionAuth } from '../../lib/auth/authorization';
+import { redirectIfPendingApplication } from '../../lib/auth/postLoginRoute';
 import { getPublicEvents } from '../../lib/events/events';
 import { PortalMobileTabs } from '../../components/portal/PortalMobileTabs';
+import { DeleteAccountButton } from '../../components/account/DeleteAccountButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,6 +29,7 @@ export default async function ParticipantPortalPage() {
     getSessionAuth(),
   ]);
   if (!supabase || !sessionUser) redirect('/account');
+  await redirectIfPendingApplication(sessionUser.id);
 
   const [{ data: registrations }, { data: announcements }, events] = await Promise.all([
     supabase
@@ -314,6 +317,13 @@ export default async function ParticipantPortalPage() {
           ) : null
         }
       />
+
+      <div className="mt-8 border-t border-[var(--border-hairline)] pt-5 flex flex-wrap items-center justify-between gap-3">
+        <span className="text-xs text-[var(--text-muted)]">
+          Need to permanently remove your EDC account and registrations?
+        </span>
+        <DeleteAccountButton />
+      </div>
     </div>
   );
 }

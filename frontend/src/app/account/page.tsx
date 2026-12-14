@@ -21,7 +21,6 @@ export default function Account() {
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
   const [phone, setPhone] = useState('');
-  const [isEdcAffiliated, setIsEdcAffiliated] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
   const [message, setMessage] = useState('');
@@ -112,7 +111,11 @@ export default function Account() {
       } catch {
         // Fallback smoothly
       }
-      router.replace(destination());
+      const res = await fetch(`/api/auth/post-login?next=${encodeURIComponent(destination())}`, {
+        cache: 'no-store',
+      });
+      const data = await res.json().catch(() => ({}));
+      window.location.assign(data.destination || '/');
     });
 
     const { data: authListener } = supabase.auth.onAuthStateChange(async (event, session) => {
@@ -139,17 +142,8 @@ export default function Account() {
     setMessage('');
     try {
       const origin = window.location.origin;
-      const callbackUrl = `${origin}/auth/callback?next=${encodeURIComponent(destination())}`;
-
-      if (action === 'login' || action === 'signup' || action === 'google') {
-        if (isEdcAffiliated) {
-          localStorage.setItem('edc_affiliation_requested', 'true');
-          localStorage.removeItem('edc_affiliation_answered');
-        } else {
-          localStorage.setItem('edc_affiliation_answered', 'participant');
-          localStorage.removeItem('edc_affiliation_requested');
-        }
-      }
+      const nextParam = new URLSearchParams(window.location.search).get('next');
+      const callbackUrl = `${origin}/auth/callback${nextParam ? `?next=${encodeURIComponent(nextParam)}` : ''}`;
 
       if (action === 'google') {
         const { error } = await supabase.auth.signInWithOAuth({
@@ -211,7 +205,11 @@ export default function Account() {
             // Fall through smoothly
           }
         }
-        router.replace(destination());
+        const res = await fetch(`/api/auth/post-login?next=${encodeURIComponent(destination())}`, {
+          cache: 'no-store',
+        });
+        const postData = await res.json().catch(() => ({}));
+        window.location.assign(postData.destination || '/');
       }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : 'Action failed. Please retry.');
@@ -235,8 +233,12 @@ export default function Account() {
       }
       const { error } = await supabase.auth.mfa.verify({ factorId, challengeId: cid, code: totpCode });
       if (error) throw error;
-      setMessage('Authenticator code verified! Redirecting to Dashboard...');
-      router.replace(destination());
+      await supabase.auth.refreshSession();
+      setMessage('Authenticator code verified! Redirecting...');
+      const nextParam = new URLSearchParams(window.location.search).get('next');
+      const target =
+        nextParam && nextParam !== '/account/dashboard' ? returnPath(nextParam) : '/workspace';
+      window.location.assign(target);
     } catch (err: unknown) {
       setMessage(err instanceof Error ? err.message : 'Invalid authenticator code. Please check your app and try again.');
       setTotpCode('');
@@ -627,36 +629,6 @@ export default function Account() {
                 onChange={(e) => setPassword(e.target.value)}
                 wrapperClassName="bg-[var(--surface-subtle)] border-[var(--border-hairline)]"
               />
-            </div>
-          )}
-
-          {mode !== 'forgot_password' && (
-            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginTop: 4, marginBottom: 4 }}>
-              <input
-                type="checkbox"
-                id="edc-affiliation-checkbox"
-                checked={isEdcAffiliated}
-                onChange={(e) => setIsEdcAffiliated(e.target.checked)}
-                style={{
-                  marginTop: 2,
-                  height: 16,
-                  width: 16,
-                  accentColor: '#C01E30',
-                  cursor: 'pointer',
-                }}
-              />
-              <label
-                htmlFor="edc-affiliation-checkbox"
-                style={{
-                  fontSize: '0.8125rem',
-                  color: 'var(--text-secondary)',
-                  lineHeight: '1.35',
-                  cursor: 'pointer',
-                  userSelect: 'none',
-                }}
-              >
-                Are you an EDC team member, advisor, or alumnus?
-              </label>
             </div>
           )}
 

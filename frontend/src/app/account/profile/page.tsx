@@ -24,6 +24,7 @@ import {
 import { createClient } from '../../../lib/supabase/client';
 import ImageUploadField from '../../../components/ImageUploadField';
 import { SmoothInput } from '../../../components/ui/SmoothInput';
+import { DeleteAccountButton } from '../../../components/account/DeleteAccountButton';
 
 interface Profile {
   full_name: string;
@@ -81,14 +82,27 @@ export default function ProfilePage() {
       setUserId(data.user.id);
       setUserEmail(data.user.email ?? null);
 
-      const [profileRes, { data: roleData }] = await Promise.all([
+      const [profileRes, { data: roleData }, { data: pendingApp }] = await Promise.all([
         supabase
           .from('profiles')
           .select('full_name,phone,bio,designation,linkedin_url,avatar_ref,college,enrollment_no,is_public,domain,date_of_birth')
           .eq('id', data.user.id)
           .single(),
         supabase.rpc('get_user_role', { user_uuid: data.user.id }),
+        supabase
+          .from('applications')
+          .select('id')
+          .eq('applicant_id', data.user.id)
+          .eq('status', 'pending')
+          .is('reviewed_at', null)
+          .limit(1)
+          .maybeSingle(),
       ]);
+
+      if ((!roleData || String(roleData) === 'participant') && pendingApp) {
+        window.location.assign('/account/pending');
+        return;
+      }
 
       let p: Record<string, any> | null = profileRes.data;
       if (profileRes.error && profileRes.error.message?.toLowerCase().includes('date_of_birth')) {
@@ -607,7 +621,7 @@ export default function ProfilePage() {
 
         {/* Submit Action */}
         <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-          <div className="flex items-center gap-4 text-xs">
+          <div className="flex flex-wrap items-center gap-4 text-xs">
             <Link
               href="/portal/certificates"
               className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)] hover:text-[#C01E30]"
@@ -615,6 +629,7 @@ export default function ProfilePage() {
               <span>View issued credentials</span>
               <ExternalLink className="h-3 w-3" />
             </Link>
+            <DeleteAccountButton />
           </div>
 
           <button

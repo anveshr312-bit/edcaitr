@@ -131,18 +131,20 @@ const fetchCachedRoleByUserId = unstable_cache(
     try {
       const admin = createAdminClient();
       const today = new Date().toISOString().slice(0, 10);
-      const { data: member } = await admin
+      const { data: memberships } = await admin
         .from('org_memberships')
-        .select('role')
+        .select('role, effective_from, effective_until')
         .eq('user_id', userId)
         .eq('status', 'approved')
-        .or(`effective_from.is.null,effective_from.lte.${today}`)
-        .or(`effective_until.is.null,effective_until.gt.${today}`)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+        .order('created_at', { ascending: false });
 
-      if (member?.role) return member.role as AppRole;
+      const active = (memberships ?? []).find((m) => {
+        const fromOk = !m.effective_from || String(m.effective_from).slice(0, 10) <= today;
+        const untilOk = !m.effective_until || String(m.effective_until).slice(0, 10) > today;
+        return fromOk && untilOk;
+      });
+
+      if (active?.role) return active.role as AppRole;
 
       const adminUser = (await admin.auth.admin.getUserById(userId)).data?.user;
       const rawRole = adminUser?.user_metadata?.role;

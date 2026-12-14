@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '../../../lib/supabase/server';
+import { createAdminClient } from '../../../lib/auth/authorization';
 import { sendApplicationReceivedEmail } from '../../../lib/applications/email';
 
 export async function GET() {
@@ -53,9 +54,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Invalid application role selected.' }, { status: 400 });
   }
 
-  if (cleanStatement.length < 20) {
+  if (cleanStatement.length < 10) {
     return NextResponse.json(
-      { error: 'Your supporting statement must be at least 20 characters long.' },
+      { error: 'Please enter at least 10 characters for verification.' },
       { status: 400 }
     );
   }
@@ -153,6 +154,16 @@ export async function POST(request: Request) {
   }
 
   try {
+    const admin = createAdminClient();
+    await admin
+      .from('profiles')
+      .update({ onboarding_completed: true })
+      .eq('id', user.id);
+  } catch {
+    // Non-fatal if migration 026 is not yet applied
+  }
+
+  try {
     if (user.email) {
       const applicantName: string = profile?.full_name || user.user_metadata?.full_name || 'Applicant';
       void sendApplicationReceivedEmail({
@@ -172,4 +183,34 @@ export async function POST(request: Request) {
     message: 'Application submitted successfully. You will be notified of the governance decision.',
     application: newApp,
   });
+}
+
+export async function DELETE() {
+  const supabase = await createClient();
+  if (!supabase) {
+    return NextResponse.json({ error: 'Database service unavailable.' }, { status: 503 });
+  }
+
+  const {
+    data: { user },
+    error: authErr,
+  } = await supabase.auth.getUser();
+
+  if (authErr || !user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const admin = createAdminClient();
+  const { error: deleteErr } = await admin
+    .from('applications')
+    .delete()
+    .eq('applicant_id', user.id)
+    .eq('status', 'pending')
+    .is('reviewed_at', null);
+
+  if (deleteErr) {
+    return NextResponse.json({ error: deleteErr.message }, { status: 400 });
+  }
+
+  return NextResponse.json({ ok: true });
 }

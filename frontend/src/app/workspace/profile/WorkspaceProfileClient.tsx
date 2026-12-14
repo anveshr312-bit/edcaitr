@@ -893,7 +893,7 @@ export function WorkspaceProfileClient({
                     maxLength={100}
                     value={form.designation}
                     onChange={field('designation')}
-                    placeholder="e.g. Faculty Advisor, Convener, Director"
+                    placeholder="e.g. Advisor, Convener, Tech Lead"
                     wrapperClassName="bg-[#F4F3EF] dark:bg-[#171614] border-black/[0.08] dark:border-white/[0.1]"
                   />
                 </div>

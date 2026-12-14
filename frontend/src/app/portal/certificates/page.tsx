@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ArrowLeft, Award } from 'lucide-react';
 import { createClient } from '../../../lib/supabase/server';
+import { redirectIfPendingApplication } from '../../../lib/auth/postLoginRoute';
 import {
   DEFAULT_CERTIFICATE_LAYOUT,
   type CertificateLayoutConfig,
@@ -22,6 +23,7 @@ export default async function ParticipantCertificatesPage() {
     error,
   } = await supabase.auth.getUser();
   if (error || !user) redirect('/account?next=/portal/certificates');
+  await redirectIfPendingApplication(user.id);
 
   const [profileRes, certsRes] = await Promise.all([
     supabase

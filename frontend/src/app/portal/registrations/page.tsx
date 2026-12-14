@@ -13,6 +13,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { createClient } from '../../../lib/supabase/server';
+import { redirectIfPendingApplication } from '../../../lib/auth/postLoginRoute';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,6 +26,7 @@ export default async function RegistrationsListPage() {
     error,
   } = await supabase.auth.getUser();
   if (error || !user) redirect('/account');
+  await redirectIfPendingApplication(user.id);
 
   const { data: registrations } = await supabase
     .from('registrations')

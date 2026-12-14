@@ -111,12 +111,13 @@ export default function MfaPage() {
     try {
       const { error } = await supabase.auth.mfa.verify({ factorId, challengeId, code: totp });
       if (error) throw error;
+      await supabase.auth.refreshSession();
       setStep('done');
       setMessage('Authenticator code verified! Director governance access is active.');
       setTotp('');
       setTimeout(() => {
-        router.push(nextUrl);
-      }, 1200);
+        window.location.assign(nextUrl);
+      }, 450);
     } catch (err) {
       setMessage(
         err instanceof Error

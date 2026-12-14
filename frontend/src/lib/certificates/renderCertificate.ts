@@ -246,7 +246,7 @@ function drawFallbackBackground(
 
   ctx.fillStyle = '#55565a';
   ctx.font = `600 ${Math.round(26 * scale)}px DM Sans, sans-serif`;
-  ctx.fillText('FACULTY ADVISOR · EDC AITR', width * 0.28, height * 0.822);
+  ctx.fillText('ADVISOR · EDC AITR', width * 0.28, height * 0.822);
   ctx.fillText('PRESIDENT · EDC ACROPOLIS', width * 0.72, height * 0.822);
 }
 

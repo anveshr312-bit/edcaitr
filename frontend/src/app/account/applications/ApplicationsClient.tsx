@@ -58,14 +58,9 @@ export default function ApplicationsClient({ applications: initial }: Props) {
   const [messages, setMessages] = useState<Record<string, { text: string; isError?: boolean }>>({});
 
   async function decide(app: Application, decision: 'approved' | 'rejected') {
-    const note = notes[app.id]?.trim() ?? '';
-    if (!note) {
-      setMessages((m) => ({
-        ...m,
-        [app.id]: { text: 'Please enter a review note before deciding.', isError: true },
-      }));
-      return;
-    }
+    const note =
+      notes[app.id]?.trim() ||
+      (decision === 'approved' ? 'Approved by Director' : 'Declined');
     const previousApps = apps;
     setApps((prev) => prev.filter((a) => a.id !== app.id));
     setBusy((b) => ({ ...b, [app.id]: true }));

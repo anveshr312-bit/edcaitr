@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ArrowLeft, Bell, Calendar, Sparkles } from 'lucide-react';
 import { createClient } from '../../../lib/supabase/server';
+import { redirectIfPendingApplication } from '../../../lib/auth/postLoginRoute';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,7 @@ export default async function AnnouncementsPage() {
     error,
   } = await supabase.auth.getUser();
   if (error || !user) redirect('/account');
+  await redirectIfPendingApplication(user.id);
 
   const { data: announcements } = await supabase
     .from('announcements')

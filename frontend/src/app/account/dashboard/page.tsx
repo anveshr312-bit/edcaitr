@@ -2,8 +2,8 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '../../../lib/supabase/server';
 import { getSessionAuth, getUserRole } from '../../../lib/auth/authorization';
+import { redirectIfPendingApplication } from '../../../lib/auth/postLoginRoute';
 import { SignOutButton } from './SignOutButton';
-import { OnboardingDialog } from '../../../components/account/OnboardingDialog';
 
 type AppRole = 'participant' | 'core_team' | 'advisor' | 'director';
 
@@ -47,6 +47,7 @@ export default async function DashboardPage() {
   if (!supabase || !sessionUser) redirect('/account');
 
   const user = { id: sessionUser.id, email: sessionUser.email };
+  await redirectIfPendingApplication(user.id);
 
   // Fetch profile, role, MFA status, and active membership in parallel
   const [profileResult, role, mfaResult, membershipResult] = await Promise.all([
@@ -226,9 +227,6 @@ export default async function DashboardPage() {
           </div>
         </section>
       )}
-
-      {/* First-Time Affiliation Setup Dialog */}
-      <OnboardingDialog role={role} />
 
       {/* Profile Incomplete Notice for 1-Click Event Registrations */}
       {(!profile?.phone || !profile?.college) && (

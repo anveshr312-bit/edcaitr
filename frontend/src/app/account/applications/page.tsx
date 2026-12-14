@@ -33,9 +33,7 @@ export default async function ApplicationsPage() {
     }
   }
 
-  const allowedTypes = isDirector
-    ? ['advisor_application', 'core_team_application', 'promotion_nomination']
-    : ['core_team_application'];
+  const allowedTypes = ['advisor_application', 'core_team_application'];
 
   const [identity, { data: applications }] = await Promise.all([
     getMemberHeaderContext(user.id),
