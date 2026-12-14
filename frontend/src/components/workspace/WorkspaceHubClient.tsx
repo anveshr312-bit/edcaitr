@@ -6,6 +6,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   Award,
+  BarChart3,
   Calendar,
   Check,
   CheckCircle2,
@@ -18,8 +19,10 @@ import {
   Plus,
   QrCode,
   Search,
+  ShieldAlert,
   Sparkles,
   User,
+  UserCheck,
   Users,
 } from 'lucide-react';
 import type {
@@ -97,6 +100,8 @@ export interface WorkspaceHubProps {
     is_coordinator: boolean;
     eventTitle: string;
   }[];
+  pendingApplicationsCount?: number;
+  myAssignedEventIds?: string[];
 }
 
 function formatDate(iso: string | null) {
@@ -213,7 +218,20 @@ export function WorkspaceHubClient({
   totalEventsCount,
   openTasks,
   myTeams,
+  pendingApplicationsCount = 0,
+  myAssignedEventIds = [],
 }: WorkspaceHubProps) {
+  const isDirector = identity.role === 'director';
+  const isAdvisor = identity.role === 'advisor';
+  const assignedEventIdSet = new Set(myAssignedEventIds);
+  const myAssignedActiveEvents = activeEvents.filter((ev) => assignedEventIdSet.has(ev.id));
+  const prioritizedActiveEvents =
+    myAssignedActiveEvents.length > 0
+      ? [
+          ...myAssignedActiveEvents,
+          ...activeEvents.filter((ev) => !assignedEventIdSet.has(ev.id)),
+        ]
+      : activeEvents;
   const [academicYear, setAcademicYear] = useState(initialAcademicYear);
   const [loadingAy, setLoadingAy] = useState(false);
 
@@ -232,25 +250,34 @@ export function WorkspaceHubClient({
     setLoadingAy(true);
     try {
       const qs = `?academicYear=${encodeURIComponent(nextAy)}`;
-      const [orgRes, trendRes, meRes, evRes, contribRes] = await Promise.all([
-        fetch(`/api/analytics/organization${qs}`),
-        fetch(`/api/analytics/organization/trends${qs}`),
-        fetch(`/api/analytics/me${qs}`),
-        fetch(`/api/analytics/me/events${qs}`),
-        fetch(`/api/analytics/me/contributions${qs}`),
-      ]);
+      if (isDirector) {
+        const [orgRes, trendRes] = await Promise.all([
+          fetch(`/api/analytics/organization${qs}`),
+          fetch(`/api/analytics/organization/trends${qs}`),
+        ]);
+        if (orgRes.ok) setOverview(await orgRes.json());
+        if (trendRes.ok) setTrends(await trendRes.json());
+      } else {
+        const [orgRes, trendRes, meRes, evRes, contribRes] = await Promise.all([
+          fetch(`/api/analytics/organization${qs}`),
+          fetch(`/api/analytics/organization/trends${qs}`),
+          fetch(`/api/analytics/me${qs}`),
+          fetch(`/api/analytics/me/events${qs}`),
+          fetch(`/api/analytics/me/contributions${qs}`),
+        ]);
 
-      if (orgRes.ok) setOverview(await orgRes.json());
-      if (trendRes.ok) setTrends(await trendRes.json());
-      if (meRes.ok) {
-        const meJson = await meRes.json();
-        if (meJson.journey) setJourney(meJson.journey);
+        if (orgRes.ok) setOverview(await orgRes.json());
+        if (trendRes.ok) setTrends(await trendRes.json());
+        if (meRes.ok) {
+          const meJson = await meRes.json();
+          if (meJson.journey) setJourney(meJson.journey);
+        }
+        if (evRes.ok) {
+          const evJson = await evRes.json();
+          if (Array.isArray(evJson.events)) setEventHistory(evJson.events);
+        }
+        if (contribRes.ok) setContributions(await contribRes.json());
       }
-      if (evRes.ok) {
-        const evJson = await evRes.json();
-        if (Array.isArray(evJson.events)) setEventHistory(evJson.events);
-      }
-      if (contribRes.ok) setContributions(await contribRes.json());
     } finally {
       setLoadingAy(false);
     }
@@ -260,9 +287,9 @@ export function WorkspaceHubClient({
   const roleLabel = ROLE_LABELS[identity.role] ?? identity.role.replace('_', ' ');
   const domainLabel = identity.domain
     ? DOMAIN_TITLES[identity.domain] ?? identity.domain
-    : identity.designation || 'Core Operations';
+    : identity.designation || (isDirector ? 'Executive Council' : 'Core Operations');
 
-  const primaryQrEvent = activeEvents[0];
+  const primaryQrEvent = prioritizedActiveEvents[0];
   const filteredHistory = eventHistory.filter((item) => {
     if (historyFilter === 'all') return true;
     if (historyFilter === 'organizing') return item.involvementKind === 'organizing' || item.involvementKind === 'both';
@@ -492,190 +519,408 @@ export function WorkspaceHubClient({
                     {overview.upcomingEvents}
                   </div>
                   <div className="mt-1 text-[11px] font-medium text-[#777570] dark:text-[#A39E96]">
-                    Upcoming events
+                    {isDirector ? 'Live & upcoming' : 'Upcoming events'}
                   </div>
                 </div>
               </Link>
 
-              <Link
-                href="/workspace/contributions"
-                className="rounded-[20px] border border-white/60 dark:border-white/[0.08] bg-[#FCFBF8]/92 dark:bg-[#1E1D1B]/92 backdrop-blur-md p-4 shadow-[0_10px_26px_-14px_rgba(32,32,32,0.12)] no-underline space-y-3"
-              >
-                <div className="flex items-center justify-between text-[#202020] dark:text-[#F4F3EF]">
-                  <Clock className="h-4 w-4 text-[#C51E2E]" />
-                  <ArrowRight className="h-3.5 w-3.5 text-[#777570]" />
-                </div>
-                <div>
-                  <div className="font-display text-[28px] font-light leading-none tabular-nums text-[#202020] dark:text-[#F4F3EF]">
-                    {openTasks.length}
-                  </div>
-                  <div className="mt-1 text-[11px] font-medium text-[#777570] dark:text-[#A39E96]">
-                    Open tasks
-                  </div>
-                </div>
-              </Link>
-            </div>
-          </div>
-        </section>
-
-        {/* Mobile Quick Actions Row (Instant 1-tap access) */}
-        <section className="grid grid-cols-4 gap-2">
-          <Link
-            href="/workspace/checkin"
-            className="flex flex-col items-center justify-center gap-1 rounded-[16px] bg-[#C51E2E] py-2.5 px-1 text-[11px] font-medium text-white no-underline shadow-xs"
-          >
-            <QrCode className="h-4 w-4" />
-            <span>Scan QR</span>
-          </Link>
-          <Link
-            href="/workspace/events/new"
-            className="flex flex-col items-center justify-center gap-1 rounded-[16px] bg-[#FCFBF8] dark:bg-[#1E1D1B] py-2.5 px-1 text-[11px] font-medium text-[#202020] dark:text-[#F4F3EF] border border-black/[0.05] dark:border-white/[0.08] no-underline"
-          >
-            <Plus className="h-4 w-4" />
-            <span>Create</span>
-          </Link>
-          <Link
-            href="/workspace/events?status=draft"
-            className="flex flex-col items-center justify-center gap-1 rounded-[16px] bg-[#FCFBF8] dark:bg-[#1E1D1B] py-2.5 px-1 text-[11px] font-medium text-[#202020] dark:text-[#F4F3EF] border border-black/[0.05] dark:border-white/[0.08] no-underline"
-          >
-            <FileEdit className="h-4 w-4 text-[#777570]" />
-            <span>Drafts ({draftEventsCount})</span>
-          </Link>
-          <Link
-            href="/workspace/team"
-            className="flex flex-col items-center justify-center gap-1 rounded-[16px] bg-[#FCFBF8] dark:bg-[#1E1D1B] py-2.5 px-1 text-[11px] font-medium text-[#202020] dark:text-[#F4F3EF] border border-black/[0.05] dark:border-white/[0.08] no-underline"
-          >
-            <Users className="h-4 w-4 text-[#777570]" />
-            <span>Anchors</span>
-          </Link>
-        </section>
-
-        <Link
-          href="/workspace/content"
-          className="flex items-center justify-between rounded-[16px] border border-black/[0.05] dark:border-white/[0.08] bg-[#FCFBF8] dark:bg-[#1E1D1B] px-3.5 py-2.5 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] no-underline"
-        >
-          <span className="inline-flex items-center gap-2">
-            <Sparkles className="h-3.5 w-3.5 text-[#C51E2E]" />
-            <span>Edit Public Website Content</span>
-          </span>
-          <ArrowRight className="h-3.5 w-3.5 text-[#777570]" />
-        </Link>
-
-        {/* Horizontal Peek Upcoming Events Strip (Reference Bottom Carousel) */}
-        <section className="space-y-2.5">
-          <div className="flex items-center justify-between px-0.5">
-            <h2 className="m-0 font-display text-[17px] font-medium text-[#202020] dark:text-[#F4F3EF]">
-              Upcoming Events
-            </h2>
-            <Link
-              href="/workspace/events"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#777570] no-underline hover:text-[#202020]"
-            >
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          </div>
-
-          {upcomingList.length === 0 ? (
-            <div className="rounded-[20px] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-4 text-xs text-[#777570]">
-              No upcoming scheduled events right now.
-            </div>
-          ) : (
-            <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-              {upcomingList.map((ev) => (
-                <div
-                  key={ev.eventId}
-                  className="min-w-[78%] snap-start rounded-[20px] border border-black/[0.05] dark:border-white/[0.08] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-4 shadow-[0_10px_28px_-16px_rgba(32,32,32,0.12)] flex flex-col justify-between gap-3"
+              {isDirector ? (
+                <Link
+                  href="/account/applications"
+                  className="rounded-[20px] border border-white/60 dark:border-white/[0.08] bg-[#FCFBF8]/92 dark:bg-[#1E1D1B]/92 backdrop-blur-md p-4 shadow-[0_10px_26px_-14px_rgba(32,32,32,0.12)] no-underline space-y-3"
                 >
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-medium text-[#202020] dark:text-[#F4F3EF]">
-                      {formatShortDate(ev.startsAt)}
-                    </span>
-                    <span className="text-[11px] text-[#777570] uppercase">{ev.status}</span>
+                  <div className="flex items-center justify-between text-[#202020] dark:text-[#F4F3EF]">
+                    <UserCheck className="h-4 w-4 text-[#C51E2E]" />
+                    <ArrowRight className="h-3.5 w-3.5 text-[#777570]" />
                   </div>
-
                   <div>
-                    <Link
-                      href={`/workspace/events/${ev.eventId}`}
-                      className="block font-display text-[15px] font-medium text-[#202020] dark:text-[#F4F3EF] no-underline truncate"
-                    >
-                      {ev.title}
-                    </Link>
-                    <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[#777570] truncate">
-                      <MapPin className="h-3 w-3 shrink-0" />
-                      <span className="truncate">{ev.venue || 'Venue TBA'}</span>
+                    <div className="font-display text-[28px] font-light leading-none tabular-nums text-[#202020] dark:text-[#F4F3EF]">
+                      {pendingApplicationsCount}
+                    </div>
+                    <div className="mt-1 text-[11px] font-medium text-[#777570] dark:text-[#A39E96]">
+                      Pending apps
                     </div>
                   </div>
-
-                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-black/[0.05] dark:border-white/[0.06]">
-                    <span className="text-[11px] font-medium text-[#777570]">{ev.involvement}</span>
-                    <Link
-                      href={`/workspace/events/${ev.eventId}/checkin`}
-                      className="rounded-full bg-[#242424] dark:bg-[#F4F3EF] px-3 py-1 text-[10px] font-medium text-[#FCFBF8] dark:text-[#202020] no-underline"
-                    >
-                      Scan QR
-                    </Link>
+                </Link>
+              ) : (
+                <Link
+                  href="/workspace/contributions"
+                  className="rounded-[20px] border border-white/60 dark:border-white/[0.08] bg-[#FCFBF8]/92 dark:bg-[#1E1D1B]/92 backdrop-blur-md p-4 shadow-[0_10px_26px_-14px_rgba(32,32,32,0.12)] no-underline space-y-3"
+                >
+                  <div className="flex items-center justify-between text-[#202020] dark:text-[#F4F3EF]">
+                    <Clock className="h-4 w-4 text-[#C51E2E]" />
+                    <ArrowRight className="h-3.5 w-3.5 text-[#777570]" />
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-
-        {/* Mobile Personal Journey + Charcoal Activity Strip */}
-        <section className="grid grid-cols-1 gap-3">
-          <div className="rounded-[20px] border border-black/[0.05] dark:border-white/[0.08] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="font-display text-[15px] font-medium text-[#202020] dark:text-[#F4F3EF]">
-                My EDC Journey
-              </span>
-              <Link href="/workspace/journey" className="text-xs font-medium text-[#C51E2E] no-underline">
-                Details →
-              </Link>
-            </div>
-            <div className="grid grid-cols-4 gap-2 text-center">
-              <div className="rounded-[12px] bg-[#F4F3EF] dark:bg-[#171614] py-2.5 px-1">
-                <div className="font-display text-lg font-light text-[#C51E2E] tabular-nums">{journey.eventsLed}</div>
-                <div className="text-[10px] text-[#777570]">Led</div>
-              </div>
-              <div className="rounded-[12px] bg-[#F4F3EF] dark:bg-[#171614] py-2.5 px-1">
-                <div className="font-display text-lg font-light tabular-nums">{journey.spocAssignments}</div>
-                <div className="text-[10px] text-[#777570]">SPOC</div>
-              </div>
-              <div className="rounded-[12px] bg-[#F4F3EF] dark:bg-[#171614] py-2.5 px-1">
-                <div className="font-display text-lg font-light tabular-nums">{journey.squadsJoined}</div>
-                <div className="text-[10px] text-[#777570]">Squads</div>
-              </div>
-              <div className="rounded-[12px] bg-[#F4F3EF] dark:bg-[#171614] py-2.5 px-1">
-                <div className="font-display text-lg font-light tabular-nums">{journey.certificatesEarned}</div>
-                <div className="text-[10px] text-[#777570]">Certs</div>
-              </div>
+                  <div>
+                    <div className="font-display text-[28px] font-light leading-none tabular-nums text-[#202020] dark:text-[#F4F3EF]">
+                      {openTasks.length}
+                    </div>
+                    <div className="mt-1 text-[11px] font-medium text-[#777570] dark:text-[#A39E96]">
+                      Open tasks
+                    </div>
+                  </div>
+                </Link>
+              )}
             </div>
           </div>
+        </section>
 
-          <div className="rounded-[20px] bg-[#242424] text-[#FCFBF8] p-4 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="font-display text-[15px] font-medium">Activity &amp; Tasks</span>
-              <Link href="/workspace/contributions" className="text-xs text-white/75 no-underline">
-                View all →
+        {/* Mobile Quick Actions Row (Role-Based) */}
+        {isDirector ? (
+          <section className="grid grid-cols-4 gap-2">
+            <Link
+              href="/workspace/analytics"
+              className="flex flex-col items-center justify-center gap-1 rounded-[16px] bg-[#C51E2E] py-2.5 px-1 text-[11px] font-medium text-white no-underline shadow-xs"
+            >
+              <BarChart3 className="h-4 w-4" />
+              <span>Analytics</span>
+            </Link>
+            <Link
+              href="/workspace/team"
+              className="flex flex-col items-center justify-center gap-1 rounded-[16px] bg-[#FCFBF8] dark:bg-[#1E1D1B] py-2.5 px-1 text-[11px] font-medium text-[#202020] dark:text-[#F4F3EF] border border-black/[0.05] dark:border-white/[0.08] no-underline"
+            >
+              <Users className="h-4 w-4 text-[#777570]" />
+              <span>Anchors</span>
+            </Link>
+            <Link
+              href="/workspace/content"
+              className="flex flex-col items-center justify-center gap-1 rounded-[16px] bg-[#FCFBF8] dark:bg-[#1E1D1B] py-2.5 px-1 text-[11px] font-medium text-[#202020] dark:text-[#F4F3EF] border border-black/[0.05] dark:border-white/[0.08] no-underline"
+            >
+              <Sparkles className="h-4 w-4 text-[#777570]" />
+              <span>Content</span>
+            </Link>
+            <Link
+              href="/workspace/calendar"
+              className="flex flex-col items-center justify-center gap-1 rounded-[16px] bg-[#FCFBF8] dark:bg-[#1E1D1B] py-2.5 px-1 text-[11px] font-medium text-[#202020] dark:text-[#F4F3EF] border border-black/[0.05] dark:border-white/[0.08] no-underline"
+            >
+              <Calendar className="h-4 w-4 text-[#777570]" />
+              <span>Calendar</span>
+            </Link>
+          </section>
+        ) : (
+          <section className="grid grid-cols-4 gap-2">
+            <Link
+              href="/workspace/checkin"
+              className="flex flex-col items-center justify-center gap-1 rounded-[16px] bg-[#C51E2E] py-2.5 px-1 text-[11px] font-medium text-white no-underline shadow-xs"
+            >
+              <QrCode className="h-4 w-4" />
+              <span>Scan QR</span>
+            </Link>
+            <Link
+              href="/workspace/events/new"
+              className="flex flex-col items-center justify-center gap-1 rounded-[16px] bg-[#FCFBF8] dark:bg-[#1E1D1B] py-2.5 px-1 text-[11px] font-medium text-[#202020] dark:text-[#F4F3EF] border border-black/[0.05] dark:border-white/[0.08] no-underline"
+            >
+              <Plus className="h-4 w-4" />
+              <span>Create</span>
+            </Link>
+            <Link
+              href="/workspace/journey"
+              className="flex flex-col items-center justify-center gap-1 rounded-[16px] bg-[#FCFBF8] dark:bg-[#1E1D1B] py-2.5 px-1 text-[11px] font-medium text-[#202020] dark:text-[#F4F3EF] border border-black/[0.05] dark:border-white/[0.08] no-underline"
+            >
+              <Award className="h-4 w-4 text-[#777570]" />
+              <span>Journey</span>
+            </Link>
+            <Link
+              href="/workspace/profile"
+              className="flex flex-col items-center justify-center gap-1 rounded-[16px] bg-[#FCFBF8] dark:bg-[#1E1D1B] py-2.5 px-1 text-[11px] font-medium text-[#202020] dark:text-[#F4F3EF] border border-black/[0.05] dark:border-white/[0.08] no-underline"
+            >
+              <User className="h-4 w-4 text-[#777570]" />
+              <span>Profile</span>
+            </Link>
+          </section>
+        )}
+
+        {/* Governance Queue for Director & Advisor */}
+        {(isDirector || isAdvisor) && (
+          <section className="space-y-2.5">
+            <Link
+              href="/account/applications"
+              className="flex items-center justify-between rounded-[18px] border border-black/[0.05] dark:border-white/[0.08] bg-[#FCFBF8] dark:bg-[#1E1D1B] px-4 py-3 text-xs no-underline"
+            >
+              <div className="flex items-center gap-2.5">
+                <UserCheck className="h-4 w-4 text-[#C51E2E]" />
+                <div>
+                  <div className="font-medium text-[#202020] dark:text-[#F4F3EF]">
+                    Pending Applications ({pendingApplicationsCount})
+                  </div>
+                  <div className="text-[11px] text-[#777570]">
+                    {isDirector ? 'Advisor, Core Team & Promotion reviews' : 'Core Team applications awaiting review'}
+                  </div>
+                </div>
+              </div>
+              <ArrowRight className="h-3.5 w-3.5 text-[#777570]" />
+            </Link>
+
+            {overview.dataQuality.unverifiedPastEventsCount > 0 && (
+              <Link
+                href="/workspace/events"
+                className="flex items-center justify-between rounded-[18px] border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs no-underline"
+              >
+                <div className="flex items-center gap-2.5">
+                  <ShieldAlert className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <span className="font-medium text-amber-800 dark:text-amber-200">
+                    {overview.dataQuality.unverifiedPastEventsCount} unverified past event(s) need outcome confirmation
+                  </span>
+                </div>
+                <ArrowRight className="h-3.5 w-3.5 text-amber-700 dark:text-amber-300 shrink-0" />
               </Link>
-            </div>
-            {darkPanelFeed.length === 0 ? (
-              <p className="m-0 text-xs text-white/55">No recent activity recorded yet.</p>
-            ) : (
-              <div className="divide-y divide-white/[0.08]">
-                {darkPanelFeed.slice(0, 3).map((item) => (
-                  <Link key={item.id} href={item.href} className="flex items-center justify-between gap-2 py-2 no-underline">
-                    <div className="min-w-0">
-                      <div className="text-xs font-medium text-white truncate">{item.title}</div>
-                      <div className="text-[10px] text-white/55 truncate">{item.subtitle}</div>
+            )}
+          </section>
+        )}
+
+        {isDirector ? (
+          <>
+            {/* Director Mobile Executive Summary */}
+            <section className="rounded-[20px] border border-black/[0.05] dark:border-white/[0.08] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="font-display text-[15px] font-medium text-[#202020] dark:text-[#F4F3EF]">
+                  Executive EDC Snapshot
+                </span>
+                <Link href="/workspace/analytics" className="text-xs font-medium text-[#C51E2E] no-underline">
+                  Full Analytics →
+                </Link>
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-[12px] bg-[#F4F3EF] dark:bg-[#171614] py-2.5 px-1">
+                  <div className="font-display text-lg font-light text-[#C51E2E] tabular-nums">
+                    {overview.eventsConducted ?? '—'}
+                  </div>
+                  <div className="text-[10px] text-[#777570]">Conducted</div>
+                </div>
+                <div className="rounded-[12px] bg-[#F4F3EF] dark:bg-[#171614] py-2.5 px-1">
+                  <div className="font-display text-lg font-light tabular-nums">{overview.totalRegistrations}</div>
+                  <div className="text-[10px] text-[#777570]">Registrations</div>
+                </div>
+                <div className="rounded-[12px] bg-[#F4F3EF] dark:bg-[#171614] py-2.5 px-1">
+                  <div className="font-display text-lg font-light tabular-nums">{overview.audienceReached}</div>
+                  <div className="text-[10px] text-[#777570]">Audience</div>
+                </div>
+                <div className="rounded-[12px] bg-[#F4F3EF] dark:bg-[#171614] py-2.5 px-1">
+                  <div className="font-display text-lg font-light tabular-nums">{overview.speakersHosted}</div>
+                  <div className="text-[10px] text-[#777570]">Speakers</div>
+                </div>
+                <div className="rounded-[12px] bg-[#F4F3EF] dark:bg-[#171614] py-2.5 px-1">
+                  <div className="font-display text-lg font-light tabular-nums">{overview.coreTeamMembers}</div>
+                  <div className="text-[10px] text-[#777570]">Core Team</div>
+                </div>
+                <div className="rounded-[12px] bg-[#F4F3EF] dark:bg-[#171614] py-2.5 px-1">
+                  <div className="font-display text-lg font-light tabular-nums">{overview.certificatesIssued}</div>
+                  <div className="text-[10px] text-[#777570]">Certificates</div>
+                </div>
+              </div>
+            </section>
+
+            {/* Director Mobile Live & Upcoming Events Monitor */}
+            <section className="space-y-2.5">
+              <div className="flex items-center justify-between px-0.5">
+                <h2 className="m-0 font-display text-[17px] font-medium text-[#202020] dark:text-[#F4F3EF]">
+                  Live &amp; Upcoming Monitor
+                </h2>
+                <Link href="/workspace/events" className="text-xs font-medium text-[#C51E2E] no-underline">
+                  All ({totalEventsCount}) →
+                </Link>
+              </div>
+              {activeEvents.length === 0 ? (
+                <div className="rounded-[20px] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-4 text-xs text-[#777570]">
+                  No live or upcoming published events right now.
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {activeEvents.slice(0, 4).map((ev) => (
+                    <div
+                      key={ev.id}
+                      className="rounded-[18px] border border-black/[0.05] dark:border-white/[0.08] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-3.5 space-y-2"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-display text-sm font-medium text-[#202020] dark:text-[#F4F3EF] truncate">
+                          {ev.title}
+                        </span>
+                        <span className="rounded-full bg-[#EAE7E0] dark:bg-[#2A2825] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#202020] dark:text-[#F4F3EF] shrink-0">
+                          {ev.status}
+                        </span>
+                      </div>
+                      <div className="text-[11px] text-[#777570] truncate">
+                        {formatShortDate(ev.starts_at)} {ev.venue ? `· ${ev.venue}` : ''}
+                      </div>
+                      <div className="flex items-center gap-2 pt-1">
+                        <Link
+                          href={`/workspace/events/${ev.id}`}
+                          className="rounded-full bg-[#242424] dark:bg-[#F4F3EF] px-3 py-1 text-[11px] font-medium text-[#FCFBF8] dark:text-[#202020] no-underline"
+                        >
+                          Manage Event
+                        </Link>
+                        <Link
+                          href="/workspace/analytics"
+                          className="rounded-full border border-black/[0.08] dark:border-white/[0.1] px-3 py-1 text-[11px] font-medium text-[#202020] dark:text-[#F4F3EF] no-underline"
+                        >
+                          Analytics
+                        </Link>
+                      </div>
                     </div>
-                    <ArrowUpRight className="h-3.5 w-3.5 text-white/50 shrink-0" />
-                  </Link>
-                ))}
+                  ))}
+                </div>
+              )}
+            </section>
+          </>
+        ) : (
+          <>
+            {/* Advisor Oversight Strip */}
+            {isAdvisor && (
+              <div className="grid grid-cols-2 gap-2">
+                <Link
+                  href="/workspace/analytics"
+                  className="flex items-center justify-between rounded-[16px] border border-black/[0.05] dark:border-white/[0.08] bg-[#FCFBF8] dark:bg-[#1E1D1B] px-3.5 py-2.5 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] no-underline"
+                >
+                  <span>Org Analytics</span>
+                  <ArrowRight className="h-3.5 w-3.5 text-[#777570]" />
+                </Link>
+                <Link
+                  href="/workspace/team"
+                  className="flex items-center justify-between rounded-[16px] border border-black/[0.05] dark:border-white/[0.08] bg-[#FCFBF8] dark:bg-[#1E1D1B] px-3.5 py-2.5 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] no-underline"
+                >
+                  <span>Anchors Roster</span>
+                  <ArrowRight className="h-3.5 w-3.5 text-[#777570]" />
+                </Link>
               </div>
             )}
-          </div>
-        </section>
+
+            {/* My Active / Live Events Strip */}
+            <section className="space-y-2.5">
+              <div className="flex items-center justify-between px-0.5">
+                <h2 className="m-0 font-display text-[17px] font-medium text-[#202020] dark:text-[#F4F3EF]">
+                  {myAssignedActiveEvents.length > 0 ? 'My Active Events' : 'Upcoming Events'}
+                </h2>
+                <Link
+                  href="/workspace/events"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-full text-[#777570] no-underline hover:text-[#202020]"
+                >
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </div>
+
+              {prioritizedActiveEvents.length === 0 ? (
+                <div className="rounded-[20px] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-4 text-xs text-[#777570]">
+                  No upcoming scheduled events right now.
+                </div>
+              ) : (
+                <div className="flex gap-3 overflow-x-auto snap-x snap-mandatory pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {prioritizedActiveEvents.map((ev) => (
+                    <div
+                      key={ev.id}
+                      className="min-w-[82%] snap-start rounded-[20px] border border-black/[0.05] dark:border-white/[0.08] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-4 shadow-[0_10px_28px_-16px_rgba(32,32,32,0.12)] flex flex-col justify-between gap-3"
+                    >
+                      <div className="flex items-center justify-between gap-2 text-xs">
+                        <span className="font-medium text-[#202020] dark:text-[#F4F3EF]">
+                          {formatShortDate(ev.starts_at)}
+                        </span>
+                        <span className="text-[11px] text-[#777570] uppercase">
+                          {assignedEventIdSet.has(ev.id) ? 'Assigned · ' : ''}
+                          {ev.status}
+                        </span>
+                      </div>
+
+                      <div>
+                        <Link
+                          href={`/workspace/events/${ev.id}`}
+                          className="block font-display text-[15px] font-medium text-[#202020] dark:text-[#F4F3EF] no-underline truncate"
+                        >
+                          {ev.title}
+                        </Link>
+                        <div className="mt-1 flex items-center gap-1.5 text-[11px] text-[#777570] truncate">
+                          <MapPin className="h-3 w-3 shrink-0" />
+                          <span className="truncate">{ev.venue || 'Venue TBA'}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 pt-2 border-t border-black/[0.05] dark:border-white/[0.06]">
+                        <Link
+                          href={`/workspace/events/${ev.id}/checkin`}
+                          className="rounded-full bg-[#C51E2E] px-3 py-1 text-[10px] font-medium text-white no-underline"
+                        >
+                          Scan QR
+                        </Link>
+                        <Link
+                          href={`/workspace/events/${ev.id}/tasks`}
+                          className="rounded-full bg-[#EAE7E0] dark:bg-[#2A2825] px-3 py-1 text-[10px] font-medium text-[#202020] dark:text-[#F4F3EF] no-underline"
+                        >
+                          Tasks
+                        </Link>
+                        <Link
+                          href={`/workspace/events/${ev.id}/registrations`}
+                          className="rounded-full bg-[#EAE7E0] dark:bg-[#2A2825] px-3 py-1 text-[10px] font-medium text-[#202020] dark:text-[#F4F3EF] no-underline"
+                        >
+                          Registrations
+                        </Link>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Mobile Personal Journey + Charcoal Activity Strip */}
+            <section className="grid grid-cols-1 gap-3">
+              <div className="rounded-[20px] border border-black/[0.05] dark:border-white/[0.08] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-display text-[15px] font-medium text-[#202020] dark:text-[#F4F3EF]">
+                    My EDC Journey
+                  </span>
+                  <Link href="/workspace/journey" className="text-xs font-medium text-[#C51E2E] no-underline">
+                    Details →
+                  </Link>
+                </div>
+                <div className="grid grid-cols-5 gap-1.5 text-center">
+                  <div className="rounded-[12px] bg-[#F4F3EF] dark:bg-[#171614] py-2 px-1">
+                    <div className="font-display text-base font-light text-[#C51E2E] tabular-nums">
+                      {journey.attendanceRatePct === null ? '—' : `${journey.attendanceRatePct}%`}
+                    </div>
+                    <div className="text-[9px] text-[#777570]">Attend.</div>
+                  </div>
+                  <div className="rounded-[12px] bg-[#F4F3EF] dark:bg-[#171614] py-2 px-1">
+                    <div className="font-display text-base font-light tabular-nums">{journey.eventsLed}</div>
+                    <div className="text-[9px] text-[#777570]">Led</div>
+                  </div>
+                  <div className="rounded-[12px] bg-[#F4F3EF] dark:bg-[#171614] py-2 px-1">
+                    <div className="font-display text-base font-light tabular-nums">{journey.spocAssignments}</div>
+                    <div className="text-[9px] text-[#777570]">SPOC</div>
+                  </div>
+                  <div className="rounded-[12px] bg-[#F4F3EF] dark:bg-[#171614] py-2 px-1">
+                    <div className="font-display text-base font-light tabular-nums">{journey.squadsJoined}</div>
+                    <div className="text-[9px] text-[#777570]">Squads</div>
+                  </div>
+                  <div className="rounded-[12px] bg-[#F4F3EF] dark:bg-[#171614] py-2 px-1">
+                    <div className="font-display text-base font-light tabular-nums">{journey.certificatesEarned}</div>
+                    <div className="text-[9px] text-[#777570]">Certs</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-[20px] bg-[#242424] text-[#FCFBF8] p-4 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-display text-[15px] font-medium">Activity &amp; Tasks</span>
+                  <Link href="/workspace/contributions" className="text-xs text-white/75 no-underline">
+                    View all →
+                  </Link>
+                </div>
+                {darkPanelFeed.length === 0 ? (
+                  <p className="m-0 text-xs text-white/55">No recent activity recorded yet.</p>
+                ) : (
+                  <div className="divide-y divide-white/[0.08]">
+                    {darkPanelFeed.slice(0, 3).map((item) => (
+                      <Link key={item.id} href={item.href} className="flex items-center justify-between gap-2 py-2 no-underline">
+                        <div className="min-w-0">
+                          <div className="text-xs font-medium text-white truncate">{item.title}</div>
+                          <div className="text-[10px] text-white/55 truncate">{item.subtitle}</div>
+                        </div>
+                        <ArrowUpRight className="h-3.5 w-3.5 text-white/50 shrink-0" />
+                      </Link>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
+          </>
+        )}
       </div>
 
       {/* ════ DESKTOP & TABLET CREXTIO BENTO EXPERIENCE ════ */}
@@ -755,50 +1000,83 @@ export function WorkspaceHubClient({
           </div>
 
           {/* Direct 1-Tap Quick Actions Bar right on the Hub first fold */}
-          <div className="flex flex-wrap items-center gap-2 pt-1">
-            <Link
-              href="/workspace/checkin"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#C51E2E] hover:bg-[#A61725] px-4 py-1.5 text-xs font-medium text-white no-underline shadow-[0_8px_18px_-6px_rgba(197,30,46,0.5)] transition-colors"
-            >
-              <QrCode className="h-3.5 w-3.5" />
-              <span>Scan QR</span>
-            </Link>
-            <Link
-              href="/workspace/events/new"
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#242424] hover:bg-[#33312E] dark:bg-[#F4F3EF] dark:text-[#202020] px-3.5 py-1.5 text-xs font-medium text-[#FCFBF8] no-underline transition-colors"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>Create Event</span>
-            </Link>
-            <Link
-              href="/workspace/events?status=draft"
-              className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-[#FCFBF8] dark:bg-[#242321] px-3.5 py-1.5 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] no-underline hover:border-black/20 transition-colors"
-            >
-              <FileEdit className="h-3.5 w-3.5 text-[#777570]" />
-              <span>Drafts ({draftEventsCount})</span>
-            </Link>
-            <Link
-              href="/workspace/contributions"
-              className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-[#FCFBF8] dark:bg-[#242321] px-3.5 py-1.5 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] no-underline hover:border-black/20 transition-colors"
-            >
-              <FolderKanban className="h-3.5 w-3.5 text-[#777570]" />
-              <span>Tasks ({openTasks.length})</span>
-            </Link>
-            <Link
-              href={primaryQrEvent ? `/workspace/events/${primaryQrEvent.id}/registrations` : '/workspace/events'}
-              className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-[#FCFBF8] dark:bg-[#242321] px-3.5 py-1.5 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] no-underline hover:border-black/20 transition-colors"
-            >
-              <Users className="h-3.5 w-3.5 text-[#777570]" />
-              <span>Registrations</span>
-            </Link>
-            <Link
-              href="/workspace/content"
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#C51E2E]/25 bg-[#C51E2E]/[0.07] dark:bg-[#C51E2E]/15 px-3.5 py-1.5 text-xs font-medium text-[#C51E2E] dark:text-[#FCA5A5] no-underline hover:border-[#C51E2E]/50 transition-colors"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Site Content</span>
-            </Link>
-          </div>
+          {isDirector ? (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <Link
+                href="/workspace/analytics"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#C51E2E] hover:bg-[#A61725] px-4 py-1.5 text-xs font-medium text-white no-underline shadow-[0_8px_18px_-6px_rgba(197,30,46,0.5)] transition-colors"
+              >
+                <BarChart3 className="h-3.5 w-3.5" />
+                <span>Organization Analytics</span>
+              </Link>
+              <Link
+                href="/workspace/team"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#242424] hover:bg-[#33312E] dark:bg-[#F4F3EF] dark:text-[#202020] px-3.5 py-1.5 text-xs font-medium text-[#FCFBF8] no-underline transition-colors"
+              >
+                <Users className="h-3.5 w-3.5" />
+                <span>Anchors Roster</span>
+              </Link>
+              <Link
+                href="/workspace/content"
+                className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-[#FCFBF8] dark:bg-[#242321] px-3.5 py-1.5 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] no-underline hover:border-black/20 transition-colors"
+              >
+                <Sparkles className="h-3.5 w-3.5 text-[#C51E2E]" />
+                <span>Website Content</span>
+              </Link>
+              <Link
+                href="/workspace/calendar"
+                className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-[#FCFBF8] dark:bg-[#242321] px-3.5 py-1.5 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] no-underline hover:border-black/20 transition-colors"
+              >
+                <Calendar className="h-3.5 w-3.5 text-[#777570]" />
+                <span>Master Calendar</span>
+              </Link>
+              <Link
+                href="/account/applications"
+                className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-[#FCFBF8] dark:bg-[#242321] px-3.5 py-1.5 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] no-underline hover:border-black/20 transition-colors"
+              >
+                <UserCheck className="h-3.5 w-3.5 text-[#C51E2E]" />
+                <span>Applications ({pendingApplicationsCount})</span>
+              </Link>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <Link
+                href="/workspace/checkin"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#C51E2E] hover:bg-[#A61725] px-4 py-1.5 text-xs font-medium text-white no-underline shadow-[0_8px_18px_-6px_rgba(197,30,46,0.5)] transition-colors"
+              >
+                <QrCode className="h-3.5 w-3.5" />
+                <span>Scan QR</span>
+              </Link>
+              <Link
+                href="/workspace/events/new"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#242424] hover:bg-[#33312E] dark:bg-[#F4F3EF] dark:text-[#202020] px-3.5 py-1.5 text-xs font-medium text-[#FCFBF8] no-underline transition-colors"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Create Event</span>
+              </Link>
+              <Link
+                href="/workspace/journey"
+                className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-[#FCFBF8] dark:bg-[#242321] px-3.5 py-1.5 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] no-underline hover:border-black/20 transition-colors"
+              >
+                <Award className="h-3.5 w-3.5 text-[#777570]" />
+                <span>My Journey</span>
+              </Link>
+              <Link
+                href="/workspace/profile"
+                className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-[#FCFBF8] dark:bg-[#242321] px-3.5 py-1.5 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] no-underline hover:border-black/20 transition-colors"
+              >
+                <User className="h-3.5 w-3.5 text-[#777570]" />
+                <span>My Profile</span>
+              </Link>
+              <Link
+                href="/workspace/contributions"
+                className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-[#FCFBF8] dark:bg-[#242321] px-3.5 py-1.5 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] no-underline hover:border-black/20 transition-colors"
+              >
+                <FolderKanban className="h-3.5 w-3.5 text-[#777570]" />
+                <span>Tasks ({openTasks.length})</span>
+              </Link>
+            </div>
+          )}
         </div>
 
         {/* Right: Prominent Open-Typography Organization Metrics */}
@@ -849,7 +1127,244 @@ export function WorkspaceHubClient({
         </div>
       </section>
 
-      {/* ── 3. MAIN 12-COLUMN ASYMMETRICAL BENTO GRID ── */}
+      {/* ── 3. ROLE-BASED DESKTOP WORKSPACE CONTENT ── */}
+      {isDirector ? (
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+          {/* Left 5 cols: Governance Queue + Org Activity Chart */}
+          <div className="lg:col-span-5 flex flex-col gap-4">
+            <div className="rounded-[22px] border border-black/[0.06] dark:border-white/[0.08] bg-[#FCFBF8] dark:bg-[#1F1E1C] p-5 shadow-[0_8px_28px_-12px_rgba(32,32,32,0.08)] space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="m-0 text-[17px] font-medium tracking-[-0.015em] text-[#202020] dark:text-[#F4F3EF]">
+                  Governance &amp; Action Queue
+                </h2>
+                <span className="rounded-full bg-[#C51E2E]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#C51E2E]">
+                  Director
+                </span>
+              </div>
+
+              <Link
+                href="/account/applications"
+                className="flex items-center justify-between gap-3 rounded-2xl bg-[#F4F3EF] dark:bg-[#171615] px-4 py-3.5 no-underline hover:bg-[#EAE7E0] dark:hover:bg-[#242320] transition-colors"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#C51E2E]/12 text-[#C51E2E]">
+                    <UserCheck className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium text-[#202020] dark:text-[#F4F3EF]">
+                      Pending Applications ({pendingApplicationsCount})
+                    </div>
+                    <div className="text-xs text-[#777570] dark:text-[#9E9A93] truncate">
+                      Advisor, Core Team &amp; Promotion nominations
+                    </div>
+                  </div>
+                </div>
+                <ArrowRight className="h-4 w-4 text-[#777570] shrink-0" />
+              </Link>
+
+              {overview.dataQuality.unverifiedPastEventsCount > 0 && (
+                <Link
+                  href="/workspace/events"
+                  className="flex items-center justify-between gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3.5 no-underline hover:bg-amber-500/15 transition-colors"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <ShieldAlert className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium text-amber-900 dark:text-amber-200">
+                        {overview.dataQuality.unverifiedPastEventsCount} Unverified Past Event(s)
+                      </div>
+                      <div className="text-xs text-amber-700/80 dark:text-amber-300/80">
+                        Confirm conducted/cancelled outcome for accurate reporting
+                      </div>
+                    </div>
+                  </div>
+                  <ArrowRight className="h-4 w-4 text-amber-700 dark:text-amber-300 shrink-0" />
+                </Link>
+              )}
+            </div>
+
+            <div className="rounded-[22px] border border-black/[0.06] dark:border-white/[0.08] bg-[#FCFBF8] dark:bg-[#1F1E1C] p-5 shadow-[0_8px_28px_-12px_rgba(32,32,32,0.08)] flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between gap-2">
+                  <h2 className="m-0 text-[17px] font-medium tracking-[-0.015em] text-[#202020] dark:text-[#F4F3EF]">
+                    Organization Activity
+                  </h2>
+                  <Link
+                    href="/workspace/analytics"
+                    aria-label="Open full Organization Analytics"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-black/[0.08] dark:border-white/[0.1] text-[#202020] dark:text-[#F4F3EF] no-underline hover:border-[#C51E2E] hover:text-[#C51E2E] transition-colors"
+                  >
+                    <ArrowUpRight className="h-4 w-4" strokeWidth={1.5} />
+                  </Link>
+                </div>
+
+                <div className="mt-2 flex items-baseline gap-2">
+                  <span className="font-sans text-[34px] font-light tracking-[-0.03em] leading-none text-[#202020] dark:text-[#F4F3EF] tabular-nums">
+                    {chartHeadlineVal}
+                  </span>
+                  <span className="text-xs text-[#777570] dark:text-[#9E9A93]">
+                    {chartHeadlineLabel}
+                  </span>
+                </div>
+
+                <div className="mt-3 inline-flex rounded-full bg-[#EAE7E0]/75 dark:bg-[#2A2825] p-0.5">
+                  {(
+                    [
+                      { id: 'attendance', label: 'Check-ins' },
+                      { id: 'registrations', label: 'Reg.' },
+                      { id: 'events', label: 'Events' },
+                    ] as const
+                  ).map((m) => (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => setChartMode(m.id)}
+                      className={`rounded-full border-0 px-2.5 py-1 text-[11px] font-medium transition-all duration-150 cursor-pointer ${
+                        chartMode === m.id
+                          ? 'bg-[#FCFBF8] dark:bg-[#161514] text-[#202020] dark:text-[#F4F3EF] shadow-xs'
+                          : 'bg-transparent text-[#777570] dark:text-[#9E9A93]'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <CompactActivitySparkChart points={trends.monthlySeries} mode={chartMode} />
+            </div>
+          </div>
+
+          {/* Right 7 cols: Live & Upcoming Events Monitor + Director Quick Actions */}
+          <div className="lg:col-span-7 flex flex-col gap-4">
+            <div className="rounded-[22px] border border-black/[0.06] dark:border-white/[0.08] bg-[#FCFBF8] dark:bg-[#1F1E1C] p-5 shadow-[0_8px_28px_-12px_rgba(32,32,32,0.08)] space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="m-0 text-[17px] font-medium tracking-[-0.015em] text-[#202020] dark:text-[#F4F3EF]">
+                    Live &amp; Upcoming Events Monitor
+                  </h2>
+                  <p className="mt-0.5 mb-0 text-xs text-[#777570] dark:text-[#9E9A93]">
+                    Oversight across all active and scheduled EDC events ({totalEventsCount} total)
+                  </p>
+                </div>
+                <Link
+                  href="/workspace/events"
+                  className="text-xs font-medium text-[#C51E2E] no-underline hover:underline"
+                >
+                  All Events →
+                </Link>
+              </div>
+
+              {activeEvents.length === 0 ? (
+                <div className="rounded-2xl bg-[#F4F3EF] dark:bg-[#171615] p-5 text-xs text-[#777570]">
+                  No live or upcoming published events right now.
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {activeEvents.slice(0, 6).map((ev) => (
+                    <div
+                      key={ev.id}
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-[#F4F3EF] dark:bg-[#171615] px-4 py-3"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <Link
+                            href={`/workspace/events/${ev.id}`}
+                            className="text-sm font-medium text-[#202020] dark:text-[#F4F3EF] truncate no-underline hover:text-[#C51E2E]"
+                          >
+                            {ev.title}
+                          </Link>
+                          <span className="rounded-full bg-white dark:bg-[#242321] px-2.5 py-0.5 text-[10px] font-semibold uppercase text-[#202020] dark:text-[#F4F3EF] shrink-0">
+                            {ev.status}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 text-xs text-[#777570] dark:text-[#9E9A93] truncate">
+                          {formatDate(ev.starts_at)} {ev.venue ? `· ${ev.venue}` : ''}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <Link
+                          href={`/workspace/events/${ev.id}`}
+                          className="rounded-full bg-[#242424] dark:bg-[#F4F3EF] px-3.5 py-1.5 text-xs font-medium text-[#FCFBF8] dark:text-[#202020] no-underline hover:opacity-90"
+                        >
+                          Manage Event
+                        </Link>
+                        <Link
+                          href="/workspace/analytics"
+                          className="rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-white dark:bg-[#242321] px-3 py-1.5 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] no-underline hover:border-[#C51E2E]"
+                        >
+                          Analytics
+                        </Link>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              {[
+                { label: 'Organization Analytics', href: '/workspace/analytics', icon: BarChart3 },
+                { label: 'Anchors Roster', href: '/workspace/team', icon: Users },
+                { label: 'Website Content', href: '/workspace/content', icon: Sparkles },
+                { label: 'Master Calendar', href: '/workspace/calendar', icon: Calendar },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="rounded-[18px] border border-black/[0.06] dark:border-white/[0.08] bg-[#FCFBF8] dark:bg-[#1F1E1C] p-4 no-underline hover:border-[#C51E2E]/40 transition-colors flex flex-col justify-between gap-3"
+                  >
+                    <Icon className="h-4 w-4 text-[#C51E2E]" />
+                    <div className="text-xs font-medium text-[#202020] dark:text-[#F4F3EF]">{item.label}</div>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      ) : (
+      <>
+      {isAdvisor && (
+        <section className="rounded-[22px] border border-black/[0.06] dark:border-white/[0.08] bg-[#FCFBF8] dark:bg-[#1F1E1C] p-4 shadow-[0_8px_28px_-12px_rgba(32,32,32,0.08)] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/account/applications"
+              className="inline-flex items-center gap-2 rounded-full bg-[#C51E2E]/10 px-3.5 py-1.5 text-xs font-semibold text-[#C51E2E] no-underline hover:bg-[#C51E2E]/15"
+            >
+              <UserCheck className="h-3.5 w-3.5" />
+              <span>Pending Applications ({pendingApplicationsCount})</span>
+            </Link>
+            {overview.dataQuality.unverifiedPastEventsCount > 0 && (
+              <Link
+                href="/workspace/events"
+                className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-800 dark:text-amber-200 no-underline"
+              >
+                <ShieldAlert className="h-3.5 w-3.5" />
+                <span>{overview.dataQuality.unverifiedPastEventsCount} unverified past event(s)</span>
+              </Link>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/workspace/analytics"
+              className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] dark:border-white/[0.1] px-3 py-1.5 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] no-underline hover:border-[#C51E2E]"
+            >
+              <BarChart3 className="h-3.5 w-3.5 text-[#777570]" />
+              <span>Organization Analytics</span>
+            </Link>
+            <Link
+              href="/workspace/team"
+              className="inline-flex items-center gap-1.5 rounded-full border border-black/[0.08] dark:border-white/[0.1] px-3 py-1.5 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] no-underline hover:border-[#C51E2E]"
+            >
+              <Users className="h-3.5 w-3.5 text-[#777570]" />
+              <span>Anchors Roster</span>
+            </Link>
+          </div>
+        </section>
+      )}
       <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-4 items-stretch">
         {/* LEFT COLUMN (3 cols): Photographic Profile Card + Operations Accordion */}
         <div className="xl:col-span-3 flex flex-col gap-4 order-2 xl:order-1">
@@ -1457,28 +1972,31 @@ export function WorkspaceHubClient({
         <div className="lg:col-span-5 rounded-[22px] border border-black/[0.06] dark:border-white/[0.08] bg-[#FCFBF8] dark:bg-[#1F1E1C] p-5 shadow-[0_8px_28px_-12px_rgba(32,32,32,0.08)]">
           <div className="flex items-center justify-between gap-2 mb-3.5">
             <h2 className="m-0 text-[16px] font-medium text-[#202020] dark:text-[#F4F3EF]">
-              Active Events &amp; Gate Desk
+              {myAssignedActiveEvents.length > 0 ? 'My Active & Live Events' : 'Active Events & Gate Desk'}
             </h2>
             <Link href="/workspace/events" className="text-xs font-medium text-[#C51E2E] no-underline hover:underline">
               All ({totalEventsCount}) →
             </Link>
           </div>
 
-          {activeEvents.length === 0 ? (
+          {prioritizedActiveEvents.length === 0 ? (
             <div className="rounded-2xl bg-[#F4F3EF] dark:bg-[#171615] p-4 text-xs text-[#777570]">
               No live published events right now.
             </div>
           ) : (
             <div className="space-y-2.5">
-              {activeEvents.slice(0, 3).map((ev) => (
+              {prioritizedActiveEvents.slice(0, 3).map((ev) => (
                 <div
                   key={ev.id}
-                  className="flex items-center justify-between gap-3 rounded-2xl bg-[#F4F3EF] dark:bg-[#171615] px-3.5 py-2.5"
+                  className="flex flex-wrap items-center justify-between gap-2.5 rounded-2xl bg-[#F4F3EF] dark:bg-[#171615] px-3.5 py-2.5"
                 >
-                  <div className="min-w-0">
-                    <div className="text-xs font-medium text-[#202020] dark:text-[#F4F3EF] truncate">
+                  <div className="min-w-0 flex-1">
+                    <Link
+                      href={`/workspace/events/${ev.id}`}
+                      className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] truncate no-underline hover:text-[#C51E2E]"
+                    >
                       {ev.title}
-                    </div>
+                    </Link>
                     <div className="text-[11px] text-[#777570] dark:text-[#9E9A93] truncate">
                       {formatShortDate(ev.starts_at)} {ev.venue ? `· ${ev.venue}` : ''}
                     </div>
@@ -1486,11 +2004,22 @@ export function WorkspaceHubClient({
                   <div className="flex items-center gap-1.5 shrink-0">
                     <Link
                       href={`/workspace/events/${ev.id}/checkin`}
-                      className="rounded-full bg-[#C51E2E] px-3 py-1 text-[11px] font-medium text-white no-underline hover:bg-[#A61725]"
+                      className="rounded-full bg-[#C51E2E] px-2.5 py-1 text-[11px] font-medium text-white no-underline hover:bg-[#A61725]"
                     >
                       Scan QR
                     </Link>
-                    <EventActionMenu eventId={ev.id} />
+                    <Link
+                      href={`/workspace/events/${ev.id}/tasks`}
+                      className="rounded-full bg-white dark:bg-[#242321] px-2.5 py-1 text-[11px] font-medium text-[#202020] dark:text-[#F4F3EF] no-underline"
+                    >
+                      Tasks
+                    </Link>
+                    <Link
+                      href={`/workspace/events/${ev.id}/registrations`}
+                      className="rounded-full bg-white dark:bg-[#242321] px-2.5 py-1 text-[11px] font-medium text-[#202020] dark:text-[#F4F3EF] no-underline"
+                    >
+                      Regs
+                    </Link>
                   </div>
                 </div>
               ))}
@@ -1498,6 +2027,8 @@ export function WorkspaceHubClient({
           )}
         </div>
       </section>
+      </>
+      )}
       </div>
     </WorkspaceAmbientShell>
   );

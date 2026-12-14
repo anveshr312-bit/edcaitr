@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import Link from 'next/link';
-import { AlertCircle, ArrowLeft } from 'lucide-react';
+import { AlertCircle, ArrowLeft, ArrowUpRight, Award, Mic, QrCode, Users } from 'lucide-react';
 import type {
   AcademicYearOption,
   OrganizationOverviewMetrics,
@@ -40,6 +40,32 @@ export function WorkspaceAnalyticsClient({
   const [loading, setLoading] = useState(false);
   const [overview, setOverview] = useState(initialOverview);
   const [trends, setTrends] = useState(initialTrends);
+  const [eventFilter, setEventFilter] = useState<'all' | 'conducted' | 'live_upcoming'>('all');
+
+  const allBreakdowns = trends.eventBreakdowns ?? trends.eventComparisons;
+  const filteredBreakdowns = useMemo(() => {
+    return allBreakdowns.filter((ev) => {
+      if (eventFilter === 'conducted') {
+        return ev.outcome === 'conducted' || ev.status === 'closed' || ev.status === 'archived';
+      }
+      if (eventFilter === 'live_upcoming') {
+        return ev.status === 'published' || ev.status === 'ongoing' || ev.status === 'wrap_up';
+      }
+      return true;
+    });
+  }, [allBreakdowns, eventFilter]);
+
+  const formatShortDate = (iso: string | null) => {
+    if (!iso) return 'Date TBA';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return 'Date TBA';
+    return d.toLocaleDateString('en-IN', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'Asia/Kolkata',
+    });
+  };
 
   const handleAyChange = async (nextAy: string) => {
     setAcademicYear(nextAy);
@@ -203,6 +229,197 @@ export function WorkspaceAnalyticsClient({
             <ParticipationTrendChart comparisons={trends.eventComparisons} />
           </section>
         </div>
+
+        {/* All Events Breakdown */}
+        <section className="rounded-[22px] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-5 sm:p-6 shadow-[0_14px_34px_-18px_rgba(32,32,32,0.12)] border border-black/[0.04] dark:border-white/[0.06] space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 className="m-0 font-display text-[18px] font-medium tracking-[-0.015em] text-[#202020] dark:text-[#F4F3EF]">
+                All Events Breakdown
+              </h2>
+              <p className="mt-1 mb-0 text-xs text-[#777570] dark:text-[#A39E96]">
+                Per-event speakers, registrations, verified attendance, certificates &amp; leads ({filteredBreakdowns.length})
+              </p>
+            </div>
+
+            <div className="inline-flex rounded-full bg-[#EAE7E0]/80 dark:bg-[#2A2825] p-0.5 self-start sm:self-auto">
+              {(
+                [
+                  { id: 'all', label: 'All' },
+                  { id: 'conducted', label: 'Conducted' },
+                  { id: 'live_upcoming', label: 'Live & Upcoming' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setEventFilter(tab.id)}
+                  className={`rounded-full border-0 px-3 py-1 text-[11px] font-medium transition-all cursor-pointer ${
+                    eventFilter === tab.id
+                      ? 'bg-[#242424] text-[#FCFBF8] dark:bg-[#F4F3EF] dark:text-[#202020]'
+                      : 'bg-transparent text-[#777570] dark:text-[#9E9A93]'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {filteredBreakdowns.length === 0 ? (
+            <div className="rounded-2xl bg-[#F4F3EF] dark:bg-[#171615] p-6 text-center text-xs text-[#777570]">
+              No events match this filter in {overview.academicYearLabel}.
+            </div>
+          ) : (
+            <>
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-black/[0.06] dark:border-white/[0.08] text-[11px] font-semibold uppercase tracking-wide text-[#777570] dark:text-[#A39E96]">
+                      <th className="py-2.5 pr-4">Event</th>
+                      <th className="py-2.5 px-3">Speakers</th>
+                      <th className="py-2.5 px-3">Registrations</th>
+                      <th className="py-2.5 px-3">Verified Attendance</th>
+                      <th className="py-2.5 px-3">Certificates</th>
+                      <th className="py-2.5 pl-3">Event Lead / SPOC</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-black/[0.05] dark:divide-white/[0.06]">
+                    {filteredBreakdowns.map((ev) => (
+                      <tr key={ev.eventId} className="hover:bg-[#F4F3EF]/60 dark:hover:bg-white/[0.02]">
+                        <td className="py-3 pr-4">
+                          <Link
+                            href={`/workspace/events/${ev.eventId}`}
+                            className="inline-flex items-center gap-1 font-medium text-[#202020] dark:text-[#F4F3EF] hover:text-[#C51E2E] no-underline"
+                          >
+                            <span>{ev.title}</span>
+                            <ArrowUpRight className="h-3 w-3 opacity-60" />
+                          </Link>
+                          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-[#777570]">
+                            <span>{formatShortDate(ev.startsAt)}</span>
+                            <span>·</span>
+                            <span className="rounded-full bg-[#EAE7E0] dark:bg-[#2A2825] px-2 py-0.5 text-[10px] font-medium uppercase text-[#202020] dark:text-[#F4F3EF]">
+                              {ev.outcome || ev.status}
+                            </span>
+                            {ev.isPaid && ev.feeAmount ? (
+                              <span className="rounded-full bg-[#C51E2E]/10 px-2 py-0.5 text-[10px] font-medium text-[#C51E2E]">
+                                ₹{ev.feeAmount}
+                              </span>
+                            ) : null}
+                          </div>
+                        </td>
+                        <td className="py-3 px-3 align-top">
+                          <div className="font-medium text-[#202020] dark:text-[#F4F3EF] tabular-nums">
+                            {ev.speakersCount}
+                          </div>
+                          {ev.speakerNames.length > 0 && (
+                            <div
+                              className="mt-0.5 text-[11px] text-[#777570] max-w-[180px] truncate"
+                              title={ev.speakerNames.join(', ')}
+                            >
+                              {ev.speakerNames.join(', ')}
+                            </div>
+                          )}
+                        </td>
+                        <td className="py-3 px-3 align-top font-medium text-[#202020] dark:text-[#F4F3EF] tabular-nums">
+                          {ev.registrations}
+                        </td>
+                        <td className="py-3 px-3 align-top">
+                          <span className="font-medium text-[#202020] dark:text-[#F4F3EF] tabular-nums">
+                            {ev.verifiedAttendance}
+                          </span>
+                          {ev.attendanceRatePct !== null && (
+                            <span className="ml-1.5 rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 tabular-nums">
+                              {ev.attendanceRatePct}%
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-3 align-top font-medium text-[#202020] dark:text-[#F4F3EF] tabular-nums">
+                          {ev.certificatesIssued}
+                        </td>
+                        <td className="py-3 pl-3 align-top text-[#202020] dark:text-[#F4F3EF]">
+                          <div>{ev.leadName || '—'}</div>
+                          {ev.spocNames.length > 1 && (
+                            <div className="mt-0.5 text-[11px] text-[#777570]">
+                              SPOCs: {ev.spocNames.join(', ')}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Mobile Stacked Cards */}
+              <div className="md:hidden space-y-3">
+                {filteredBreakdowns.map((ev) => (
+                  <div
+                    key={ev.eventId}
+                    className="rounded-2xl border border-black/[0.06] dark:border-white/[0.08] bg-[#F4F3EF] dark:bg-[#171615] p-3.5 space-y-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <Link
+                          href={`/workspace/events/${ev.eventId}`}
+                          className="font-display text-sm font-medium text-[#202020] dark:text-[#F4F3EF] no-underline hover:text-[#C51E2E]"
+                        >
+                          {ev.title}
+                        </Link>
+                        <div className="mt-0.5 text-[11px] text-[#777570]">
+                          {formatShortDate(ev.startsAt)} · {ev.leadName ? `Lead: ${ev.leadName}` : 'No lead assigned'}
+                        </div>
+                      </div>
+                      <span className="rounded-full bg-white dark:bg-[#242321] px-2 py-0.5 text-[10px] font-semibold uppercase text-[#202020] dark:text-[#F4F3EF] shrink-0">
+                        {ev.outcome || ev.status}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-4 gap-1.5 text-center">
+                      <div className="rounded-xl bg-[#FCFBF8] dark:bg-[#1E1D1B] py-2 px-1">
+                        <div className="flex items-center justify-center gap-1 text-xs font-medium tabular-nums">
+                          <Mic className="h-3 w-3 text-[#777570]" />
+                          {ev.speakersCount}
+                        </div>
+                        <div className="text-[9px] text-[#777570]">Speakers</div>
+                      </div>
+                      <div className="rounded-xl bg-[#FCFBF8] dark:bg-[#1E1D1B] py-2 px-1">
+                        <div className="flex items-center justify-center gap-1 text-xs font-medium tabular-nums">
+                          <Users className="h-3 w-3 text-[#777570]" />
+                          {ev.registrations}
+                        </div>
+                        <div className="text-[9px] text-[#777570]">Regs</div>
+                      </div>
+                      <div className="rounded-xl bg-[#FCFBF8] dark:bg-[#1E1D1B] py-2 px-1">
+                        <div className="flex items-center justify-center gap-1 text-xs font-medium tabular-nums">
+                          <QrCode className="h-3 w-3 text-[#C51E2E]" />
+                          {ev.verifiedAttendance}
+                        </div>
+                        <div className="text-[9px] text-[#777570]">
+                          {ev.attendanceRatePct !== null ? `${ev.attendanceRatePct}%` : 'Attend.'}
+                        </div>
+                      </div>
+                      <div className="rounded-xl bg-[#FCFBF8] dark:bg-[#1E1D1B] py-2 px-1">
+                        <div className="flex items-center justify-center gap-1 text-xs font-medium tabular-nums">
+                          <Award className="h-3 w-3 text-[#777570]" />
+                          {ev.certificatesIssued}
+                        </div>
+                        <div className="text-[9px] text-[#777570]">Certs</div>
+                      </div>
+                    </div>
+
+                    {ev.speakerNames.length > 0 && (
+                      <div className="text-[11px] text-[#777570] truncate">
+                        Speakers: {ev.speakerNames.join(', ')}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </section>
       </div>
     </WorkspaceAmbientShell>
   );

@@ -56,12 +56,20 @@ export interface EventParticipationComparison {
   registrations: number;
   verifiedAttendance: number;
   attendanceRatePct: number | null;
+  speakersCount: number;
+  speakerNames: string[];
+  certificatesIssued: number;
+  leadName: string | null;
+  spocNames: string[];
+  isPaid: boolean;
+  feeAmount: number | null;
 }
 
 export interface OrganizationTrendsPayload {
   academicYear: string;
   monthlySeries: OrganizationTrendPoint[];
   eventComparisons: EventParticipationComparison[];
+  eventBreakdowns: EventParticipationComparison[];
 }
 
 export interface PersonalJourneyMetrics {
@@ -297,6 +305,9 @@ interface RawEventRow {
   outcome?: string | null;
   conducted_at?: string | null;
   academic_year_code?: string | null;
+  is_paid?: boolean | null;
+  fee_amount?: number | null;
+  lead_user_id?: string | null;
 }
 
 const fetchAllEventsCached = unstable_cache(
@@ -307,7 +318,7 @@ const fetchAllEventsCached = unstable_cache(
     const admin = createAdminClient();
     const full = await admin
       .from('events')
-      .select('id, slug, title, starts_at, ends_at, venue, poster_ref, status, created_at, outcome, conducted_at, academic_year_code')
+      .select('id, slug, title, starts_at, ends_at, venue, poster_ref, status, created_at, outcome, conducted_at, academic_year_code, is_paid, fee_amount, lead_user_id')
       .order('starts_at', { ascending: false, nullsFirst: false });
 
     if (!full.error && full.data) {
@@ -316,12 +327,12 @@ const fetchAllEventsCached = unstable_cache(
 
     const fallback = await admin
       .from('events')
-      .select('id, slug, title, starts_at, ends_at, venue, poster_ref, status, created_at')
+      .select('id, slug, title, starts_at, ends_at, venue, poster_ref, status, created_at, is_paid, fee_amount')
       .order('starts_at', { ascending: false, nullsFirst: false });
 
     return { events: (fallback.data ?? []) as RawEventRow[], hasOutcomeColumn: false };
   },
-  ['analytics-all-events-v1'],
+  ['analytics-all-events-v2'],
   { revalidate: 30, tags: [CACHE_TAGS.EVENTS, CACHE_TAGS.ANALYTICS] }
 );
 
@@ -480,7 +491,7 @@ const getOrganizationTrendsCached = unstable_cache(
   async (academicYearParam: string): Promise<OrganizationTrendsPayload> => {
     return computeOrganizationTrends(academicYearParam);
   },
-  ['org-trends-v1'],
+  ['org-trends-v2'],
   { revalidate: 30, tags: [CACHE_TAGS.ANALYTICS, CACHE_TAGS.EVENTS] }
 );
 
@@ -497,10 +508,22 @@ async function computeOrganizationTrends(
   const ayConfig = await getAcademicYearsConfig();
   const resolvedAy = resolveAcademicYearSelection(academicYearParam, ayConfig.years, ayConfig.currentCode);
 
-  const [{ events, hasOutcomeColumn }, { data: registrations }, { data: attendanceLogs }] = await Promise.all([
+  const [
+    { events, hasOutcomeColumn },
+    { data: registrations },
+    { data: attendanceLogs },
+    { data: guestRows },
+    { data: certRows },
+    { data: spocRows },
+    { data: profileRows },
+  ] = await Promise.all([
     fetchAllEventsSafe(admin),
     admin.from('registrations').select('id, event_id, user_id, status, created_at'),
     admin.from('attendance_logs').select('id, registration_id, event_id, checked_in_at'),
+    admin.from('event_guests').select('event_id, full_name').order('display_order'),
+    admin.from('certificates').select('id, event_id'),
+    admin.from('event_spocs').select('event_id, user_id, is_primary'),
+    admin.from('profiles').select('id, full_name'),
   ]);
 
   const scopedEvents = events
@@ -598,29 +621,80 @@ async function computeOrganizationTrends(
     attCountByEvent.set(a.event_id, (attCountByEvent.get(a.event_id) ?? 0) + 1);
   }
 
+  const profileNameById = new Map<string, string>();
+  for (const p of profileRows ?? []) {
+    if (p.id && p.full_name) profileNameById.set(String(p.id), String(p.full_name).trim());
+  }
+
+  const speakerNamesByEvent = new Map<string, string[]>();
+  for (const g of guestRows ?? []) {
+    if (!g.event_id || !scopedEventIds.has(g.event_id) || !g.full_name) continue;
+    const list = speakerNamesByEvent.get(g.event_id) ?? [];
+    list.push(String(g.full_name).trim());
+    speakerNamesByEvent.set(g.event_id, list);
+  }
+
+  const certCountByEvent = new Map<string, number>();
+  for (const c of certRows ?? []) {
+    if (!c.event_id || !scopedEventIds.has(c.event_id)) continue;
+    certCountByEvent.set(c.event_id, (certCountByEvent.get(c.event_id) ?? 0) + 1);
+  }
+
+  const spocNamesByEvent = new Map<string, string[]>();
+  const primarySpocByEvent = new Map<string, string>();
+  for (const s of spocRows ?? []) {
+    if (!s.event_id || !scopedEventIds.has(s.event_id)) continue;
+    const name = profileNameById.get(String(s.user_id));
+    if (!name) continue;
+    const list = spocNamesByEvent.get(s.event_id) ?? [];
+    if (!list.includes(name)) list.push(name);
+    spocNamesByEvent.set(s.event_id, list);
+    if (s.is_primary && !primarySpocByEvent.has(s.event_id)) {
+      primarySpocByEvent.set(s.event_id, name);
+    }
+  }
+
+  const toComparison = (e: RawEventRow): EventParticipationComparison => {
+    const regCount = regCountByEvent.get(e.id) ?? 0;
+    const attCount = attCountByEvent.get(e.id) ?? 0;
+    const speakerNames = speakerNamesByEvent.get(e.id) ?? [];
+    const spocNames = spocNamesByEvent.get(e.id) ?? [];
+    const leadFromCol = e.lead_user_id ? profileNameById.get(String(e.lead_user_id)) ?? null : null;
+    const leadName = leadFromCol || primarySpocByEvent.get(e.id) || spocNames[0] || null;
+    return {
+      eventId: e.id,
+      title: e.title,
+      slug: e.slug,
+      startsAt: e.starts_at,
+      status: e.status,
+      outcome: e.outcome ?? null,
+      registrations: regCount,
+      verifiedAttendance: attCount,
+      attendanceRatePct: regCount > 0 ? Math.round((attCount / regCount) * 100) : null,
+      speakersCount: speakerNames.length,
+      speakerNames,
+      certificatesIssued: certCountByEvent.get(e.id) ?? 0,
+      leadName,
+      spocNames,
+      isPaid: Boolean(e.is_paid),
+      feeAmount: e.fee_amount ?? null,
+    };
+  };
+
+  const eventBreakdowns: EventParticipationComparison[] = [...scopedEvents]
+    .sort((a, b) => new Date(b.starts_at || b.created_at).getTime() - new Date(a.starts_at || a.created_at).getTime())
+    .map(toComparison);
+
   const eventComparisons: EventParticipationComparison[] = scopedEvents
     .filter((e) => e.status !== 'cancelled')
     .slice(-12)
-    .map((e) => {
-      const regCount = regCountByEvent.get(e.id) ?? 0;
-      const attCount = attCountByEvent.get(e.id) ?? 0;
-      return {
-        eventId: e.id,
-        title: e.title,
-        slug: e.slug,
-        startsAt: e.starts_at,
-        status: e.status,
-        outcome: e.outcome ?? null,
-        registrations: regCount,
-        verifiedAttendance: attCount,
-        attendanceRatePct: regCount > 0 ? Math.round((attCount / regCount) * 100) : null,
-      };
-    });
+    .map(toComparison);
 
   return {
     academicYear: resolvedAy.key,
     monthlySeries,
     eventComparisons,
+    eventBreakdowns,
   };
 }
 
