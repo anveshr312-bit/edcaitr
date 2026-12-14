@@ -14,7 +14,7 @@ const ROUTES = [
   { title: 'About EDC', subtitle: 'Learn about the Entrepreneurship Development Cell', href: '/about', terms: 'about mission vision' },
   { title: 'Core Team', subtitle: 'Meet the EDC Acropolis Core Team', href: '/team', terms: 'people members leadership advisors' },
   { title: 'Contact', subtitle: 'Get in touch with EDC Acropolis', href: '/contact', terms: 'email message' },
-  { title: 'Sign in', subtitle: 'Access your EDC Acropolis account', href: '/account/dashboard', terms: 'login account authentication' },
+  { title: 'Sign in', subtitle: 'Access your EDC Acropolis account', href: '/account', terms: 'login account authentication' },
   { title: 'Participant portal', subtitle: 'Open participant services', href: '/portal', terms: 'registration ticket participant' },
   { title: 'Workspace', subtitle: 'Open the authorized EDC workspace', href: '/workspace', terms: 'operations dashboard team' },
 ] as const;
