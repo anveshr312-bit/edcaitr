@@ -38,7 +38,15 @@ const InteractiveParticles = dynamic(
   { ssr: false }
 );
 
-function InViewParticlesHost({ children }: { children: React.ReactNode }) {
+function InViewParticlesHost({
+  fallbackSrc,
+  fallbackAlt,
+  children,
+}: {
+  fallbackSrc: string;
+  fallbackAlt: string;
+  children: React.ReactNode;
+}) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const [visible, setVisible] = useState(false);
 
@@ -67,7 +75,17 @@ function InViewParticlesHost({ children }: { children: React.ReactNode }) {
       ref={hostRef}
       className="relative h-[112px] w-full max-w-[330px] sm:h-[188px] sm:max-w-[600px] lg:h-[200px] lg:max-w-[660px]"
     >
-      {visible ? children : null}
+      {visible ? (
+        children
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={fallbackSrc}
+          alt={fallbackAlt}
+          loading="lazy"
+          className="h-full w-full object-contain"
+        />
+      )}
     </div>
   );
 }
@@ -239,7 +257,10 @@ export default function ReferenceHome({
         aria-label={summitConfig.title || 'E-Summit 2026 Coming Soon'}
         className="home-shell flex h-[200px] flex-col items-center justify-center gap-1.5 overflow-x-clip bg-[var(--color-1-mood)] px-4 sm:h-[316px] sm:gap-2 sm:px-0 lg:h-[328px]"
       >
-        <InViewParticlesHost>
+        <InViewParticlesHost
+          fallbackSrc="/events/e-summit-2026-crest.png"
+          fallbackAlt="E-Summit 2026 — Coming Soon"
+        >
           <InteractiveParticles
             src="/events/e-summit-2026-crest.png"
             alt="E-Summit 2026 — Coming Soon"

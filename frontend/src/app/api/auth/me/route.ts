@@ -17,8 +17,8 @@ export async function GET() {
   const sessionUser = await getSessionAuth();
   if (!sessionUser) {
     return NextResponse.json(
-      { error: 'Unauthorized. Authentication required.' },
-      { status: 401, headers: { 'Cache-Control': 'no-store' } }
+      { authenticated: false, user: null, role: 'participant', profile: null },
+      { status: 200, headers: { 'Cache-Control': 'no-store' } }
     );
   }
 
