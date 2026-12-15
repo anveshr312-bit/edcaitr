@@ -536,27 +536,6 @@ export default function ProfilePage() {
           </div>
 
           <div className="space-y-6">
-            {['core_team', 'advisor', 'director'].includes(userRole) && (
-              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-4">
-                <label className="flex items-start gap-3 cursor-pointer select-none">
-                  <input
-                    type="checkbox"
-                    checked={profile.hide_from_directory}
-                    onChange={(e) => setProfile((prev) => ({ ...prev, hide_from_directory: e.target.checked }))}
-                    className="mt-0.5 h-4 w-4 rounded border-[var(--border-hairline)] accent-[#C01E30] focus:ring-[#C01E30]"
-                  />
-                  <div>
-                    <span className="text-sm font-semibold text-[var(--color-2-mood)]">
-                      Hide my name from Core Team &amp; Anchors pages
-                    </span>
-                    <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                      Optional (off by default). When enabled, your name and card are hidden from the public Core Team page (/team) and the Workspace Anchors page (/workspace/team).
-                    </p>
-                  </div>
-                </label>
-              </div>
-            )}
-
             {canManageDisplay && (
               <div>
                 <label className="block text-xs font-semibold text-[var(--color-2-mood)] mb-1.5">

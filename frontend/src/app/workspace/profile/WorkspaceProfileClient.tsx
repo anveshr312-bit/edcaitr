@@ -889,25 +889,6 @@ export function WorkspaceProfileClient({
                 onChange={(val) => setForm((prev) => ({ ...prev, avatar_ref: val }))}
               />
 
-              {['core_team', 'advisor', 'director'].includes(userRole) && (
-                <label className="flex items-start gap-2.5 rounded-[14px] bg-[#F4F3EF] dark:bg-[#171614] p-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={form.hide_from_directory}
-                    onChange={(e) => setForm((prev) => ({ ...prev, hide_from_directory: e.target.checked }))}
-                    className="mt-0.5 h-4 w-4 accent-[#C51E2E]"
-                  />
-                  <div>
-                    <span className="text-xs font-medium text-[#202020] dark:text-[#F4F3EF]">
-                      Hide my name from Core Team &amp; Anchors pages
-                    </span>
-                    <p className="m-0 mt-0.5 text-[11px] text-[#777570]">
-                      Optional (off by default). When enabled, your name and card are hidden from /team and /workspace/team.
-                    </p>
-                  </div>
-                </label>
-              )}
-
               {canManageDisplay && (
                 <div>
                   <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1.5">
