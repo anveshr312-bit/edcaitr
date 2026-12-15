@@ -63,7 +63,7 @@ export default async function EventCertificatesPage({
     getMemberHeaderContext(userId),
     supabase
       .from('events')
-      .select('id, title, slug, starts_at, status')
+      .select('id, title, slug, starts_at, status, event_kind, enabled_modules')
       .eq('id', id)
       .maybeSingle(),
     supabase.rpc('can_manage_event', { p_event_id: id, p_user_id: userId }),
@@ -233,7 +233,12 @@ export default async function EventCertificatesPage({
             </div>
           </div>
 
-          <EventSubNav eventId={id} slug={event.status !== 'draft' ? event.slug : undefined} />
+          <EventSubNav
+            eventId={id}
+            slug={event.status !== 'draft' ? event.slug : undefined}
+            eventKind={event.event_kind}
+            enabledModules={event.enabled_modules}
+          />
         </section>
 
         <EventCertificatesClient

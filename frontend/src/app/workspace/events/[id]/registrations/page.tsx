@@ -22,7 +22,7 @@ export default async function EventRegistrationsAdminPage({
 
   const [identity, { data: event }, { data: regs }, { data: canManage }] = await Promise.all([
     getMemberHeaderContext(userId),
-    supabase.from('events').select('id, title, is_paid').eq('id', id).maybeSingle(),
+    supabase.from('events').select('id, title, slug, status, is_paid, event_kind, enabled_modules').eq('id', id).maybeSingle(),
     supabase
       .from('registrations')
       .select(`
@@ -134,7 +134,12 @@ export default async function EventRegistrationsAdminPage({
             )}
           </div>
 
-          <EventSubNav eventId={id} />
+          <EventSubNav
+            eventId={id}
+            slug={event.status !== 'draft' ? event.slug : undefined}
+            eventKind={event.event_kind}
+            enabledModules={event.enabled_modules}
+          />
         </section>
 
         <section>

@@ -72,6 +72,8 @@ export default function EventTasksClient({
   const [submissionDrafts, setSubmissionDrafts] = useState<Record<string, string>>({});
   const [blockerDrafts, setBlockerDrafts] = useState<Record<string, string>>({});
   const [openComments, setOpenComments] = useState<Record<string, boolean>>({});
+  const [openSubmitLink, setOpenSubmitLink] = useState<Record<string, boolean>>({});
+  const [openBlockerForm, setOpenBlockerForm] = useState<Record<string, boolean>>({});
   const [commentsByTask, setCommentsByTask] = useState<Record<string, CommentItem[]>>({});
   const [loadingComments, setLoadingComments] = useState<Record<string, boolean>>({});
   const [newCommentDrafts, setNewCommentDrafts] = useState<Record<string, string>>({});
@@ -390,10 +392,16 @@ export default function EventTasksClient({
         </section>
       )}
 
-      <section>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <h2 style={{ margin: 0 }}>Tasks ({visibleTasks.length})</h2>
-          <select value={filterTeam} onChange={(e) => setFilterTeam(e.target.value)} style={{ maxWidth: 260 }}>
+      <section className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <h2 className="m-0 font-display text-lg font-medium text-[#202020] dark:text-[#F4F3EF]">
+            Tasks ({visibleTasks.length})
+          </h2>
+          <select
+            value={filterTeam}
+            onChange={(e) => setFilterTeam(e.target.value)}
+            className="w-full sm:w-auto sm:max-w-[260px] rounded-[14px] border border-black/[0.08] dark:border-white/[0.1] bg-[#FCFBF8] dark:bg-[#1E1D1B] px-3.5 py-2 text-xs text-[#202020] dark:text-[#F4F3EF] focus:border-[#C51E2E] focus:outline-none min-h-[40px]"
+          >
             <option value="ALL">All operational teams</option>
             {teams.map((t) => (
               <option key={t.code} value={t.code}>
@@ -404,70 +412,98 @@ export default function EventTasksClient({
         </div>
 
         {message && (
-          <p role="status" aria-live="polite" style={{ color: 'var(--accent-ink)' }}>
+          <p role="status" aria-live="polite" className="m-0 rounded-[14px] bg-[#C51E2E]/10 px-3.5 py-2 text-xs font-medium text-[#C51E2E]">
             {message}
           </p>
         )}
 
         {visibleTasks.length === 0 ? (
-          <div className="card">
-            <p className="card-meta" style={{ margin: 0 }}>
-              No tasks match this filter.
-            </p>
+          <div className="rounded-[20px] bg-[#FCFBF8] dark:bg-[#1E1D1B] border border-black/[0.05] dark:border-white/[0.08] p-5 text-xs text-[#777570]">
+            No tasks match this filter.
           </div>
         ) : (
-          <div style={{ display: 'grid', gap: 16 }}>
+          <div className="grid gap-3.5">
             {visibleTasks.map((task) => {
               const owner = assignees.find((a) => a.id === task.assignee_id);
+              const showLinkInput = Boolean(openSubmitLink[task.id]);
+              const showBlockerInput = Boolean(openBlockerForm[task.id]);
               return (
-                <article key={task.id} id={`task-${task.id}`} className="card">
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-                    <span className="badge badge-accent">
+                <article
+                  key={task.id}
+                  id={`task-${task.id}`}
+                  className="rounded-[20px] bg-[#FCFBF8] dark:bg-[#1E1D1B] border border-black/[0.05] dark:border-white/[0.08] p-4 sm:p-5 space-y-3"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span
+                      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                        task.status === 'approved'
+                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                          : task.status === 'submitted'
+                            ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
+                            : task.status === 'changes_requested'
+                              ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                              : 'bg-[#C51E2E]/10 text-[#C51E2E]'
+                      }`}
+                    >
                       {STATUS_LABELS[task.status] ?? task.status.replace('_', ' ')}
                     </span>
-                    <span className="mono-meta">
-                      {task.team_code}
-                      {owner ? ` · ${owner.full_name}` : ''}
-                      {task.due_at ? ` · Due ${new Date(task.due_at).toLocaleDateString('en-IN')}` : ''}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#777570] dark:text-[#A39E96]">
+                      <span className="rounded-md bg-[#F4F3EF] dark:bg-[#171614] px-2 py-0.5 font-medium text-[#202020] dark:text-[#F4F3EF]">
+                        {task.team_code}
+                      </span>
+                      {owner && <span>· {owner.full_name}</span>}
+                      {task.due_at && <span>· Due {new Date(task.due_at).toLocaleDateString('en-IN')}</span>}
+                    </div>
                   </div>
-                  <h3 style={{ margin: 0 }}>{task.title}</h3>
-                  {task.brief && <p className="card-meta" style={{ margin: 0 }}>{task.brief}</p>}
-                  {task.deliverable_spec && (
-                    <p className="mono-meta" style={{ margin: 0 }}>
-                      Deliverable: {task.deliverable_spec}
-                    </p>
-                  )}
-                  {task.submission_url && (
-                    <a href={task.submission_url} target="_blank" rel="noopener noreferrer">
-                      Submitted asset link
-                    </a>
-                  )}
-                  {task.blocker_note && (
-                    <p style={{ margin: 0, color: 'var(--danger)', fontSize: '0.9rem' }}>
-                      Blocker: {task.blocker_note}
-                    </p>
-                  )}
 
-                  <div className="flex flex-col sm:flex-row flex-wrap gap-2.5 mt-3">
+                  <div className="space-y-1">
+                    <h3 className="m-0 font-display text-base font-medium text-[#202020] dark:text-[#F4F3EF]">
+                      {task.title}
+                    </h3>
+                    {task.brief && (
+                      <p className="m-0 text-xs text-[#777570] dark:text-[#A39E96] leading-relaxed">
+                        {task.brief}
+                      </p>
+                    )}
+                    {task.deliverable_spec && (
+                      <p className="m-0 text-[11px] text-[#777570] dark:text-[#A39E96]">
+                        Deliverable: {task.deliverable_spec}
+                      </p>
+                    )}
+                    {task.submission_url && (
+                      <a
+                        href={task.submission_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-block text-xs font-medium text-[#C51E2E] hover:underline"
+                      >
+                        Submitted asset link →
+                      </a>
+                    )}
+                    {task.blocker_note && (
+                      <p className="m-0 rounded-xl bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-700 dark:text-rose-300">
+                        Blocker: {task.blocker_note}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Primary Action + Compact Secondary Toggles */}
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
                     {task.status === 'todo' && (
-                      <button type="button" className="btn btn-primary w-full sm:w-auto min-h-[44px]" style={{ padding: '8px 16px' }} disabled={busy} onClick={() => void updateTask(task.id, { status: 'in_progress' })}>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => void updateTask(task.id, { status: 'in_progress' })}
+                        className="w-full sm:w-auto min-h-[40px] rounded-full border-0 bg-[#C51E2E] px-4 py-2 text-xs font-medium text-white cursor-pointer disabled:opacity-50"
+                      >
                         Start
                       </button>
                     )}
+
                     {(task.status === 'in_progress' || task.status === 'changes_requested') && (
-                      <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-                        <input
-                          type="url"
-                          placeholder="Drive / asset URL (optional)"
-                          value={submissionDrafts[task.id] ?? task.submission_url ?? ''}
-                          onChange={(e) => setSubmissionDrafts((d) => ({ ...d, [task.id]: e.target.value }))}
-                          style={{ flex: 1, minWidth: 200 }}
-                        />
+                      <>
                         <button
                           type="button"
-                          className="btn btn-primary w-full sm:w-auto min-h-[44px]"
-                          style={{ padding: '8px 16px', whiteSpace: 'nowrap' }}
                           disabled={busy}
                           onClick={() =>
                             void updateTask(task.id, {
@@ -475,115 +511,133 @@ export default function EventTasksClient({
                               submission_url: submissionDrafts[task.id] ?? task.submission_url ?? undefined,
                             })
                           }
+                          className="w-full sm:w-auto min-h-[40px] rounded-full border-0 bg-[#C51E2E] px-4 py-2 text-xs font-medium text-white cursor-pointer disabled:opacity-50"
                         >
                           Mark Done
                         </button>
-                      </div>
-                    )}
-                    {canManage && task.status === 'submitted' && (
-                      <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
                         <button
                           type="button"
-                          className="btn btn-primary w-full sm:w-auto min-h-[44px]"
-                          style={{ padding: '8px 16px' }}
+                          onClick={() => setOpenSubmitLink((p) => ({ ...p, [task.id]: !p[task.id] }))}
+                          className="min-h-[38px] rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-[#F4F3EF] dark:bg-[#171614] px-3 py-1.5 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] cursor-pointer"
+                        >
+                          {showLinkInput ? 'Hide link' : 'Submit link'}
+                        </button>
+                      </>
+                    )}
+
+                    {canManage && task.status === 'submitted' && (
+                      <>
+                        <button
+                          type="button"
                           disabled={busy}
                           onClick={() => void updateTask(task.id, { status: 'approved' })}
+                          className="w-full sm:w-auto min-h-[40px] rounded-full border-0 bg-emerald-600 px-4 py-2 text-xs font-medium text-white cursor-pointer disabled:opacity-50"
                         >
                           Verify
                         </button>
                         <button
                           type="button"
-                          className="btn btn-outline w-full sm:w-auto min-h-[44px]"
-                          style={{ padding: '8px 16px' }}
                           disabled={busy}
                           onClick={() => void updateTask(task.id, { status: 'changes_requested' })}
+                          className="w-full sm:w-auto min-h-[40px] rounded-full border border-black/[0.12] dark:border-white/[0.15] bg-transparent px-4 py-2 text-xs font-medium text-[#202020] dark:text-[#F4F3EF] cursor-pointer disabled:opacity-50"
                         >
                           Needs Changes
                         </button>
-                      </div>
+                      </>
                     )}
-                    <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-                      <input
-                        type="text"
-                        placeholder="Report a blocker..."
-                        value={blockerDrafts[task.id] ?? ''}
-                        onChange={(e) => setBlockerDrafts((d) => ({ ...d, [task.id]: e.target.value }))}
-                        style={{ flex: 1, minWidth: 180 }}
-                      />
-                      <button
-                        type="button"
-                        className="btn"
-                        style={{ padding: '8px 14px', minHeight: 40, whiteSpace: 'nowrap' }}
-                        disabled={busy || !(blockerDrafts[task.id]?.trim())}
-                        onClick={() => {
-                          void updateTask(task.id, { blocker_note: blockerDrafts[task.id]?.trim() ?? '' });
-                          setBlockerDrafts((d) => ({ ...d, [task.id]: '' }));
-                        }}
-                      >
-                        Report blocker
-                      </button>
-                    </div>
+
                     <button
                       type="button"
-                      className="btn-secondary"
-                      style={{
-                        fontSize: '0.82rem',
-                        padding: '8px 14px',
-                        minHeight: 40,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: 6,
-                        border: '1px solid var(--border)',
-                        background: openComments[task.id] ? 'var(--surface)' : 'transparent',
-                      }}
+                      onClick={() => setOpenBlockerForm((p) => ({ ...p, [task.id]: !p[task.id] }))}
+                      className="min-h-[38px] rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-transparent px-3 py-1.5 text-xs font-medium text-[#777570] dark:text-[#A39E96] hover:text-[#202020] dark:hover:text-[#F4F3EF] cursor-pointer"
+                    >
+                      {showBlockerInput ? 'Cancel blocker' : 'Report blocker'}
+                    </button>
+
+                    <button
+                      type="button"
                       onClick={() => toggleComments(task.id)}
+                      className={`min-h-[38px] inline-flex items-center justify-center gap-1.5 rounded-full border border-black/[0.08] dark:border-white/[0.1] px-3 py-1.5 text-xs font-medium cursor-pointer ${
+                        openComments[task.id]
+                          ? 'bg-[#242424] text-[#FCFBF8] dark:bg-[#F4F3EF] dark:text-[#202020]'
+                          : 'bg-transparent text-[#777570] dark:text-[#A39E96] hover:text-[#202020] dark:hover:text-[#F4F3EF]'
+                      }`}
                     >
                       <MessageSquare className="h-3.5 w-3.5" />
                       <span>Comments {commentsByTask[task.id]?.length ? `(${commentsByTask[task.id].length})` : ''}</span>
                     </button>
                   </div>
 
+                  {/* Expandable Submit Link Input */}
+                  {showLinkInput && (task.status === 'in_progress' || task.status === 'changes_requested') && (
+                    <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                      <input
+                        type="url"
+                        placeholder="Paste Drive / asset URL..."
+                        value={submissionDrafts[task.id] ?? task.submission_url ?? ''}
+                        onChange={(e) => setSubmissionDrafts((d) => ({ ...d, [task.id]: e.target.value }))}
+                        className="flex-1 rounded-[12px] border border-black/[0.08] dark:border-white/[0.1] bg-[#F4F3EF] dark:bg-[#171614] px-3 py-2 text-xs text-[#202020] dark:text-[#F4F3EF] focus:border-[#C51E2E] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          void updateTask(task.id, {
+                            status: 'submitted',
+                            submission_url: submissionDrafts[task.id] ?? task.submission_url ?? undefined,
+                          })
+                        }
+                        className="min-h-[38px] rounded-full border-0 bg-[#C51E2E] px-4 py-1.5 text-xs font-medium text-white cursor-pointer disabled:opacity-50"
+                      >
+                        Save &amp; Mark Done
+                      </button>
+                    </div>
+                  )}
+
+                  {/* Expandable Report Blocker Input */}
+                  {showBlockerInput && (
+                    <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                      <input
+                        type="text"
+                        placeholder="Describe what's blocking this task..."
+                        value={blockerDrafts[task.id] ?? ''}
+                        onChange={(e) => setBlockerDrafts((d) => ({ ...d, [task.id]: e.target.value }))}
+                        className="flex-1 rounded-[12px] border border-black/[0.08] dark:border-white/[0.1] bg-[#F4F3EF] dark:bg-[#171614] px-3 py-2 text-xs text-[#202020] dark:text-[#F4F3EF] focus:border-[#C51E2E] focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={busy || !(blockerDrafts[task.id]?.trim())}
+                        onClick={() => {
+                          void updateTask(task.id, { blocker_note: blockerDrafts[task.id]?.trim() ?? '' });
+                          setBlockerDrafts((d) => ({ ...d, [task.id]: '' }));
+                          setOpenBlockerForm((p) => ({ ...p, [task.id]: false }));
+                        }}
+                        className="min-h-[38px] rounded-full border-0 bg-[#242424] dark:bg-[#F4F3EF] px-4 py-1.5 text-xs font-medium text-[#FCFBF8] dark:text-[#202020] cursor-pointer disabled:opacity-50"
+                      >
+                        Submit Blocker
+                      </button>
+                    </div>
+                  )}
+
                   {/* Task Discussion & @Mentions Section */}
                   {openComments[task.id] && (
-                    <div
-                      style={{
-                        marginTop: 14,
-                        padding: '14px 16px',
-                        background: 'var(--surface)',
-                        borderRadius: 8,
-                        border: '1px solid var(--border)',
-                        display: 'grid',
-                        gap: 12,
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                    <div className="mt-2 rounded-[16px] border border-black/[0.06] dark:border-white/[0.08] bg-[#F4F3EF] dark:bg-[#171614] p-3.5 space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[#202020] dark:text-[#F4F3EF]">
                           Task Discussion &amp; @Mentions
                         </span>
-                        <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>
-                          Tip: Tag teammates with @name
-                        </span>
+                        <span className="text-[11px] text-[#777570]">Tag teammates with @name</span>
                       </div>
 
-                      {/* Mentions quick picker */}
                       {assignees.length > 0 && (
-                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
-                          <span style={{ fontSize: '0.75rem', color: 'var(--text-secondary)' }}>Mention:</span>
-                          {assignees.map((a) => (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[11px] text-[#777570]">Mention:</span>
+                          {assignees.slice(0, 12).map((a) => (
                             <button
                               key={a.id}
                               type="button"
-                              style={{
-                                fontSize: '0.72rem',
-                                padding: '2px 8px',
-                                borderRadius: 12,
-                                border: '1px solid var(--border)',
-                                background: 'transparent',
-                                cursor: 'pointer',
-                                color: 'var(--text-primary)',
-                              }}
                               onClick={() => insertMention(task.id, a.full_name)}
+                              className="rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-transparent px-2 py-0.5 text-[11px] text-[#202020] dark:text-[#F4F3EF] cursor-pointer hover:border-[#C51E2E]"
                             >
                               @{a.full_name.split(' ')[0]}
                             </button>
@@ -591,50 +645,32 @@ export default function EventTasksClient({
                         </div>
                       )}
 
-                      {/* Existing comments */}
                       {loadingComments[task.id] ? (
-                        <p style={{ margin: 0, fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
-                          Loading thread...
-                        </p>
+                        <p className="m-0 text-xs text-[#777570]">Loading thread...</p>
                       ) : commentsByTask[task.id]?.length ? (
-                        <div style={{ display: 'grid', gap: 8, maxHeight: 220, overflowY: 'auto' }}>
+                        <div className="grid gap-2 max-h-[220px] overflow-y-auto">
                           {commentsByTask[task.id].map((c) => (
                             <div
                               key={c.id}
-                              style={{
-                                padding: '8px 12px',
-                                background: 'rgba(255, 255, 255, 0.03)',
-                                borderRadius: 6,
-                                border: '1px solid var(--border-hairline)',
-                                fontSize: '0.85rem',
-                              }}
+                              className="rounded-xl border border-black/[0.05] dark:border-white/[0.06] bg-[#FCFBF8] dark:bg-[#1E1D1B] px-3 py-2 text-xs"
                             >
-                              <div
-                                style={{
-                                  display: 'flex',
-                                  justifyContent: 'space-between',
-                                  marginBottom: 4,
-                                  fontSize: '0.75rem',
-                                  color: 'var(--text-secondary)',
-                                }}
-                              >
-                                <strong style={{ color: 'var(--text-primary)' }}>{c.author_name}</strong>
+                              <div className="flex justify-between mb-1 text-[11px] text-[#777570]">
+                                <strong className="text-[#202020] dark:text-[#F4F3EF]">{c.author_name}</strong>
                                 <span>{new Date(c.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                               </div>
-                              <div style={{ margin: 0, whiteSpace: 'pre-wrap', lineHeight: 1.4 }}>
+                              <div className="m-0 whitespace-pre-wrap leading-relaxed text-[#202020] dark:text-[#F4F3EF]">
                                 {renderFormattedComment(c.body)}
                               </div>
                             </div>
                           ))}
                         </div>
                       ) : (
-                        <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                        <p className="m-0 text-xs text-[#777570]">
                           No comments yet. Mention a teammate to send them a task notification.
                         </p>
                       )}
 
-                      {/* Post comment input */}
-                      <div style={{ display: 'flex', gap: 8 }}>
+                      <div className="flex gap-2">
                         <input
                           type="text"
                           placeholder="Write a comment or feedback... (@name)"
@@ -648,14 +684,13 @@ export default function EventTasksClient({
                               void handleAddComment(task.id);
                             }
                           }}
-                          style={{ flex: 1, fontSize: '0.85rem' }}
+                          className="flex-1 rounded-[12px] border border-black/[0.08] dark:border-white/[0.1] bg-[#FCFBF8] dark:bg-[#1E1D1B] px-3 py-2 text-xs text-[#202020] dark:text-[#F4F3EF] focus:border-[#C51E2E] focus:outline-none"
                         />
                         <button
                           type="button"
-                          className="btn-primary"
                           disabled={postingComment[task.id] || !(newCommentDrafts[task.id]?.trim())}
                           onClick={() => void handleAddComment(task.id)}
-                          style={{ fontSize: '0.82rem', padding: '6px 14px' }}
+                          className="rounded-full border-0 bg-[#C51E2E] px-4 py-1.5 text-xs font-medium text-white cursor-pointer disabled:opacity-50"
                         >
                           {postingComment[task.id] ? 'Posting...' : 'Post'}
                         </button>

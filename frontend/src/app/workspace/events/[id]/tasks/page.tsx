@@ -24,7 +24,7 @@ export default async function EventTasksPage({
   const [identity, { data: event }, teams, { data: tasks }, candidates, { data: canManage }] =
     await Promise.all([
       getMemberHeaderContext(userId),
-      supabase.from('events').select('id, title').eq('id', id).maybeSingle(),
+      supabase.from('events').select('id, title, slug, status, event_kind, enabled_modules').eq('id', id).maybeSingle(),
       getCachedOperationalTeams(),
       supabase
         .from('tasks')
@@ -90,7 +90,12 @@ export default async function EventTasksPage({
             </div>
           </div>
 
-          <EventSubNav eventId={id} />
+          <EventSubNav
+            eventId={id}
+            slug={event.status !== 'draft' ? event.slug : undefined}
+            eventKind={event.event_kind}
+            enabledModules={event.enabled_modules}
+          />
 
           {canManage && (
             <div className="flex gap-2 flex-wrap pt-1">

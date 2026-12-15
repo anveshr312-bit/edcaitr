@@ -27,7 +27,7 @@ export default async function FlagshipSubEventsPage({
     getMemberHeaderContext(userId),
     supabase
       .from('events')
-      .select('id, title, slug, status, event_kind, starts_at, ends_at, venue')
+      .select('id, title, slug, status, event_kind, enabled_modules, starts_at, ends_at, venue')
       .eq('id', id)
       .maybeSingle(),
     supabase
@@ -119,6 +119,7 @@ export default async function FlagshipSubEventsPage({
             eventId={id}
             slug={event.status !== 'draft' ? event.slug : undefined}
             eventKind={event.event_kind}
+            enabledModules={event.enabled_modules}
           />
         </section>
 

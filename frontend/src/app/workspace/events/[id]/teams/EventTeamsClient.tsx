@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useMemo, type FormEvent } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 
 interface TeamDef {
   code: string;
@@ -49,10 +49,8 @@ export default function EventTeamsClient({
 }) {
   const [members, setMembers] = useState<TeamMember[]>(initialMembers);
   const [spocs, setSpocs] = useState<SpocMember[]>(initialSpocs);
-  const [selectedTeam, setSelectedTeam] = useState(teams[0]?.code ?? 'RD');
-  const [search, setSearch] = useState('');
-  const [selectedUserId, setSelectedUserId] = useState('');
-  const [isCoordinator, setIsCoordinator] = useState(false);
+  const [showAllTeams, setShowAllTeams] = useState(false);
+  const [showAttendance, setShowAttendance] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
 
@@ -148,25 +146,17 @@ export default function EventTeamsClient({
     }
   }
 
-  const filteredCandidates = useMemo(() => {
-    return candidates.filter(
-      (c) =>
-        search.trim() === '' ||
-        c.full_name.toLowerCase().includes(search.toLowerCase()) ||
-        (c.designation ?? '').toLowerCase().includes(search.toLowerCase())
-    );
-  }, [candidates, search]);
+  const filteredCandidates = candidates;
 
-  // Standard template operations list
   const standardOperations = [
+    { code: 'SPOC', label: 'SPOC', desc: 'Single point of contact / overall event coordinators' },
     { code: 'STAGE', label: 'Stage', desc: 'Running order, stage setup, and session handovers' },
     { code: 'AV', label: 'AV', desc: 'Audio, visuals, mic management, screen graphics' },
+    { code: 'RD', label: 'Registration', desc: 'Desk check-in, attendance sync, visitor help' },
+    { code: 'LOGISTICS', label: 'Logistics', desc: 'Equipment, supplies, stage setup & return' },
     { code: 'CLIX', label: 'Clix', desc: 'Photography, shot lists, shortlisted photos' },
     { code: 'ANCHORING', label: 'Anchoring', desc: 'Session anchors, transition scripts, cues' },
-    { code: 'RD', label: 'Registration', desc: 'Desk check-in, attendance sync, visitor help' },
     { code: 'DOCS', label: 'Report', desc: 'Session notes, statistics, final documentation' },
-    { code: 'LOGISTICS', label: 'Logistics', desc: 'Equipment, supplies, stage setup & return' },
-    { code: 'SPOC', label: 'SPOC', desc: 'Single point of contact / overall event coordinators' },
   ];
 
   // Combine standard operations with any other configured operational teams
@@ -181,45 +171,10 @@ export default function EventTeamsClient({
     return list;
   }, [teams]);
 
-  async function assignMember(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    if (!selectedUserId) return;
-    setBusy(true);
-    setMessage('');
-    try {
-      const res = await fetch(`/api/events/${eventId}/team`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          user_id: selectedUserId,
-          team_code: selectedTeam,
-          is_coordinator: isCoordinator,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? 'Failed to assign member.');
-
-      const candidate = candidates.find((c) => c.id === selectedUserId);
-      setMembers((prev) => [
-        ...prev,
-        {
-          id: data.member.id,
-          user_id: selectedUserId,
-          team_code: selectedTeam,
-          is_coordinator: isCoordinator,
-          full_name: candidate?.full_name ?? 'Member',
-          designation: candidate?.designation ?? null,
-        },
-      ]);
-      setSelectedUserId('');
-      setIsCoordinator(false);
-      setMessage('Member assigned to operational squad.');
-    } catch (err) {
-      setMessage(err instanceof Error ? err.message : 'Assignment failed.');
-    } finally {
-      setBusy(false);
-    }
-  }
+  const visibleOperations = useMemo(
+    () => (showAllTeams ? allOperations : allOperations.slice(0, standardOperations.length)),
+    [allOperations, showAllTeams]
+  );
 
   async function quickAssignToOp(opCode: string, userId: string, isCoord: boolean) {
     if (!userId) return;
@@ -329,9 +284,9 @@ export default function EventTeamsClient({
 
   return (
     <div style={{ display: 'grid', gap: 32 }}>
-      {/* 0. Team Event Attendance Mapping Card */}
+      {/* 0. Collapsible Team Event Attendance Mapping Card */}
       {uniqueAssignedStaff.length > 0 && (
-        <section className="rounded-[22px] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-5 sm:p-6 shadow-[0_14px_34px_-18px_rgba(32,32,32,0.12)] border border-black/[0.04] dark:border-white/[0.06] space-y-4">
+        <section className="rounded-[22px] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-4 sm:p-5 shadow-[0_14px_34px_-18px_rgba(32,32,32,0.12)] border border-black/[0.04] dark:border-white/[0.06] space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="m-0 font-display text-[17px] font-medium text-[#202020] dark:text-[#F4F3EF]">
@@ -339,22 +294,33 @@ export default function EventTeamsClient({
               </h2>
               <p className="m-0 mt-0.5 text-xs text-[#777570] dark:text-[#A39E96]">
                 {canManage
-                  ? 'Mark assigned Anchors as Present, Excused, or Absent — automatically maps into personal Attendance Rate stats.'
+                  ? 'Mark assigned Anchors as Present, Excused, or Absent.'
                   : 'Verified attendance status recorded by Event SPOCs or Advisors.'}
               </p>
             </div>
-            <span className="rounded-full bg-[#EAE7E0] dark:bg-[#2A2825] px-3 py-1 text-[11px] font-medium text-[#202020] dark:text-[#F4F3EF] tabular-nums">
-              {Object.values(staffAttendance).filter((s) => s === 'present').length}/{uniqueAssignedStaff.length} Present
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="rounded-full bg-[#EAE7E0] dark:bg-[#2A2825] px-3 py-1 text-[11px] font-medium text-[#202020] dark:text-[#F4F3EF] tabular-nums">
+                {Object.values(staffAttendance).filter((s) => s === 'present').length}/{uniqueAssignedStaff.length} Present
+              </span>
+              <button
+                type="button"
+                onClick={() => setShowAttendance((v) => !v)}
+                className="rounded-full border border-black/[0.08] dark:border-white/[0.1] bg-[#F4F3EF] dark:bg-[#171614] px-3 py-1 text-[11px] font-medium text-[#202020] dark:text-[#F4F3EF] cursor-pointer"
+              >
+                {showAttendance ? 'Hide' : 'Mark Attendance'}
+              </button>
+            </div>
           </div>
 
-          {attendanceNotice && (
-            <div className="rounded-[12px] bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
-              {attendanceNotice}
-            </div>
-          )}
+          {showAttendance && (
+            <>
+              {attendanceNotice && (
+                <div className="rounded-[12px] bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
+                  {attendanceNotice}
+                </div>
+              )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
             {uniqueAssignedStaff.map((person) => {
               const currentStatus = staffAttendance[person.user_id];
               const isSaving = attendanceSavingId === person.user_id;
@@ -405,11 +371,13 @@ export default function EventTeamsClient({
                 </div>
               );
             })}
-          </div>
+              </div>
+            </>
+          )}
         </section>
       )}
 
-      {/* 1. Official Task Allocation Matrix Section */}
+      {/* 1. Event Squads & Leads */}
       <section
         style={{
           background: 'var(--surface)',
@@ -446,17 +414,17 @@ export default function EventTeamsClient({
                   borderRadius: 4,
                 }}
               >
-                Official Matrix Template
+                Squads &amp; Leads
               </span>
               <span style={{ fontSize: 12, opacity: 0.9 }}>
                 {members.length + spocs.length} Total Assignments
               </span>
             </div>
             <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 700, color: '#fff' }}>
-              Task Allocation Matrix
+              Event Squads &amp; Leads
             </h2>
             <p style={{ margin: '4px 0 0', fontSize: 13, opacity: 0.85 }}>
-              Live task allocation sheet. Edit operations and assigned members anytime. Ready for instant Excel and PDF export.
+              Assign who is in each event squad and designate team coordinators. Ready for instant Excel and PDF export.
             </p>
           </div>
 
@@ -537,7 +505,7 @@ export default function EventTeamsClient({
 
         {/* MOBILE COMPACT OPERATION CARDS (md:hidden) */}
         <div className="md:hidden divide-y divide-[var(--border-hairline)]">
-          {allOperations.map((op) => {
+          {visibleOperations.map((op) => {
             let assignedChips: { id: string; name: string; isCoord?: boolean; isSpoc?: boolean; userId: string }[] = [];
             if (op.code === 'SPOC') {
               const spocChips = spocs.map((s) => ({
@@ -717,7 +685,7 @@ export default function EventTeamsClient({
               </tr>
             </thead>
             <tbody>
-              {allOperations.map((op, idx) => {
+              {visibleOperations.map((op, idx) => {
                 const isEven = idx % 2 === 0;
                 const rowBg = isEven ? 'var(--surface-subtle)' : 'var(--surface)';
 
@@ -1003,110 +971,21 @@ export default function EventTeamsClient({
             </tbody>
           </table>
         </div>
-      </section>
 
-      {/* 2. Detailed Squad Assignment Form */}
-      {canManage && (
-        <section className="card" style={{ maxWidth: 560 }}>
-          <h2 style={{ fontSize: '1.15rem', margin: '0 0 12px' }}>Quick Squad Assignment</h2>
-          <form onSubmit={assignMember} style={{ maxWidth: '100%' }}>
-            <label>
-              Operational Team / Squad
-              <select value={selectedTeam} onChange={(e) => setSelectedTeam(e.target.value)}>
-                {teams.map((t) => (
-                  <option key={t.code} value={t.code}>
-                    {t.name} ({t.code})
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Search Approved Core Team / Operators
-              <input
-                type="search"
-                placeholder="Filter by name or designation"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
-            </label>
-            <label>
-              Select Member *
-              <select required value={selectedUserId} onChange={(e) => setSelectedUserId(e.target.value)}>
-                <option value="">Choose a member</option>
-                {filteredCandidates.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.full_name || 'Unnamed'} ({c.role.replace('_', ' ')}
-                    {c.designation ? ` · ${c.designation}` : ''})
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <input
-                type="checkbox"
-                checked={isCoordinator}
-                onChange={(e) => setIsCoordinator(e.target.checked)}
-                style={{ width: 'auto' }}
-              />
-              Assign as team coordinator
-            </label>
-            <button type="submit" disabled={busy || !selectedUserId}>
-              {busy ? 'Assigning…' : 'Assign to Team'}
+        {allOperations.length > standardOperations.length && (
+          <div className="flex justify-center border-t border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-3">
+            <button
+              type="button"
+              onClick={() => setShowAllTeams((v) => !v)}
+              className="rounded-full border border-[var(--border-strong)] bg-[var(--surface)] px-4 py-1.5 text-xs font-semibold text-[var(--color-2-mood)] cursor-pointer hover:border-[#C51E2E] hover:text-[#C51E2E] transition-colors"
+            >
+              {showAllTeams
+                ? 'Show core 8 teams'
+                : `Show all ${allOperations.length} teams (+${allOperations.length - standardOperations.length} more)`}
             </button>
-          </form>
-        </section>
-      )}
-
-      {/* 3. Detailed Squad Cards Grid */}
-      <div>
-        <h3 style={{ fontSize: '1.1rem', margin: '0 0 16px', color: 'var(--text-primary)' }}>
-          Operational Squads ({teams.length})
-        </h3>
-        <section className="grid">
-          {teams.map((team) => {
-            const teamMembers = members.filter((m) => m.team_code === team.code);
-            return (
-              <article key={team.code} className="card">
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
-                  <h3 style={{ margin: 0 }}>{team.name}</h3>
-                  <span className="mono-meta">{teamMembers.length}</span>
-                </div>
-                <p className="card-meta" style={{ margin: 0, fontSize: '0.85rem' }}>
-                  {team.description}
-                </p>
-                {teamMembers.length === 0 ? (
-                  <p className="mono-meta" style={{ margin: 0 }}>
-                    No members assigned
-                  </p>
-                ) : (
-                  <ul style={{ paddingLeft: 18, margin: '8px 0 0' }}>
-                    {teamMembers.map((m) => (
-                      <li key={m.id} style={{ marginBottom: 6 }}>
-                        <strong>{m.full_name}</strong>
-                        {m.is_coordinator && (
-                          <span className="badge badge-accent" style={{ marginLeft: 6 }}>
-                            Coordinator
-                          </span>
-                        )}
-                        {canManage && (
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void removeMember(m.id)}
-                            style={{ padding: '2px 8px', fontSize: '0.78rem', marginLeft: 8 }}
-                          >
-                            Remove
-                          </button>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </article>
-            );
-          })}
-        </section>
-      </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

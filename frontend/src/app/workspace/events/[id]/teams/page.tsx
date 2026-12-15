@@ -36,7 +36,7 @@ export default async function EventTeamsPage({
     { data: spocs },
   ] = await Promise.all([
     getMemberHeaderContext(userId),
-    supabase.from('events').select('id, title').eq('id', id).maybeSingle(),
+    supabase.from('events').select('id, title, slug, status, event_kind, enabled_modules').eq('id', id).maybeSingle(),
     getCachedOperationalTeams(),
     admin
       .from('event_team_members')
@@ -137,7 +137,12 @@ export default async function EventTeamsPage({
             )}
           </div>
 
-          <EventSubNav eventId={id} />
+          <EventSubNav
+            eventId={id}
+            slug={event.status !== 'draft' ? event.slug : undefined}
+            eventKind={event.event_kind}
+            enabledModules={event.enabled_modules}
+          />
         </section>
 
         <section>
