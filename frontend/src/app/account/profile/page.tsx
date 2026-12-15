@@ -25,6 +25,7 @@ import { createClient } from '../../../lib/supabase/client';
 import ImageUploadField from '../../../components/ImageUploadField';
 import { SmoothInput } from '../../../components/ui/SmoothInput';
 import { DeleteAccountButton } from '../../../components/account/DeleteAccountButton';
+import { SignOutButton } from '../dashboard/SignOutButton';
 
 interface Profile {
   full_name: string;
@@ -258,16 +259,19 @@ export default function ProfilePage() {
   return (
     <div className="mx-auto w-full max-w-[880px] px-4 py-8 sm:px-6 sm:py-12">
       {/* Top Breadcrumb Navigation */}
-      <div className="mb-6 flex items-center gap-2 text-xs text-[var(--text-muted)]">
-        <Link
-          href="/account/dashboard"
-          className="inline-flex items-center gap-1.5 font-medium transition-colors hover:text-[#C01E30]"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Dashboard</span>
-        </Link>
-        <span>/</span>
-        <span className="font-semibold text-[var(--color-2-mood)]">Edit Profile</span>
+      <div className="mb-6 flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+        <div className="flex items-center gap-2">
+          <Link
+            href="/account/dashboard"
+            className="inline-flex items-center gap-1.5 font-medium transition-colors hover:text-[#C01E30]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Dashboard</span>
+          </Link>
+          <span>/</span>
+          <span className="font-semibold text-[var(--color-2-mood)]">Edit Profile</span>
+        </div>
+        <SignOutButton className="inline-flex min-h-8 items-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface)] px-3 text-xs font-semibold !text-[#C01E30] hover:bg-[#C01E30]/10" />
       </div>
 
       {/* Header Card with Quick Public Dossier & Core Team Links */}

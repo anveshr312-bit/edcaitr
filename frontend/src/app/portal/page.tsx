@@ -20,6 +20,7 @@ import { redirectIfPendingApplication } from '../../lib/auth/postLoginRoute';
 import { getPublicEvents } from '../../lib/events/events';
 import { PortalMobileTabs } from '../../components/portal/PortalMobileTabs';
 import { DeleteAccountButton } from '../../components/account/DeleteAccountButton';
+import { SignOutButton } from '../account/dashboard/SignOutButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,16 +52,28 @@ export default async function ParticipantPortalPage() {
   return (
     <div className="mx-auto w-full max-w-[1040px] px-3.5 py-4 sm:px-6 sm:py-10">
       {/* Top Breadcrumb */}
-      <div className="mb-4 flex items-center gap-2 text-xs text-[var(--text-muted)]">
-        <Link
-          href="/account/dashboard"
-          className="inline-flex items-center gap-1.5 font-medium transition-colors hover:text-[#C01E30]"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Dashboard</span>
-        </Link>
-        <span>/</span>
-        <span className="font-semibold text-[var(--color-2-mood)]">Participant Portal</span>
+      <div className="mb-4 flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+        <div className="flex items-center gap-2">
+          <Link
+            href="/account/dashboard"
+            className="inline-flex items-center gap-1.5 font-medium transition-colors hover:text-[#C01E30]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Dashboard</span>
+          </Link>
+          <span>/</span>
+          <span className="font-semibold text-[var(--color-2-mood)]">Participant Portal</span>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <Link
+            href="/account/profile"
+            className="inline-flex min-h-8 items-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface)] px-3 text-xs font-medium text-[var(--color-2-mood)] hover:border-[#C01E30]/40 no-underline"
+          >
+            Profile
+          </Link>
+          <SignOutButton className="inline-flex min-h-8 items-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface)] px-3 text-xs font-semibold !text-[#C01E30] hover:bg-[#C01E30]/10" />
+        </div>
       </div>
 
       {/* Header Card */}
@@ -320,9 +333,12 @@ export default async function ParticipantPortalPage() {
 
       <div className="mt-8 border-t border-[var(--border-hairline)] pt-5 flex flex-wrap items-center justify-between gap-3">
         <span className="text-xs text-[var(--text-muted)]">
-          Need to permanently remove your EDC account and registrations?
+          Need to sign out or permanently remove your EDC account?
         </span>
-        <DeleteAccountButton />
+        <div className="flex flex-wrap items-center gap-2">
+          <SignOutButton className="inline-flex min-h-9 items-center rounded-xl border border-[var(--border-hairline)] bg-[var(--surface)] px-4 text-xs font-semibold !text-[#C01E30] hover:bg-[#C01E30]/10" />
+          <DeleteAccountButton />
+        </div>
       </div>
     </div>
   );
