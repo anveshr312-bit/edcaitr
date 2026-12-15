@@ -10,8 +10,7 @@ import { BreadcrumbStructuredData } from '../../components/StructuredData';
 import { PublicEventsClient } from '../../components/events/PublicEventsClient';
 import { CardGridSkeleton } from '../../components/ui/Skeleton';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+export const revalidate = 60;
 
 export const metadata: Metadata = createPageMetadata({
   title: 'Events & Summits — Live Conclaves, Hackathons & Masterclasses',

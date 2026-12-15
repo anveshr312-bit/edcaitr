@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useMotionSystem } from '../../context/MotionContext';
 import { useTheme } from '../../context/ThemeContext';
+import { useHomeViewport } from './HomeHeroDrift';
 import {
   IMPACT_METRICS,
   INITIATIVES,
@@ -19,20 +20,57 @@ import {
   type Guest,
 } from '../../data/seedData';
 import type { PublicEvent } from '../../lib/events/events';
-import AccordionGallery from '../ui/AccordionGallery';
-import { useHomeViewport } from './HomeHeroDrift';
-import { GuestCoverflow } from '../ui/GuestCoverflow';
-import Smooth3DSlideshow, { type Slide } from '../ui/Smooth3DSlideshow';
+import type { Slide } from '../ui/Smooth3DSlideshow';
 import defaultSiteContent from '../../data/siteContent.json';
 import { fetchSiteContentCached } from '../../lib/clientCache';
 
 import { LogoLoop, type LogoNodeItem } from '../ui/LogoLoop';
 import { RollingStat } from '../ui/RollingStat';
 
+const AccordionGallery = dynamic(() => import('../ui/AccordionGallery'), { ssr: false });
+const GuestCoverflow = dynamic(
+  () => import('../ui/GuestCoverflow').then((m) => m.GuestCoverflow),
+  { ssr: false }
+);
+const Smooth3DSlideshow = dynamic(() => import('../ui/Smooth3DSlideshow'), { ssr: false });
 const InteractiveParticles = dynamic(
   () => import('../ui/InteractiveParticles').then((m) => m.InteractiveParticles),
   { ssr: false }
 );
+
+function InViewParticlesHost({ children }: { children: React.ReactNode }) {
+  const hostRef = useRef<HTMLDivElement | null>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const el = hostRef.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisible(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: '250px 0px' }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={hostRef}
+      className="relative h-[112px] w-full max-w-[330px] sm:h-[188px] sm:max-w-[600px] lg:h-[200px] lg:max-w-[660px]"
+    >
+      {visible ? children : null}
+    </div>
+  );
+}
 
 const LEGACY_PARTNER_LOGO_MAP: Record<string, string> = {
   '/company logo/aiih logo (2).png': '/partners/aiih-foundation.png',
@@ -76,12 +114,13 @@ export default function ReferenceHome({
 
   useEffect(() => {
     setHydrated(true);
+    if (initialContent?.summit) return;
     let active = true;
     void fetchSiteContentCached().then((data) => {
       if (active && data && data.summit) setContent(data);
     });
     return () => { active = false; };
-  }, []);
+  }, [initialContent]);
 
   const summitConfig = content.summit || defaultSiteContent.summit;
   const visibility = (content as any).sectionVisibility || defaultSiteContent.sectionVisibility || {};
@@ -200,7 +239,7 @@ export default function ReferenceHome({
         aria-label={summitConfig.title || 'E-Summit 2026 Coming Soon'}
         className="home-shell flex h-[200px] flex-col items-center justify-center gap-1.5 overflow-x-clip bg-[var(--color-1-mood)] px-4 sm:h-[316px] sm:gap-2 sm:px-0 lg:h-[328px]"
       >
-        <div className="relative h-[112px] w-full max-w-[330px] sm:h-[188px] sm:max-w-[600px] lg:h-[200px] lg:max-w-[660px]">
+        <InViewParticlesHost>
           <InteractiveParticles
             src="/events/e-summit-2026-crest.png"
             alt="E-Summit 2026 — Coming Soon"
@@ -218,7 +257,7 @@ export default function ReferenceHome({
             touchRadius={0.16}
             threshold={8}
           />
-        </div>
+        </InViewParticlesHost>
 
         <p className="m-0 font-sans text-[11px] font-medium uppercase tracking-[0.22em] text-[var(--ink-secondary)] select-none sm:text-xs sm:tracking-[0.26em]">
           Coming Soon
