@@ -60,6 +60,20 @@ export default function DeveloperShowcase({
   const [flipTrigger, setFlipTrigger] = useState(0);
   const [isCompactMobile, setIsCompactMobile] = useState(false);
   const [configHint, setConfigHint] = useState<string | null>(null);
+  const [lanyardReady, setLanyardReady] = useState(false);
+
+  useEffect(() => {
+    const w = window as unknown as {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof w.requestIdleCallback === 'function') {
+      const id = w.requestIdleCallback(() => setLanyardReady(true), { timeout: 300 });
+      return () => w.cancelIdleCallback?.(id);
+    }
+    const t = window.setTimeout(() => setLanyardReady(true), 120);
+    return () => window.clearTimeout(t);
+  }, []);
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 1023px)');
@@ -175,29 +189,38 @@ export default function DeveloperShowcase({
 
       {/* Interactive 3D Hanging Lanyard Stage (Full Viewport — zero edge clipping) */}
       <div className="pointer-events-auto absolute inset-0 z-20">
-        <DynamicLanyard
-          frontImage="/developer/front.png"
-          backImage="/developer/back.png"
-          strapImage="/developer/strap.png?v=3"
-          strapColor="#111113"
-          cardColor="#141010"
-          orientation="portrait"
-          finish="glossy"
-          metal="silver"
-          cornerRadius={0.55}
-          strapWidth={isCompactMobile ? 0.65 : 0.78}
-          size={isCompactMobile ? 0.39 : 0.54}
-          anchor={isCompactMobile ? MOBILE_LANYARD_ANCHOR : DESKTOP_LANYARD_ANCHOR}
-          strapLength={isCompactMobile ? 0.76 : 0.46}
-          breeze={0.35}
-          interactive={true}
-          intro={false}
-          damping={0.55}
-          elasticity={0.5}
-          gravity={1}
-          flipTrigger={flipTrigger}
-          onFlipChange={setIsFlipped}
-        />
+        {lanyardReady ? (
+          <DynamicLanyard
+            frontImage="/developer/front.png"
+            backImage="/developer/back.png"
+            strapImage="/developer/strap.png?v=3"
+            strapColor="#111113"
+            cardColor="#141010"
+            orientation="portrait"
+            finish="glossy"
+            metal="silver"
+            cornerRadius={0.55}
+            strapWidth={isCompactMobile ? 0.65 : 0.78}
+            size={isCompactMobile ? 0.39 : 0.54}
+            anchor={isCompactMobile ? MOBILE_LANYARD_ANCHOR : DESKTOP_LANYARD_ANCHOR}
+            strapLength={isCompactMobile ? 0.76 : 0.46}
+            breeze={0.35}
+            interactive={true}
+            intro={false}
+            damping={0.55}
+            elasticity={0.5}
+            gravity={1}
+            flipTrigger={flipTrigger}
+            onFlipChange={setIsFlipped}
+          />
+        ) : (
+          <div
+            className="flex h-full w-full items-center justify-center"
+            aria-label="Loading interactive 3D credential"
+          >
+            <div className="h-[340px] w-[240px] rounded-[18px] border border-white/10 bg-[#141010]/70 sm:h-[400px] sm:w-[280px]" />
+          </div>
+        )}
       </div>
 
       {/* 2. Minimal Transparent 3-Part Header */}

@@ -2,8 +2,9 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import nextDynamic from 'next/dynamic';
 import { notFound, redirect } from 'next/navigation';
-import { getPublicEventBySlug } from '../../../lib/events/events';
+import { getPublicEventBySlug, getPublicEventTracks } from '../../../lib/events/events';
 import { getImageKitUrl } from '../../../lib/media/imagekit';
+import { getSessionAuth } from '../../../lib/auth/authorization';
 import { createClient } from '../../../lib/supabase/server';
 import { SkeletonBox } from '../../../components/ui/Skeleton';
 import { createPageMetadata, getBaseUrl } from '../../../lib/seo';
@@ -91,28 +92,12 @@ export default async function EventDetailPage({
     notFound();
   }
 
-  const supabase = await createClient();
-
-  let tracks: { id: string; title: string }[] = [];
-  let userId: string | null = null;
-
-  if (supabase) {
-    const [tracksRes, authRes] = await Promise.allSettled([
-      supabase
-        .from('event_tracks')
-        .select('id,title')
-        .eq('event_id', event.id)
-        .order('title'),
-      supabase.auth.getUser(),
-    ]);
-
-    if (tracksRes.status === 'fulfilled' && !tracksRes.value.error && tracksRes.value.data) {
-      tracks = tracksRes.value.data;
-    }
-    if (authRes.status === 'fulfilled') {
-      userId = authRes.value.data.user?.id ?? null;
-    }
-  }
+  const [tracks, session] = await Promise.all([
+    getPublicEventTracks(event.id),
+    getSessionAuth(),
+  ]);
+  const userId = session?.id ?? null;
+  const supabase = userId ? await createClient() : null;
 
   const requestedTrack = (await searchParams).track;
   const selectedTrack = tracks.find((track) => track.id === requestedTrack);
@@ -129,11 +114,13 @@ export default async function EventDetailPage({
         .eq('event_id', event.id)
         .eq('user_id', userId)
         .maybeSingle(),
-      supabase
-        .from('events')
-        .select('upi_id, upi_qr_ref')
-        .eq('id', event.id)
-        .maybeSingle(),
+      event.is_paid
+        ? supabase
+            .from('events')
+            .select('upi_id, upi_qr_ref')
+            .eq('id', event.id)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
     ]);
     if (regRes.status === 'fulfilled' && regRes.value.data) {
       existingReg = regRes.value.data;

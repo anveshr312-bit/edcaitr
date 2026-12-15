@@ -1,5 +1,7 @@
+import { unstable_cache } from 'next/cache';
 import { requireWorkspacePageAuth } from '../../lib/analytics/workspacePageAuth';
 import { createAdminClient } from '../../lib/auth/authorization';
+import { CACHE_TAGS } from '../../lib/cache/tags';
 import {
   getAcademicYearsConfig,
   getMemberContributions,
@@ -53,73 +55,95 @@ const EMPTY_CONTRIBUTIONS: MemberContributionsPayload = {
   },
 };
 
-export default async function WorkspaceHomePage() {
-  const { userId, supabase } = await requireWorkspacePageAuth();
-  const initialAy = 'lifetime';
-  const identity = await getMemberHeaderContext(userId);
-  const isDirector = identity.role === 'director';
-  const isAdvisor = identity.role === 'advisor';
-  const admin = createAdminClient();
+const getCachedWorkspaceOpsSnapshot = unstable_cache(
+  async (userId: string, role: string) => {
+    const admin = createAdminClient();
+    const isDirector = role === 'director';
+    const isAdvisor = role === 'advisor';
 
-  const pendingAppsPromise = isDirector
-    ? admin
-        .from('applications')
-        .select('id', { count: 'exact', head: true })
-        .eq('status', 'pending')
-        .is('reviewed_at', null)
-        .in('application_type', ['advisor_application', 'core_team_application', 'promotion_nomination'])
-    : isAdvisor
+    const pendingAppsPromise = isDirector
       ? admin
           .from('applications')
           .select('id', { count: 'exact', head: true })
           .eq('status', 'pending')
           .is('reviewed_at', null)
-          .eq('application_type', 'core_team_application')
-      : Promise.resolve({ count: 0 });
+          .in('application_type', ['advisor_application', 'core_team_application', 'promotion_nomination'])
+      : isAdvisor
+        ? admin
+            .from('applications')
+            .select('id', { count: 'exact', head: true })
+            .eq('status', 'pending')
+            .is('reviewed_at', null)
+            .eq('application_type', 'core_team_application')
+        : Promise.resolve({ count: 0 });
+
+    const [
+      pendingAppsRes,
+      myTeamsRes,
+      openTasksRes,
+      mySpocRes,
+      myLeadEventsRes,
+    ] = await Promise.all([
+      pendingAppsPromise,
+      isDirector
+        ? Promise.resolve({ data: [] as any[] })
+        : admin
+            .from('event_team_members')
+            .select('id, event_id, team_code, is_coordinator, operational_teams(name), events(id, title, starts_at)')
+            .eq('user_id', userId)
+            .limit(20),
+      isDirector
+        ? Promise.resolve({ data: [] as any[] })
+        : admin
+            .from('tasks')
+            .select('id, event_id, team_code, title, status, blocker_note, due_at, events(title)')
+            .neq('status', 'approved')
+            .order('due_at', { ascending: true, nullsFirst: false })
+            .limit(20),
+      isDirector
+        ? Promise.resolve({ data: [] as any[] })
+        : admin.from('event_spocs').select('event_id').eq('user_id', userId),
+      isDirector
+        ? Promise.resolve({ data: [] as any[] })
+        : admin.from('events').select('id').eq('lead_user_id', userId),
+    ]);
+
+    return {
+      pendingApplicationsCount: pendingAppsRes.count ?? 0,
+      myTeamsData: myTeamsRes.data ?? [],
+      openTasksData: openTasksRes.data ?? [],
+      mySpocData: mySpocRes.data ?? [],
+      myLeadEventsData: myLeadEventsRes.data ?? [],
+    };
+  },
+  ['workspace-ops-snapshot-v1'],
+  { revalidate: 15, tags: [CACHE_TAGS.EVENTS, CACHE_TAGS.ANALYTICS, CACHE_TAGS.OPERATIONAL_TEAMS] }
+);
+
+export default async function WorkspaceHomePage() {
+  const { userId } = await requireWorkspacePageAuth();
+  const initialAy = 'lifetime';
+  const identity = await getMemberHeaderContext(userId);
+  const isDirector = identity.role === 'director';
 
   const [
     ayConfig,
     overview,
     trends,
     eventsData,
-    pendingAppsRes,
+    opsSnapshot,
     journey,
     eventHistory,
     contributions,
-    myTeamsRes,
-    openTasksRes,
-    mySpocRes,
-    myLeadEventsRes,
   ] = await Promise.all([
     getAcademicYearsConfig(),
     getOrganizationOverview(initialAy),
     getOrganizationTrends(initialAy),
     getCachedWorkspaceEventsList(),
-    pendingAppsPromise,
+    getCachedWorkspaceOpsSnapshot(userId, identity.role),
     isDirector ? Promise.resolve(EMPTY_JOURNEY) : getMemberJourneySummary(userId, initialAy),
     isDirector ? Promise.resolve([]) : getMemberEventHistory(userId, initialAy),
     isDirector ? Promise.resolve(EMPTY_CONTRIBUTIONS) : getMemberContributions(userId, initialAy),
-    isDirector
-      ? Promise.resolve({ data: [] as any[] })
-      : supabase
-          .from('event_team_members')
-          .select('id, event_id, team_code, is_coordinator, operational_teams(name), events(id, title, starts_at)')
-          .eq('user_id', userId)
-          .limit(20),
-    isDirector
-      ? Promise.resolve({ data: [] as any[] })
-      : supabase
-          .from('tasks')
-          .select('id, event_id, team_code, title, status, blocker_note, due_at, events(title)')
-          .neq('status', 'approved')
-          .order('due_at', { ascending: true, nullsFirst: false })
-          .limit(20),
-    isDirector
-      ? Promise.resolve({ data: [] as any[] })
-      : admin.from('event_spocs').select('event_id').eq('user_id', userId),
-    isDirector
-      ? Promise.resolve({ data: [] as any[] })
-      : admin.from('events').select('id').eq('lead_user_id', userId),
   ]);
 
   const events = eventsData ?? [];
@@ -127,17 +151,17 @@ export default async function WorkspaceHomePage() {
   const draftEvents = events.filter((e) => e.status === 'draft');
 
   const assignedSet = new Set<string>();
-  for (const row of myTeamsRes.data ?? []) {
+  for (const row of opsSnapshot.myTeamsData) {
     if (row.event_id) assignedSet.add(String(row.event_id));
   }
-  for (const row of mySpocRes.data ?? []) {
+  for (const row of opsSnapshot.mySpocData) {
     if (row.event_id) assignedSet.add(String(row.event_id));
   }
-  for (const row of myLeadEventsRes.data ?? []) {
+  for (const row of opsSnapshot.myLeadEventsData) {
     if (row.id) assignedSet.add(String(row.id));
   }
 
-  const openTasks = (openTasksRes.data ?? []).map((t: any) => {
+  const openTasks = opsSnapshot.openTasksData.map((t: any) => {
     const ev = Array.isArray(t.events) ? t.events[0] : t.events;
     return {
       id: t.id,
@@ -150,7 +174,7 @@ export default async function WorkspaceHomePage() {
     };
   });
 
-  const myTeams = (myTeamsRes.data ?? []).map((m: any) => {
+  const myTeams = opsSnapshot.myTeamsData.map((m: any) => {
     const ev = Array.isArray(m.events) ? m.events[0] : m.events;
     const team = Array.isArray(m.operational_teams) ? m.operational_teams[0] : m.operational_teams;
     return {
@@ -179,7 +203,7 @@ export default async function WorkspaceHomePage() {
       totalEventsCount={events.length}
       openTasks={openTasks}
       myTeams={myTeams}
-      pendingApplicationsCount={pendingAppsRes.count ?? 0}
+      pendingApplicationsCount={opsSnapshot.pendingApplicationsCount}
       myAssignedEventIds={Array.from(assignedSet)}
     />
   );

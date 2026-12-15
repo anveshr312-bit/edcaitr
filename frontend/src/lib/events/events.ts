@@ -385,6 +385,27 @@ export const getPublicEventBySlug = cache(
   }
 );
 
+const fetchPublicEventTracksCached = unstable_cache(
+  async (eventId: string): Promise<{ id: string; title: string }[]> => {
+    const supabase = createPublicClient();
+    if (!supabase) return [];
+    const { data, error } = await supabase
+      .from('event_tracks')
+      .select('id,title')
+      .eq('event_id', eventId)
+      .order('title');
+    if (error || !data) return [];
+    return data as { id: string; title: string }[];
+  },
+  ['public-event-tracks-v1'],
+  { revalidate: 60, tags: [CACHE_TAGS.EVENTS] }
+);
+
+export const getPublicEventTracks = cache(
+  async (eventId: string): Promise<{ id: string; title: string }[]> =>
+    fetchPublicEventTracksCached(eventId)
+);
+
 const fetchPublicGalleryHighlightsCached = unstable_cache(
   async (): Promise<PublicGalleryHighlight[]> => {
     const supabase = createPublicClient();
