@@ -139,6 +139,7 @@ export default async function EventRegistrationsAdminPage({
             slug={event.status !== 'draft' ? event.slug : undefined}
             eventKind={event.event_kind}
             enabledModules={event.enabled_modules}
+            canManage={Boolean(canManage)}
           />
         </section>
 

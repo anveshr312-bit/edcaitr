@@ -23,7 +23,7 @@ export default async function FlagshipSubEventsPage({
   const { id } = await params;
   const { userId, supabase } = await requireWorkspacePageAuth();
 
-  const [identity, { data: event }, { data: subEvents }] = await Promise.all([
+  const [identity, { data: event }, { data: subEvents }, { data: canManage }] = await Promise.all([
     getMemberHeaderContext(userId),
     supabase
       .from('events')
@@ -36,6 +36,7 @@ export default async function FlagshipSubEventsPage({
       .eq('parent_event_id', id)
       .order('day_number', { ascending: true, nullsFirst: false })
       .order('starts_at', { ascending: true, nullsFirst: false }),
+    supabase.rpc('can_manage_event', { p_event_id: id, p_user_id: userId }),
   ]);
 
   if (!event) notFound();
@@ -120,6 +121,7 @@ export default async function FlagshipSubEventsPage({
             slug={event.status !== 'draft' ? event.slug : undefined}
             eventKind={event.event_kind}
             enabledModules={event.enabled_modules}
+            canManage={Boolean(canManage)}
           />
         </section>
 

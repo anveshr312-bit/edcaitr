@@ -12,6 +12,7 @@ import {
   ExternalLink,
   FileText,
   Layers,
+  Lock,
   Plus,
   QrCode,
   Users,
@@ -23,6 +24,7 @@ interface EventSubNavProps {
   activePath?: string;
   eventKind?: string;
   enabledModules?: string[] | Record<string, boolean> | null;
+  canManage?: boolean;
 }
 
 export default function EventSubNav({
@@ -30,6 +32,7 @@ export default function EventSubNav({
   slug,
   eventKind,
   enabledModules,
+  canManage = true,
 }: EventSubNavProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -133,6 +136,7 @@ export default function EventSubNav({
             shortLabel: 'Closure',
             href: `/workspace/events/${eventId}/closure`,
             icon: Award,
+            requiresManage: true,
           },
         ],
       },
@@ -167,10 +171,28 @@ export default function EventSubNav({
               />
             )}
             {phase.tabs.map((tab) => {
-              const isActive = tab.exact
-                ? activePath === tab.href
-                : activePath === tab.href || activePath.startsWith(`${tab.href}/`);
+              const isLocked = Boolean((tab as { requiresManage?: boolean }).requiresManage) && !canManage;
+              const isActive =
+                !isLocked &&
+                (tab.exact
+                  ? activePath === tab.href
+                  : activePath === tab.href || activePath.startsWith(`${tab.href}/`));
               const Icon = tab.icon;
+
+              if (isLocked) {
+                return (
+                  <span
+                    key={tab.id}
+                    aria-disabled="true"
+                    title="Only Event SPOC, Curator, Advisor, or Director can access this"
+                    className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 min-h-[34px] select-none bg-[#F4F3EF] dark:bg-[#171614] text-[#777570]/60 dark:text-[#A39E96]/50 opacity-55 cursor-not-allowed"
+                  >
+                    <Lock className="h-3 w-3 shrink-0" />
+                    <span className="sm:hidden">{tab.shortLabel}</span>
+                    <span className="hidden sm:inline">{tab.label}</span>
+                  </span>
+                );
+              }
 
               return (
                 <Link
@@ -200,13 +222,24 @@ export default function EventSubNav({
           </div>
         ))}
 
-        <Link
-          href={`/workspace/events/${eventId}?modules=1#modules`}
-          className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 text-[#777570] dark:text-[#A39E96] border border-dashed border-black/[0.15] dark:border-white/[0.15] min-h-[34px] hover:text-[#202020] dark:hover:text-[#F4F3EF] hover:border-black/[0.3] transition-colors no-underline"
-        >
-          <Plus className="h-3.5 w-3.5" />
-          <span>Modules</span>
-        </Link>
+        {canManage ? (
+          <Link
+            href={`/workspace/events/${eventId}?modules=1#modules`}
+            className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 text-[#777570] dark:text-[#A39E96] border border-dashed border-black/[0.15] dark:border-white/[0.15] min-h-[34px] hover:text-[#202020] dark:hover:text-[#F4F3EF] hover:border-black/[0.3] transition-colors no-underline"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            <span>Modules</span>
+          </Link>
+        ) : (
+          <span
+            aria-disabled="true"
+            title="Only Event SPOC, Curator, Advisor, or Director can change modules"
+            className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap shrink-0 text-[#777570]/60 dark:text-[#A39E96]/50 border border-dashed border-black/[0.1] dark:border-white/[0.1] min-h-[34px] opacity-55 cursor-not-allowed select-none"
+          >
+            <Lock className="h-3 w-3" />
+            <span>Modules</span>
+          </span>
+        )}
 
         {slug && (
           <Link
