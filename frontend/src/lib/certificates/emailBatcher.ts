@@ -1,4 +1,11 @@
 import { createAdminClient } from '../auth/authorization';
+import {
+  DEFAULT_CERTIFICATE_TEMPLATE,
+  normalizeEventEmailTemplates,
+  renderCertificateEmailHtml,
+  renderSubjectText,
+  type EventEmailTemplateConfig,
+} from '../events/emailTemplates';
 
 const DAILY_BREVO_QUOTA = 295;
 const DEFAULT_BATCH_LIMIT = 60;
@@ -26,110 +33,26 @@ interface QueueRow {
   attempts: number;
 }
 
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function buildCertificateEmailHtml(row: QueueRow, ctaUrl: string): string {
-  const recipient = escapeHtml(row.recipient_name || 'Participant');
-  const eventTitle = escapeHtml(row.event_title || 'EDC Acropolis Event');
-  const category = escapeHtml(row.category_label || 'Participant');
-  const code = escapeHtml(row.certificate_code || '');
-
-  return `
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-      <meta charset="utf-8" />
-      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-      <title>Your Certificate — ${eventTitle}</title>
-    </head>
-    <body style="margin:0;padding:0;background-color:#F4F4F6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#121316;">
-      <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#F4F4F6;padding:32px 16px;">
-        <tr>
-          <td align="center">
-            <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background-color:#FFFFFF;border-radius:16px;overflow:hidden;border:1px solid #E5E5EB;box-shadow:0 8px 24px rgba(0,0,0,0.06);">
-              <tr>
-                <td style="background-color:#121316;padding:28px 24px;text-align:center;">
-                  <div style="font-size:22px;font-weight:800;color:#FFFFFF;letter-spacing:-0.02em;">
-                    EDC <span style="color:#C01E30;">Acropolis</span>
-                  </div>
-                  <div style="font-size:11px;color:#A4A4A8;margin-top:4px;letter-spacing:0.06em;text-transform:uppercase;">
-                    Entrepreneurship Development Cell · Acropolis Group of Institutions
-                  </div>
-                  <div style="margin-top:14px;">
-                    <span style="display:inline-block;padding:4px 14px;border-radius:999px;background-color:rgba(192,30,48,0.2);border:1px solid rgba(192,30,48,0.45);color:#FCA5A5;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;">
-                      Certificate Issued
-                    </span>
-                  </div>
-                </td>
-              </tr>
-              <tr>
-                <td style="padding:28px 24px;">
-                  <p style="margin:0 0 12px;font-size:16px;font-weight:600;color:#121316;">
-                    Hello ${recipient},
-                  </p>
-                  <p style="margin:0 0 20px;font-size:14px;line-height:1.65;color:#4A4B50;">
-                    Your official certificate for <strong>${eventTitle}</strong> has been issued and linked to your EDC Acropolis account.
-                  </p>
-
-                  <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#FAFAFC;border:1px solid #EBEBF0;border-radius:10px;margin-bottom:24px;">
-                    <tr>
-                      <td style="padding:14px 18px;border-bottom:1px solid #EBEBF0;font-size:13px;">
-                        <span style="color:#71717A;text-transform:uppercase;font-size:11px;font-weight:600;letter-spacing:0.05em;">Recipient Name</span>
-                        <div style="font-weight:700;color:#121316;margin-top:2px;">${recipient}</div>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td style="padding:14px 18px;border-bottom:1px solid #EBEBF0;font-size:13px;">
-                        <span style="color:#71717A;text-transform:uppercase;font-size:11px;font-weight:600;letter-spacing:0.05em;">Recognition / Category</span>
-                        <div style="font-weight:700;color:#C01E30;margin-top:2px;">${category}</div>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td style="padding:14px 18px;font-size:13px;">
-                        <span style="color:#71717A;text-transform:uppercase;font-size:11px;font-weight:600;letter-spacing:0.05em;">Certificate Code</span>
-                        <div style="font-family:monospace;font-weight:700;color:#121316;margin-top:2px;">${code}</div>
-                      </td>
-                    </tr>
-                  </table>
-
-                  <div style="text-align:center;margin-top:8px;">
-                    <a href="${escapeHtml(ctaUrl)}" style="display:inline-block;padding:12px 28px;background-color:#C01E30;color:#FFFFFF;text-decoration:none;border-radius:999px;font-size:13px;font-weight:700;letter-spacing:0.02em;">
-                      Preview &amp; Download Certificate →
-                    </a>
-                  </div>
-                </td>
-              </tr>
-              <tr>
-                <td style="background-color:#FAFAFC;border-top:1px solid #EBEBF0;padding:18px 24px;text-align:center;font-size:11px;color:#71717A;">
-                  Entrepreneurship Development Cell (EDC Acropolis) · Manglia Square, Indore
-                </td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-      </table>
-    </body>
-    </html>
-  `;
-}
-
 async function dispatchSingleCertificateEmail(
   row: QueueRow,
   apiKey: string,
   senderEmail: string,
   senderName: string,
-  ctaUrl: string
+  ctaUrl: string,
+  template: EventEmailTemplateConfig
 ): Promise<{ ok: boolean; error?: string }> {
   const email = row.recipient_email?.trim();
   if (!email || !email.includes('@')) {
     return { ok: false, error: 'Missing or invalid recipient email address.' };
   }
+
+  const subject = renderSubjectText(template.subject, {
+    name: row.recipient_name || 'Participant',
+    event: row.event_title || 'EDC Acropolis',
+    category: row.category_label || 'Participant',
+    certificate_code: row.certificate_code,
+    ticket_code: row.certificate_code,
+  });
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10_000);
@@ -144,8 +67,15 @@ async function dispatchSingleCertificateEmail(
       body: JSON.stringify({
         sender: { name: senderName, email: senderEmail },
         to: [{ email, name: row.recipient_name || 'Participant' }],
-        subject: `Your Certificate: ${row.event_title || 'EDC Acropolis'} (${row.certificate_code})`,
-        htmlContent: buildCertificateEmailHtml(row, ctaUrl),
+        subject: subject || `Your Certificate: ${row.event_title || 'EDC Acropolis'} (${row.certificate_code})`,
+        htmlContent: renderCertificateEmailHtml({
+          template,
+          recipientName: row.recipient_name,
+          eventTitle: row.event_title,
+          categoryLabel: row.category_label,
+          certificateCode: row.certificate_code,
+          ctaUrl,
+        }),
       }),
     });
 
@@ -236,6 +166,21 @@ export async function processCertificateEmailBatch(options?: {
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://edcaitr.vercel.app').replace(/\/+$/, '');
   const ctaUrl = `${siteUrl}/events?tab=certificates`;
 
+  const eventIds = Array.from(new Set((pendingRows as QueueRow[]).map((r) => r.event_id).filter(Boolean)));
+  const templateByEventId = new Map<string, EventEmailTemplateConfig>();
+  if (eventIds.length > 0) {
+    const { data: evTemplates } = await admin
+      .from('events')
+      .select('id, email_templates')
+      .in('id', eventIds);
+    for (const ev of evTemplates ?? []) {
+      templateByEventId.set(
+        String(ev.id),
+        normalizeEventEmailTemplates(ev.email_templates).certificate
+      );
+    }
+  }
+
   let sent = 0;
   let failed = 0;
 
@@ -248,7 +193,8 @@ export async function processCertificateEmailBatch(options?: {
           apiKey,
           senderEmail,
           senderName,
-          ctaUrl
+          ctaUrl,
+          templateByEventId.get(row.event_id) ?? DEFAULT_CERTIFICATE_TEMPLATE
         );
         return { row, result };
       })

@@ -27,6 +27,8 @@ export default function Account() {
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState<'signin' | 'signup' | 'forgot_password'>('signin');
   const [recoverySent, setRecoverySent] = useState(false);
+  const [canResendConfirm, setCanResendConfirm] = useState(false);
+  const [resending, setResending] = useState(false);
 
   // Director MFA mandatory verification state
   const [isDirectorMfa, setIsDirectorMfa] = useState(false);
@@ -170,6 +172,7 @@ export default function Account() {
           },
         });
         if (error) throw error;
+        setCanResendConfirm(true);
         setMessage('Confirmation email sent! Please check your inbox to verify your account.');
         setPassword('');
       } else if (action === 'forgot_password') {
@@ -212,9 +215,37 @@ export default function Account() {
         window.location.assign(postData.destination || '/');
       }
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Action failed. Please retry.');
+      const msg = error instanceof Error ? error.message : 'Action failed. Please retry.';
+      if (msg.toLowerCase().includes('email not confirmed')) {
+        setCanResendConfirm(true);
+      }
+      setMessage(msg);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function resendConfirmationEmail() {
+    if (!supabase || !email.trim()) {
+      setMessage('Enter your email address above to resend the confirmation link.');
+      return;
+    }
+    setResending(true);
+    try {
+      const origin = window.location.origin;
+      const nextParam = new URLSearchParams(window.location.search).get('next');
+      const callbackUrl = `${origin}/auth/callback${nextParam ? `?next=${encodeURIComponent(nextParam)}` : ''}`;
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: email.trim(),
+        options: { emailRedirectTo: callbackUrl },
+      });
+      if (error) throw error;
+      setMessage(`Confirmation email resent to ${email.trim()}. Please check your inbox and spam folder.`);
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Failed to resend confirmation email.');
+    } finally {
+      setResending(false);
     }
   }
 
@@ -669,12 +700,32 @@ export default function Account() {
               padding: '10px 14px',
               borderRadius: 8,
               fontSize: '0.85rem',
-              background: message.includes('failed') || message.includes('error') ? '#FEF2F2' : '#F0FDF4',
-              color: message.includes('failed') || message.includes('error') ? '#991B1B' : '#166534',
-              border: `1px solid ${message.includes('failed') || message.includes('error') ? '#FECACA' : '#BBF7D0'}`,
+              background: message.includes('failed') || message.includes('error') || message.toLowerCase().includes('not confirmed') ? '#FEF2F2' : '#F0FDF4',
+              color: message.includes('failed') || message.includes('error') || message.toLowerCase().includes('not confirmed') ? '#991B1B' : '#166534',
+              border: `1px solid ${message.includes('failed') || message.includes('error') || message.toLowerCase().includes('not confirmed') ? '#FECACA' : '#BBF7D0'}`,
             }}
           >
-            {message}
+            <div>{message}</div>
+            {canResendConfirm && email.trim() && (
+              <button
+                type="button"
+                disabled={resending || busy}
+                onClick={() => void resendConfirmationEmail()}
+                style={{
+                  marginTop: 10,
+                  background: '#FFFFFF',
+                  border: '1px solid #D6D0C4',
+                  borderRadius: 6,
+                  padding: '6px 12px',
+                  fontSize: '0.8rem',
+                  fontWeight: 600,
+                  color: '#111318',
+                  cursor: resending ? 'not-allowed' : 'pointer',
+                }}
+              >
+                {resending ? 'Resending...' : 'Resend confirmation email'}
+              </button>
+            )}
           </div>
         )}
 

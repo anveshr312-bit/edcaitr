@@ -48,12 +48,15 @@ export async function GET(
   const sessionClient = await createSessionClient();
   if (!sessionClient) return NextResponse.json({ error: 'Service unavailable.' }, { status: 503 });
 
-  const { data: canManage } = await sessionClient.rpc('can_manage_event', {
-    p_event_id: eventId,
-    p_user_id: ctx!.id,
-  });
-  if (!canManage) {
-    return NextResponse.json({ error: 'Only Event Leads (SPOCs) or Advisors can export event data.' }, { status: 403 });
+  const isReadOnlyRegExport = ['registrations', 'attendance', 'badges'].includes(kind);
+  if (!isReadOnlyRegExport) {
+    const { data: canManage } = await sessionClient.rpc('can_manage_event', {
+      p_event_id: eventId,
+      p_user_id: ctx!.id,
+    });
+    if (!canManage) {
+      return NextResponse.json({ error: 'Only Event Leads (SPOCs) or Advisors can export task data.' }, { status: 403 });
+    }
   }
 
   const admin = createAdminClient();

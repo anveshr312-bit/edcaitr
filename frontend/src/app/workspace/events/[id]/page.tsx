@@ -24,18 +24,34 @@ export default async function ManageEventPage({
   const canDeleteEvent = role === 'advisor' || role === 'director';
   const admin = createAdminClient();
 
-  const [identity, { data: event }, { data: spocs }, { data: guests }, studentCandidates, { data: canManage }] =
-    await Promise.all([
-      getMemberHeaderContext(userId),
-      supabase.from('events').select('*').eq('id', id).maybeSingle(),
-      admin
-        .from('event_spocs')
-        .select('user_id, is_primary, profiles!user_id(full_name, designation)')
-        .eq('event_id', id),
-      supabase.from('event_guests').select('*').eq('event_id', id).order('display_order'),
-      getCachedSpocCandidates(),
-      supabase.rpc('can_manage_event', { p_event_id: id, p_user_id: userId }),
-    ]);
+  const [
+    identity,
+    { data: event },
+    { data: spocs },
+    { data: guests },
+    studentCandidates,
+    { data: canManage },
+    { data: designMember },
+  ] = await Promise.all([
+    getMemberHeaderContext(userId),
+    supabase.from('events').select('*').eq('id', id).maybeSingle(),
+    admin
+      .from('event_spocs')
+      .select('user_id, is_primary, profiles!user_id(full_name, designation)')
+      .eq('event_id', id),
+    supabase.from('event_guests').select('*').eq('event_id', id).order('display_order'),
+    getCachedSpocCandidates(),
+    supabase.rpc('can_manage_event', { p_event_id: id, p_user_id: userId }),
+    admin
+      .from('event_team_members')
+      .select('id')
+      .eq('event_id', id)
+      .eq('user_id', userId)
+      .eq('team_code', 'DESIGN')
+      .maybeSingle(),
+  ]);
+
+  const canEditEmailTemplates = Boolean(canManage || designMember);
 
   if (!event) notFound();
 
@@ -112,6 +128,7 @@ export default async function ManageEventPage({
             initialGuests={guests ?? []}
             candidates={studentCandidates}
             canManage={Boolean(canManage)}
+            canEditEmailTemplates={canEditEmailTemplates}
             canDeleteEvent={canDeleteEvent}
           />
         </section>

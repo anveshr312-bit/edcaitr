@@ -31,6 +31,8 @@ type MemberHeaderContext = Awaited<ReturnType<typeof getMemberHeaderContext>>;
 import { createClient } from '../../../lib/supabase/client';
 import ImageUploadField from '../../../components/ImageUploadField';
 import { SmoothInput } from '../../../components/ui/SmoothInput';
+import { DeleteAccountButton } from '../../../components/account/DeleteAccountButton';
+import { PasswordSetupCard } from '../../../components/account/PasswordSetupCard';
 import { SignOutButton } from '../../account/dashboard/SignOutButton';
 import {
   WorkspaceAmbientShell,
@@ -763,85 +765,130 @@ export function WorkspaceProfileClient({
 
       {/* ════ TAB 3: INLINE PROFILE EDITOR ════ */}
       {activeTab === 'edit' && (
-        <form onSubmit={handleSaveProfile} className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          {/* Left 7 Cols: Identity + Contact */}
-          <div className="lg:col-span-7 space-y-4">
-            <section className="rounded-[22px] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-5 sm:p-6 shadow-[0_14px_34px_-18px_rgba(32,32,32,0.12)] border border-black/[0.04] dark:border-white/[0.06] space-y-4">
-              <h2 className="m-0 font-display text-[18px] font-medium text-[#202020] dark:text-[#F4F3EF]">
-                Core Identity &amp; Domain
-              </h2>
+        <div className="space-y-6">
+          <form onSubmit={handleSaveProfile} className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* Left 7 Cols: Basic Details */}
+            <div className="lg:col-span-7 space-y-5">
+              <section className="rounded-[22px] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-5 sm:p-7 shadow-[0_14px_34px_-18px_rgba(32,32,32,0.12)] border border-black/[0.04] dark:border-white/[0.06] space-y-5">
+                <h2 className="m-0 font-display text-[18px] font-medium text-[#202020] dark:text-[#F4F3EF]">
+                  Basic Details
+                </h2>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="sm:col-span-2">
-                  <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1.5">
-                    Full Name
-                  </label>
-                  <SmoothInput
-                    required
-                    maxLength={120}
-                    value={form.full_name}
-                    onChange={field('full_name')}
-                    wrapperClassName="bg-[#F4F3EF] dark:bg-[#171614] border-black/[0.08] dark:border-white/[0.1]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1.5">
-                    Institution / Campus
-                  </label>
-                  <SmoothInput
-                    maxLength={160}
-                    value={form.college}
-                    onChange={field('college')}
-                    placeholder="Acropolis Institute, Indore"
-                    wrapperClassName="bg-[#F4F3EF] dark:bg-[#171614] border-black/[0.08] dark:border-white/[0.1]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1.5">
-                    Enrollment Number
-                  </label>
-                  <SmoothInput
-                    maxLength={60}
-                    value={form.enrollment_no}
-                    onChange={field('enrollment_no')}
-                    placeholder="0827CS23..."
-                    wrapperClassName="bg-[#F4F3EF] dark:bg-[#171614] border-black/[0.08] dark:border-white/[0.1]"
-                  />
-                </div>
-
-                {userRole === 'core_team' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1.5">
-                      Operating Domain
+                      Full Name
                     </label>
-                    <select
-                      value={form.domain ?? ''}
-                      onChange={(e) => setForm((prev) => ({ ...prev, domain: e.target.value || null }))}
-                      className="w-full rounded-[14px] border border-black/[0.08] dark:border-white/[0.1] bg-[#F4F3EF] dark:bg-[#171614] px-3.5 py-2.5 text-sm focus:border-[#C51E2E] focus:outline-none"
-                    >
-                      <option value="">Select Operating Domain…</option>
-                      <option value="research_digital">Research &amp; Digital Communications</option>
-                      <option value="programs_experiences">Programs &amp; Experiences</option>
-                      <option value="partnerships_ecosystem">Partnerships &amp; Ecosystem Relations</option>
-                    </select>
+                    <SmoothInput
+                      required
+                      maxLength={120}
+                      value={form.full_name}
+                      onChange={field('full_name')}
+                      wrapperClassName="bg-[#F4F3EF] dark:bg-[#171614] border-black/[0.08] dark:border-white/[0.1]"
+                    />
                   </div>
-                )}
 
-                <div>
-                  <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1.5">
-                    Phone Number
-                  </label>
-                  <SmoothInput
-                    type="tel"
-                    maxLength={24}
-                    value={form.phone}
-                    onChange={field('phone')}
-                    placeholder="+91 98..."
-                    wrapperClassName="bg-[#F4F3EF] dark:bg-[#171614] border-black/[0.08] dark:border-white/[0.1]"
-                  />
+                  <div>
+                    <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1.5">
+                      Phone Number
+                    </label>
+                    <SmoothInput
+                      type="tel"
+                      maxLength={24}
+                      value={form.phone}
+                      onChange={field('phone')}
+                      placeholder="+91 98..."
+                      wrapperClassName="bg-[#F4F3EF] dark:bg-[#171614] border-black/[0.08] dark:border-white/[0.1]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1.5">
+                      Date of Birth
+                    </label>
+                    <SmoothInput
+                      type="date"
+                      value={form.date_of_birth}
+                      onChange={field('date_of_birth')}
+                      wrapperClassName="bg-[#F4F3EF] dark:bg-[#171614] border-black/[0.08] dark:border-white/[0.1]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1.5">
+                      College / Institution
+                    </label>
+                    <SmoothInput
+                      maxLength={160}
+                      value={form.college}
+                      onChange={field('college')}
+                      placeholder="Acropolis Institute, Indore"
+                      wrapperClassName="bg-[#F4F3EF] dark:bg-[#171614] border-black/[0.08] dark:border-white/[0.1]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1.5">
+                      Enrollment Number <span className="font-normal text-[#777570]">(optional)</span>
+                    </label>
+                    <SmoothInput
+                      maxLength={60}
+                      value={form.enrollment_no}
+                      onChange={field('enrollment_no')}
+                      placeholder="0827CS23..."
+                      wrapperClassName="bg-[#F4F3EF] dark:bg-[#171614] border-black/[0.08] dark:border-white/[0.1]"
+                    />
+                  </div>
+
+                  {userRole === 'core_team' && (
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1.5">
+                        Operating Domain
+                      </label>
+                      <select
+                        value={form.domain ?? ''}
+                        onChange={(e) => setForm((prev) => ({ ...prev, domain: e.target.value || null }))}
+                        className="w-full rounded-[14px] border border-black/[0.08] dark:border-white/[0.1] bg-[#F4F3EF] dark:bg-[#171614] px-3.5 py-2.5 text-sm focus:border-[#C51E2E] focus:outline-none"
+                      >
+                        <option value="">Select Operating Domain…</option>
+                        <option value="research_digital">Research &amp; Digital Communications</option>
+                        <option value="programs_experiences">Programs &amp; Experiences</option>
+                        <option value="partnerships_ecosystem">Partnerships &amp; Ecosystem Relations</option>
+                      </select>
+                    </div>
+                  )}
+
+                  {canManageDisplay && (
+                    <div className="sm:col-span-2">
+                      <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1.5">
+                        Official Designation
+                      </label>
+                      <SmoothInput
+                        maxLength={100}
+                        value={form.designation}
+                        onChange={field('designation')}
+                        placeholder="e.g. Advisor, Convener, Tech Lead"
+                        wrapperClassName="bg-[#F4F3EF] dark:bg-[#171614] border-black/[0.08] dark:border-white/[0.1]"
+                      />
+                    </div>
+                  )}
                 </div>
+              </section>
+            </div>
+
+            {/* Right 5 Cols: Bio, LinkedIn, Portrait & Visibility */}
+            <div className="lg:col-span-5 space-y-5">
+              <section className="rounded-[22px] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-5 sm:p-7 shadow-[0_14px_34px_-18px_rgba(32,32,32,0.12)] border border-black/[0.04] dark:border-white/[0.06] space-y-4">
+                <h2 className="m-0 font-display text-[18px] font-medium text-[#202020] dark:text-[#F4F3EF]">
+                  Bio, LinkedIn &amp; Photo
+                </h2>
+
+                <ImageUploadField
+                  label="Profile Photograph"
+                  folder="avatars"
+                  value={form.avatar_ref ?? ''}
+                  onChange={(val) => setForm((prev) => ({ ...prev, avatar_ref: val }))}
+                />
 
                 <div>
                   <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1.5">
@@ -858,143 +905,117 @@ export function WorkspaceProfileClient({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1.5">
-                    Date of Birth
-                  </label>
-                  <SmoothInput
-                    type="date"
-                    value={form.date_of_birth}
-                    onChange={field('date_of_birth')}
-                    wrapperClassName="bg-[#F4F3EF] dark:bg-[#171614] border-black/[0.08] dark:border-white/[0.1]"
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-medium text-[#202020] dark:text-[#F4F3EF]">Short Bio</label>
+                    <span className="text-[11px] text-[#777570] tabular-nums">{form.bio.length} / 500</span>
+                  </div>
+                  <textarea
+                    rows={3}
+                    maxLength={500}
+                    value={form.bio}
+                    onChange={field('bio')}
+                    placeholder="Domain experience, startup focus, or cell role…"
+                    className="w-full rounded-[14px] border border-black/[0.08] dark:border-white/[0.1] bg-[#F4F3EF] dark:bg-[#171614] px-3.5 py-2.5 text-xs focus:border-[#C51E2E] focus:outline-none resize-y"
                   />
-                  <p className="mt-1 mb-0 text-[10px] text-[#777570]">
-                    Day &amp; month used to send birthday wishes across the Workspace team
+                </div>
+
+                {['core_team', 'advisor', 'director'].includes(userRole) && (
+                  <label className="flex items-start gap-2.5 rounded-[14px] bg-[#F4F3EF] dark:bg-[#171614] p-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.hide_from_directory}
+                      onChange={(e) => setForm((prev) => ({ ...prev, hide_from_directory: e.target.checked }))}
+                      className="mt-0.5 h-4 w-4 accent-[#C51E2E]"
+                    />
+                    <div>
+                      <span className="text-xs font-medium text-[#202020] dark:text-[#F4F3EF]">
+                        Hide my name from Core Team &amp; Anchors pages
+                      </span>
+                      <p className="m-0 mt-0.5 text-[11px] text-[#777570]">
+                        When enabled, your name and card are hidden from /team and /workspace/team.
+                      </p>
+                    </div>
+                  </label>
+                )}
+
+                {canManageDisplay && (
+                  <label className="flex items-start gap-2.5 rounded-[14px] bg-[#F4F3EF] dark:bg-[#171614] p-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={form.is_public}
+                      onChange={(e) => setForm((prev) => ({ ...prev, is_public: e.target.checked }))}
+                      className="mt-0.5 h-4 w-4 accent-[#C51E2E]"
+                    />
+                    <div>
+                      <span className="text-xs font-medium text-[#202020] dark:text-[#F4F3EF]">
+                        Publish to Public Team Directory
+                      </span>
+                      <p className="m-0 mt-0.5 text-[11px] text-[#777570]">
+                        Visible on /team and external profile cards
+                      </p>
+                    </div>
+                  </label>
+                )}
+
+                {saveMsg && (
+                  <div
+                    role="status"
+                    className={`flex items-center gap-2 rounded-[14px] px-3.5 py-2.5 text-xs font-medium ${
+                      saveMsg.isError
+                        ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300'
+                        : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                    }`}
+                  >
+                    {saveMsg.isError ? (
+                      <AlertCircle className="h-4 w-4 shrink-0" />
+                    ) : (
+                      <CheckCircle2 className="h-4 w-4 shrink-0" />
+                    )}
+                    <span>{saveMsg.text}</span>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('overview')}
+                    className="m-0 border-0 rounded-full bg-[#EAE7E0] dark:bg-[#2A2825] px-4 py-2 text-xs font-medium cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="m-0 border-0 inline-flex items-center gap-1.5 rounded-full bg-[#C51E2E] hover:bg-[#A61725] px-5 py-2 text-xs font-medium text-white cursor-pointer disabled:opacity-55"
+                  >
+                    {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
+                    <span>Save Changes</span>
+                  </button>
+                </div>
+              </section>
+            </div>
+          </form>
+
+          {/* Account & Security */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div className="lg:col-span-7">
+              <PasswordSetupCard variant="workspace" />
+            </div>
+            <div className="lg:col-span-5">
+              <section className="rounded-[22px] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-5 sm:p-6 shadow-[0_14px_34px_-18px_rgba(32,32,32,0.12)] border border-black/[0.04] dark:border-white/[0.06] flex items-center justify-between gap-4">
+                <div>
+                  <h3 className="m-0 text-sm font-semibold text-[#202020] dark:text-[#F4F3EF]">
+                    Delete Account
+                  </h3>
+                  <p className="m-0 mt-1 text-xs text-[#777570] dark:text-[#A39E96]">
+                    Permanently remove your profile and access.
                   </p>
                 </div>
-              </div>
-            </section>
+                <DeleteAccountButton />
+              </section>
+            </div>
           </div>
-
-          {/* Right 5 Cols: Photo, Bio, Public Visibility & Save */}
-          <div className="lg:col-span-5 space-y-4">
-            <section className="rounded-[22px] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-5 sm:p-6 shadow-[0_14px_34px_-18px_rgba(32,32,32,0.12)] border border-black/[0.04] dark:border-white/[0.06] space-y-4">
-              <h2 className="m-0 font-display text-[18px] font-medium text-[#202020] dark:text-[#F4F3EF]">
-                Portrait &amp; Public Card
-              </h2>
-
-              <ImageUploadField
-                label="Profile Photograph"
-                folder="avatars"
-                value={form.avatar_ref ?? ''}
-                onChange={(val) => setForm((prev) => ({ ...prev, avatar_ref: val }))}
-              />
-
-              {canManageDisplay && (
-                <div>
-                  <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1.5">
-                    Official Designation
-                  </label>
-                  <SmoothInput
-                    maxLength={100}
-                    value={form.designation}
-                    onChange={field('designation')}
-                    placeholder="e.g. Advisor, Convener, Tech Lead"
-                    wrapperClassName="bg-[#F4F3EF] dark:bg-[#171614] border-black/[0.08] dark:border-white/[0.1]"
-                  />
-                </div>
-              )}
-
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-medium text-[#202020] dark:text-[#F4F3EF]">Short Bio</label>
-                  <span className="text-[11px] text-[#777570] tabular-nums">{form.bio.length} / 500</span>
-                </div>
-                <textarea
-                  rows={3}
-                  maxLength={500}
-                  value={form.bio}
-                  onChange={field('bio')}
-                  placeholder="Domain experience, startup focus, or cell role…"
-                  className="w-full rounded-[14px] border border-black/[0.08] dark:border-white/[0.1] bg-[#F4F3EF] dark:bg-[#171614] px-3.5 py-2.5 text-xs focus:border-[#C51E2E] focus:outline-none resize-y"
-                />
-              </div>
-
-              {['core_team', 'advisor', 'director'].includes(userRole) && (
-                <label className="flex items-start gap-2.5 rounded-[14px] bg-[#F4F3EF] dark:bg-[#171614] p-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={form.hide_from_directory}
-                    onChange={(e) => setForm((prev) => ({ ...prev, hide_from_directory: e.target.checked }))}
-                    className="mt-0.5 h-4 w-4 accent-[#C51E2E]"
-                  />
-                  <div>
-                    <span className="text-xs font-medium text-[#202020] dark:text-[#F4F3EF]">
-                      Hide my name from Core Team &amp; Anchors pages
-                    </span>
-                    <p className="m-0 mt-0.5 text-[11px] text-[#777570]">
-                      Optional (off by default). When enabled, your name and card are hidden from /team and /workspace/team.
-                    </p>
-                  </div>
-                </label>
-              )}
-
-              {canManageDisplay && (
-                <label className="flex items-start gap-2.5 rounded-[14px] bg-[#F4F3EF] dark:bg-[#171614] p-3 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={form.is_public}
-                    onChange={(e) => setForm((prev) => ({ ...prev, is_public: e.target.checked }))}
-                    className="mt-0.5 h-4 w-4 accent-[#C51E2E]"
-                  />
-                  <div>
-                    <span className="text-xs font-medium text-[#202020] dark:text-[#F4F3EF]">
-                      Publish to Public Team Directory
-                    </span>
-                    <p className="m-0 mt-0.5 text-[11px] text-[#777570]">
-                      Visible on /team and external profile cards
-                    </p>
-                  </div>
-                </label>
-              )}
-
-              {saveMsg && (
-                <div
-                  role="status"
-                  className={`flex items-center gap-2 rounded-[14px] px-3.5 py-2.5 text-xs font-medium ${
-                    saveMsg.isError
-                      ? 'bg-rose-500/12 text-rose-700 dark:text-rose-300'
-                      : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
-                  }`}
-                >
-                  {saveMsg.isError ? (
-                    <AlertCircle className="h-4 w-4 shrink-0" />
-                  ) : (
-                    <CheckCircle2 className="h-4 w-4 shrink-0" />
-                  )}
-                  <span>{saveMsg.text}</span>
-                </div>
-              )}
-
-              <div className="flex items-center justify-between gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('overview')}
-                  className="m-0 border-0 rounded-full bg-[#EAE7E0] dark:bg-[#2A2825] px-4 py-2 text-xs font-medium cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={saving}
-                  className="m-0 border-0 inline-flex items-center gap-1.5 rounded-full bg-[#C51E2E] hover:bg-[#A61725] px-5 py-2 text-xs font-medium text-white cursor-pointer disabled:opacity-55"
-                >
-                  {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-                  <span>Save Changes</span>
-                </button>
-              </div>
-            </section>
-          </div>
-        </form>
+        </div>
       )}
     </WorkspaceAmbientShell>
   );

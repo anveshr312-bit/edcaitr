@@ -6,25 +6,19 @@ import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
   ArrowLeft,
-  Briefcase,
-  Building2,
   CheckCircle2,
   ChevronDown,
-  ExternalLink,
-  GraduationCap,
   Globe,
-  IdCard,
   Loader2,
-  Phone,
   Save,
   Shield,
-  Sparkles,
   User,
 } from 'lucide-react';
 import { createClient } from '../../../lib/supabase/client';
 import ImageUploadField from '../../../components/ImageUploadField';
 import { SmoothInput } from '../../../components/ui/SmoothInput';
 import { DeleteAccountButton } from '../../../components/account/DeleteAccountButton';
+import { PasswordSetupCard } from '../../../components/account/PasswordSetupCard';
 import { SignOutButton } from '../dashboard/SignOutButton';
 
 interface Profile {
@@ -69,8 +63,6 @@ export default function ProfilePage() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [isError, setIsError] = useState(false);
-  const [mobileSection, setMobileSection] = useState<'identity' | 'contact' | 'public'>('identity');
-  const [selfStats, setSelfStats] = useState<{ events: number; tasksDone: number; certs: number } | null>(null);
 
   useEffect(() => {
     if (!supabase) {
@@ -142,21 +134,6 @@ export default function ProfilePage() {
       const assurance =
         roleData === 'director' ? await supabase.auth.mfa.getAuthenticatorAssuranceLevel() : null;
       setCanManageDisplay(roleData === 'advisor' || assurance?.data?.currentLevel === 'aal2');
-
-      // Lightweight self telemetry summary
-      try {
-        const [{ count: spocC }, { count: squadC }, { count: tasksDoneC }, { count: certsC }] = await Promise.all([
-          supabase.from('event_spocs').select('id', { count: 'exact', head: true }).eq('user_id', data.user.id),
-          supabase.from('event_team_members').select('id', { count: 'exact', head: true }).eq('user_id', data.user.id),
-          supabase.from('tasks').select('id', { count: 'exact', head: true }).eq('assignee_id', data.user.id).eq('status', 'approved'),
-          supabase.from('certificates').select('id', { count: 'exact', head: true }).eq('user_id', data.user.id),
-        ]);
-        setSelfStats({
-          events: (spocC ?? 0) + (squadC ?? 0),
-          tasksDone: tasksDoneC ?? 0,
-          certs: certsC ?? 0,
-        });
-      } catch {}
 
       setLoading(false);
     });
@@ -257,9 +234,9 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-[880px] px-4 py-8 sm:px-6 sm:py-12">
+    <div className="mx-auto w-full max-w-[820px] px-4 py-8 sm:px-6 sm:py-12 space-y-8">
       {/* Top Breadcrumb Navigation */}
-      <div className="mb-6 flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
+      <div className="flex items-center justify-between gap-2 text-xs text-[var(--text-muted)]">
         <div className="flex items-center gap-2">
           <Link
             href="/account/dashboard"
@@ -274,121 +251,50 @@ export default function ProfilePage() {
         <SignOutButton className="inline-flex min-h-8 items-center rounded-full border border-[var(--border-hairline)] bg-[var(--surface)] px-3 text-xs font-semibold !text-[#C01E30] hover:bg-[#C01E30]/10" />
       </div>
 
-      {/* Header Card with Quick Public Dossier & Core Team Links */}
-      <div className="mb-5 rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-7 space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="min-w-0">
-            <div className="w-fit inline-flex items-center gap-2 rounded-full border border-[#C01E30]/20 bg-[#C01E30]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#C01E30] dark:text-[#E67C87]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#C01E30]" />
-              <span>Account Profile</span>
-            </div>
-
-            <h1 className="mt-2 font-display text-xl font-bold tracking-tight text-[var(--color-2-mood)] sm:text-3xl">
-              Edit Profile &amp; LinkedIn
-            </h1>
-            <p className="mt-1 max-w-xl text-xs sm:text-sm leading-relaxed text-[var(--text-secondary)]">
-              Connect your LinkedIn profile and bio to sync with EDC Core Team and your verified Member Stats Dossier.
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3.5 py-2.5 text-left sm:text-right">
-            <div className="text-[11px] font-medium text-[var(--text-muted)]">
-              Current Role
-            </div>
-            <div className="mt-0.5 inline-flex items-center gap-1.5 text-xs font-bold capitalize text-[#C01E30] dark:text-[#E67C87]">
-              <Shield className="h-3.5 w-3.5" />
-              <span>{userRole.replace('_', ' ')}</span>
-            </div>
-            {userEmail && (
-              <div className="mt-0.5 text-[11px] text-[var(--text-muted)] truncate max-w-[180px]">
-                {userEmail}
-              </div>
-            )}
-          </div>
+      {/* Clean Header */}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="m-0 font-display text-2xl font-bold tracking-tight text-[var(--color-2-mood)] sm:text-3xl">
+            Edit Profile
+          </h1>
+          <p className="mt-1.5 mb-0 text-sm text-[var(--text-secondary)]">
+            Manage your personal details, bio, and account security.
+          </p>
         </div>
 
-        {/* Interconnected Dossier + Live Telemetry Strip */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border-hairline)]">
-          {selfStats && (
-            <div className="flex items-center gap-3 text-xs font-medium tabular-nums">
-              <span className="rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-hairline)] px-2.5 py-1">
-                <strong className="text-[var(--color-2-mood)]">{selfStats.events}</strong> Events
-              </span>
-              <span className="rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-hairline)] px-2.5 py-1">
-                <strong className="text-[#C01E30]">{selfStats.tasksDone}</strong> Tasks
-              </span>
-              <span className="rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-hairline)] px-2.5 py-1">
-                <strong className="text-emerald-600">{selfStats.certs}</strong> Certs
-              </span>
+        <div className="text-left sm:text-right">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold capitalize text-[#C01E30] dark:text-[#E67C87]">
+            <Shield className="h-3.5 w-3.5" />
+            <span>{userRole.replace('_', ' ')}</span>
+          </div>
+          {userEmail && (
+            <div className="mt-0.5 text-xs text-[var(--text-muted)] truncate max-w-[240px]">
+              {userEmail}
             </div>
           )}
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Link
-              href={`/members/${encodeURIComponent(userId)}`}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#C01E30]/10 border border-[#C01E30]/25 px-3 py-1.5 text-xs font-semibold text-[#C01E30] hover:bg-[#C01E30]/15 transition-colors"
-            >
-              <span>View My Stats Dossier</span>
-              <ExternalLink className="h-3 w-3" />
-            </Link>
-            <Link
-              href="/team"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--color-2-mood)] hover:border-[var(--border-strong)]"
-            >
-              <span>EDC Core Team</span>
-              <ExternalLink className="h-3 w-3 opacity-70" />
-            </Link>
-          </div>
         </div>
-      </div>
-
-      {/* Mobile Compact Section Tabs (keeps form short on phones while keeping inputs mounted) */}
-      <div
-        className="md:hidden mb-4 grid gap-1 rounded-2xl bg-[var(--surface-subtle)] p-1 border border-[var(--border-hairline)]"
-        style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}
-      >
-        {(
-          [
-            { id: 'identity', label: 'Identity' },
-            { id: 'contact', label: 'LinkedIn' },
-            { id: 'public', label: 'Bio & Photo' },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => setMobileSection(tab.id)}
-            className={`rounded-xl border-none py-2 text-xs font-semibold transition-all cursor-pointer ${
-              mobileSection === tab.id
-                ? 'bg-[var(--color-2-mood)] text-[var(--color-1-mood)] shadow-xs'
-                : 'bg-transparent text-[var(--text-muted)]'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
       </div>
 
       {/* Profile Form */}
       <form onSubmit={save} className="space-y-6 !max-w-none">
-        {/* Section 1: Identity & Academic Information */}
-        <div className={`${mobileSection === 'identity' ? 'block' : 'hidden md:block'} rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 sm:p-7`}>
+        {/* Section 1: Basic Details */}
+        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 sm:p-8">
           <div className="mb-6 flex items-center gap-3 border-b border-[var(--border-hairline)] pb-4">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#C01E30]/10 text-[#C01E30]">
               <User className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-[var(--color-2-mood)]">
-                Identity &amp; Academic Affiliation
+              <h2 className="m-0 text-base font-bold text-[var(--color-2-mood)]">
+                Basic Details
               </h2>
-              <p className="text-xs text-[var(--text-secondary)]">
-                Your full name and institutional credentials
+              <p className="m-0 text-xs text-[var(--text-secondary)]">
+                Your name, contact, and academic information
               </p>
             </div>
           </div>
 
           <div className="grid gap-5 sm:grid-cols-2">
-            <div className="sm:col-span-2">
+            <div>
               <label className="block text-xs font-semibold text-[var(--color-2-mood)] mb-1.5">
                 Full name <span className="text-[#C01E30]">*</span>
               </label>
@@ -399,6 +305,21 @@ export default function ProfilePage() {
                 onChange={field('full_name')}
                 autoComplete="name"
                 placeholder="e.g. Rohan Sharma"
+                wrapperClassName="bg-[var(--surface-subtle)] border-[var(--border-hairline)]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[var(--color-2-mood)] mb-1.5">
+                Phone number
+              </label>
+              <SmoothInput
+                type="tel"
+                maxLength={20}
+                value={profile.phone}
+                onChange={field('phone')}
+                autoComplete="tel"
+                placeholder="+91 98765 43210"
                 wrapperClassName="bg-[var(--surface-subtle)] border-[var(--border-hairline)]"
               />
             </div>
@@ -418,13 +339,13 @@ export default function ProfilePage() {
 
             <div>
               <label className="block text-xs font-semibold text-[var(--color-2-mood)] mb-1.5">
-                Enrollment number
+                Enrollment number <span className="font-normal text-[var(--text-muted)]">(optional)</span>
               </label>
               <SmoothInput
                 maxLength={40}
                 value={profile.enrollment_no}
                 onChange={field('enrollment_no')}
-                placeholder="Optional — for Acropolis students"
+                placeholder="For Acropolis students"
                 wrapperClassName="bg-[var(--surface-subtle)] border-[var(--border-hairline)]"
               />
             </div>
@@ -442,9 +363,9 @@ export default function ProfilePage() {
             </div>
 
             {userRole === 'core_team' && (
-              <div className="sm:col-span-2">
+              <div>
                 <label className="block text-xs font-semibold text-[var(--color-2-mood)] mb-1.5">
-                  EDC domain affiliation
+                  EDC domain
                 </label>
                 <div className="relative">
                   <select
@@ -453,56 +374,57 @@ export default function ProfilePage() {
                     className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5 text-sm text-[var(--color-2-mood)] transition-all focus:border-[#C01E30] focus:bg-[var(--surface)] focus:ring-1 focus:ring-[#C01E30] focus:outline-none appearance-none cursor-pointer"
                   >
                     <option value="">Unassigned / To be decided</option>
-                    <option value="research_digital">Research &amp; Digital Communications (Knowledge, Research &amp; Content)</option>
-                    <option value="programs_experiences">Programs &amp; Experiences (Event Design, Speakers &amp; Live Production)</option>
-                    <option value="partnerships_ecosystem">Partnerships &amp; Ecosystem Relations (Sponsorships, MoUs &amp; Outreach)</option>
+                    <option value="research_digital">Research &amp; Digital Communications</option>
+                    <option value="programs_experiences">Programs &amp; Experiences</option>
+                    <option value="partnerships_ecosystem">Partnerships &amp; Ecosystem Relations</option>
                   </select>
                   <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-[var(--text-muted)]">
                     <ChevronDown className="h-4 w-4" />
                   </div>
                 </div>
-                <p className="mt-1.5 text-[11px] text-[var(--text-muted)] leading-relaxed">
-                  Choose your primary operating pillar within the EDC Acropolis Core Team structure. You can update this whenever your responsibilities rotate.
-                </p>
+              </div>
+            )}
+
+            {canManageDisplay && (
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-[var(--color-2-mood)] mb-1.5">
+                  Official designation
+                </label>
+                <SmoothInput
+                  maxLength={100}
+                  value={profile.designation}
+                  onChange={field('designation')}
+                  placeholder="e.g. Lead Technical Architect, Convener, Event Head"
+                  wrapperClassName="bg-[var(--surface-subtle)] border-[var(--border-hairline)]"
+                />
               </div>
             )}
           </div>
         </div>
 
-        {/* Section 2: Contact & Social Presence */}
-        <div className={`${mobileSection === 'contact' ? 'block' : 'hidden md:block'} rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 sm:p-7`}>
+        {/* Section 2: Bio, LinkedIn & Profile Photo */}
+        <div className="rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 sm:p-8">
           <div className="mb-6 flex items-center gap-3 border-b border-[var(--border-hairline)] pb-4">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#C01E30]/10 text-[#C01E30]">
-              <Phone className="h-5 w-5" />
+              <Globe className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-[var(--color-2-mood)]">
-                Contact &amp; Professional Links
+              <h2 className="m-0 text-base font-bold text-[var(--color-2-mood)]">
+                Bio, LinkedIn &amp; Photo
               </h2>
-              <p className="text-xs text-[var(--text-secondary)]">
-                Ways for organizers, mentors, and fellow founders to reach you
+              <p className="m-0 text-xs text-[var(--text-secondary)]">
+                Your portrait, bio, and professional profile link
               </p>
             </div>
           </div>
 
-          <div className="grid gap-5 sm:grid-cols-2">
-            <div>
-              <label className="block text-xs font-semibold text-[var(--color-2-mood)] mb-1.5">
-                Phone number
-              </label>
-              <SmoothInput
-                type="tel"
-                maxLength={20}
-                value={profile.phone}
-                onChange={field('phone')}
-                autoComplete="tel"
-                placeholder="+91 98765 43210"
-                wrapperClassName="bg-[var(--surface-subtle)] border-[var(--border-hairline)]"
-              />
-              <p className="mt-1.5 text-[11px] text-[var(--text-muted)]">
-                Used for urgent summit check-ins and WhatsApp coordination.
-              </p>
-            </div>
+          <div className="space-y-6">
+            <ImageUploadField
+              label="Profile Photograph"
+              folder="avatars"
+              value={profile.avatar_ref ?? ''}
+              onChange={(val) => setProfile((prev) => ({ ...prev, avatar_ref: val }))}
+            />
 
             <div>
               <label className="block text-xs font-semibold text-[var(--color-2-mood)] mb-1.5">
@@ -515,55 +437,6 @@ export default function ProfilePage() {
                 onChange={field('linkedin_url')}
                 placeholder="https://linkedin.com/in/yourprofile"
                 wrapperClassName="bg-[var(--surface-subtle)] border-[var(--border-hairline)]"
-              />
-              <p className="mt-1.5 text-[11px] text-[var(--text-muted)]">
-                Must start with https://. Displayed on public speaker &amp; team cards.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Section 3: Public Display & Team Roster */}
-        <div className={`${mobileSection === 'public' ? 'block' : 'hidden md:block'} rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-5 sm:p-7`}>
-          <div className="mb-6 flex items-center gap-3 border-b border-[var(--border-hairline)] pb-4">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#C01E30]/10 text-[#C01E30]">
-              <Globe className="h-5 w-5" />
-            </div>
-            <div>
-              <h2 className="text-base font-bold text-[var(--color-2-mood)]">
-                Public Profile &amp; Bio
-              </h2>
-              <p className="text-xs text-[var(--text-secondary)]">
-                Visual card assets shown in directory and event rosters
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-6">
-            {canManageDisplay && (
-              <div>
-                <label className="block text-xs font-semibold text-[var(--color-2-mood)] mb-1.5">
-                  Official designation
-                </label>
-                <SmoothInput
-                  maxLength={100}
-                  value={profile.designation}
-                  onChange={field('designation')}
-                  placeholder="e.g. Lead Technical Architect, Convener, Event Head"
-                  wrapperClassName="bg-[var(--surface-subtle)] border-[var(--border-hairline)]"
-                />
-                <p className="mt-1.5 text-[11px] text-[var(--text-muted)]">
-                  Available for Advisor &amp; Director verified administrative members.
-                </p>
-              </div>
-            )}
-
-            <div>
-              <ImageUploadField
-                label="Profile Photograph"
-                folder="avatars"
-                value={profile.avatar_ref ?? ''}
-                onChange={(val) => setProfile((prev) => ({ ...prev, avatar_ref: val }))}
               />
             </div>
 
@@ -581,7 +454,7 @@ export default function ProfilePage() {
                 rows={4}
                 value={profile.bio}
                 onChange={field('bio')}
-                placeholder="A brief introduction highlighting your domain experience, startup focus, or involvement with EDC Acropolis…"
+                placeholder="A brief introduction highlighting your interests or involvement with EDC Acropolis…"
                 className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-3 text-sm text-[var(--color-2-mood)] transition-all placeholder:text-[var(--text-muted)] focus:border-[#C01E30] focus:bg-[var(--surface)] focus:ring-1 focus:ring-[#C01E30] focus:outline-none resize-y"
               />
             </div>
@@ -600,7 +473,7 @@ export default function ProfilePage() {
                       Hide my name from Core Team &amp; Anchors pages
                     </span>
                     <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                      Optional (off by default). When enabled, your name and card are hidden from the public Core Team page (/team) and the Workspace Anchors page (/workspace/team).
+                      When enabled, your name and card are hidden from /team and /workspace/team.
                     </p>
                   </div>
                 </label>
@@ -621,7 +494,7 @@ export default function ProfilePage() {
                       Publish to official Team page
                     </span>
                     <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                      When enabled, your profile card, photo, designation, and bio will appear on the public EDC Acropolis Core Team Directory.
+                      Show your profile card, photo, designation, and bio on the public Core Team Directory.
                     </p>
                   </div>
                 </label>
@@ -651,18 +524,7 @@ export default function ProfilePage() {
         )}
 
         {/* Submit Action */}
-        <div className="flex flex-wrap items-center justify-between gap-4 pt-2">
-          <div className="flex flex-wrap items-center gap-4 text-xs">
-            <Link
-              href="/portal/certificates"
-              className="inline-flex items-center gap-1.5 font-medium text-[var(--text-secondary)] hover:text-[#C01E30]"
-            >
-              <span>View issued credentials</span>
-              <ExternalLink className="h-3 w-3" />
-            </Link>
-            <DeleteAccountButton />
-          </div>
-
+        <div className="flex justify-end">
           <button
             type="submit"
             disabled={busy}
@@ -682,6 +544,21 @@ export default function ProfilePage() {
           </button>
         </div>
       </form>
+
+      {/* Section 3: Account & Security */}
+      <section className="space-y-4">
+        <PasswordSetupCard variant="account" />
+
+        <div className="flex items-center justify-between rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] px-5 py-4 sm:px-7">
+          <div>
+            <div className="text-sm font-semibold text-[var(--color-2-mood)]">Delete Account</div>
+            <div className="text-xs text-[var(--text-muted)]">
+              Permanently remove your profile and sign-in access.
+            </div>
+          </div>
+          <DeleteAccountButton />
+        </div>
+      </section>
     </div>
   );
 }

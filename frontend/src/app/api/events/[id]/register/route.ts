@@ -109,6 +109,7 @@ export async function POST(
           qrToken,
           recipientEmail,
           recipientName: prof?.full_name || recipientEmail,
+          eventId,
           eventTitle: ev?.title ?? 'EDC AITR Event',
           eventVenue: ev?.venue ?? null,
           eventStartsAt: ev?.starts_at ?? null,

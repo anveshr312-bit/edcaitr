@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { requireWorkspacePageAuth } from '../../../../../lib/analytics/workspacePageAuth';
+import { createAdminClient } from '../../../../../lib/auth/authorization';
 import { getMemberHeaderContext } from '../../../../../lib/analytics/serverAnalytics';
 import RegistrationsAdminClient from './RegistrationsAdminClient';
 import EventSubNav from '../../../../../components/workspace/EventSubNav';
@@ -19,11 +20,12 @@ export default async function EventRegistrationsAdminPage({
 }) {
   const { id } = await params;
   const { userId, supabase } = await requireWorkspacePageAuth();
+  const admin = createAdminClient();
 
   const [identity, { data: event }, { data: regs }, { data: canManage }] = await Promise.all([
     getMemberHeaderContext(userId),
-    supabase.from('events').select('id, title, slug, status, is_paid, event_kind, enabled_modules').eq('id', id).maybeSingle(),
-    supabase
+    admin.from('events').select('id, title, slug, status, is_paid, event_kind, enabled_modules').eq('id', id).maybeSingle(),
+    admin
       .from('registrations')
       .select(`
         id, status, payment_status, payment_ref, participant_category, organization, created_at,

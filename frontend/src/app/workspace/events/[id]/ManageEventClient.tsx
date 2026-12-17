@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import ImageUploadField from '../../../../components/ImageUploadField';
+import MailTemplateEditor from '../../../../components/workspace/MailTemplateEditor';
 import StyledQrCode from '../../../../components/ui/StyledQrCode';
 import {
   parseEventFoodConfig,
@@ -59,6 +60,7 @@ export default function ManageEventClient({
   initialGuests,
   candidates,
   canManage = true,
+  canEditEmailTemplates = false,
   canDeleteEvent = false,
 }: {
   event: {
@@ -67,10 +69,12 @@ export default function ManageEventClient({
     title: string;
     status: string;
     venue: string | null;
+    starts_at?: string | null;
     summary: string | null;
     poster_ref?: string | null;
     published_social_links?: any;
     enabled_modules?: unknown;
+    email_templates?: unknown;
     planning_stage?: string | null;
     planning_progress?: number | null;
     registration_closes_at?: string | null;
@@ -80,10 +84,11 @@ export default function ManageEventClient({
   initialGuests: Guest[];
   candidates: Candidate[];
   canManage?: boolean;
+  canEditEmailTemplates?: boolean;
   canDeleteEvent?: boolean;
 }) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'overview' | 'spocs' | 'guests'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'spocs' | 'guests' | 'emails'>('overview');
   const [status, setStatus] = useState(event.status);
   const [venue, setVenue] = useState(event.venue ?? '');
   const [summary, setSummary] = useState(event.summary ?? '');
@@ -492,13 +497,14 @@ export default function ManageEventClient({
           { id: 'overview', label: 'Details & Food Passes' },
           { id: 'spocs', label: `Event Leads (${spocs.length})` },
           { id: 'guests', label: `Guests & Speakers (${guests.length})` },
+          ...(canEditEmailTemplates ? [{ id: 'emails', label: 'Email Templates' }] : []),
         ].map((t) => {
           const isActive = activeTab === t.id;
           return (
             <button
               key={t.id}
               type="button"
-              onClick={() => setActiveTab(t.id as 'overview' | 'spocs' | 'guests')}
+              onClick={() => setActiveTab(t.id as 'overview' | 'spocs' | 'guests' | 'emails')}
               className={`rounded-xl px-3.5 py-2 text-xs font-bold whitespace-nowrap shrink-0 border transition-all min-h-[38px] ${
                 isActive
                   ? 'bg-[var(--color-2-mood)] text-[var(--color-1-mood)] border-[var(--color-2-mood)] shadow-xs'
@@ -974,6 +980,19 @@ export default function ManageEventClient({
           </button>
         </form>
       </section>
+      )}
+
+      {/* ── 4. PER-EVENT EMAIL TEMPLATES ── */}
+      {activeTab === 'emails' && canEditEmailTemplates && (
+        <MailTemplateEditor
+          event={{
+            id: event.id,
+            title: event.title,
+            venue: event.venue,
+            starts_at: event.starts_at,
+          }}
+          initialTemplates={event.email_templates}
+        />
       )}
 
       {/* Status Alert */}

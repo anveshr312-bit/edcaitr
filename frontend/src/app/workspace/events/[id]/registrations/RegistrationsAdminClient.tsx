@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-import { FileDown, FileSpreadsheet } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { FileDown, FileSpreadsheet, RefreshCw } from 'lucide-react';
 
 interface RegRow {
   id: string;
@@ -23,10 +24,32 @@ export default function RegistrationsAdminClient({
   registrations: RegRow[];
   canVerifyPayments: boolean;
 }) {
+  const router = useRouter();
   const [rows, setRows] = useState<RegRow[]>(initial);
   const [query, setQuery] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const [message, setMessage] = useState('');
+
+  useEffect(() => {
+    setRows(initial);
+    setRefreshing(false);
+  }, [initial]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        router.refresh();
+      }
+    }, 15000);
+    return () => window.clearInterval(timer);
+  }, [router]);
+
+  function handleManualRefresh() {
+    setRefreshing(true);
+    router.refresh();
+    window.setTimeout(() => setRefreshing(false), 1200);
+  }
 
   async function verify(regId: string, decision: 'verified' | 'rejected') {
     setBusyId(regId);
@@ -84,6 +107,16 @@ export default function RegistrationsAdminClient({
 
         {eventId && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              onClick={handleManualRefresh}
+              className="btn inline-flex items-center gap-1.5"
+              style={{ fontSize: 12, fontWeight: 600, padding: '8px 14px' }}
+              title="Refresh live registrations and check-in counts"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+              <span>Refresh</span>
+            </button>
             <a
               href={`/api/events/${eventId}/exports/badges`}
               target="_blank"
