@@ -178,7 +178,7 @@ export default function ProfilePage() {
         payload.domain = profile.domain || null;
       }
 
-      if (['core_team', 'advisor', 'director'].includes(userRole)) {
+      if (['advisor', 'director'].includes(userRole)) {
         payload.hide_from_directory = profile.hide_from_directory;
       }
 
@@ -459,7 +459,7 @@ export default function ProfilePage() {
               />
             </div>
 
-            {['core_team', 'advisor', 'director'].includes(userRole) && (
+            {['advisor', 'director'].includes(userRole) && (
               <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-4">
                 <label className="flex items-start gap-3 cursor-pointer select-none">
                   <input

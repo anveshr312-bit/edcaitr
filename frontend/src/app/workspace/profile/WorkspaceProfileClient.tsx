@@ -197,7 +197,7 @@ export function WorkspaceProfileClient({
         payload.domain = form.domain || null;
       }
 
-      if (['core_team', 'advisor', 'director'].includes(userRole)) {
+      if (['advisor', 'director'].includes(userRole)) {
         payload.hide_from_directory = form.hide_from_directory;
       }
 
@@ -925,7 +925,7 @@ export function WorkspaceProfileClient({
                   />
                 </div>
 
-                {['core_team', 'advisor', 'director'].includes(userRole) && (
+                {['advisor', 'director'].includes(userRole) && (
                   <label className="flex items-start gap-2.5 rounded-[14px] bg-[#F4F3EF] dark:bg-[#171614] p-3 cursor-pointer">
                     <input
                       type="checkbox"
