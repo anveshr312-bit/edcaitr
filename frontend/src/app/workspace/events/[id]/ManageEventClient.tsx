@@ -1,18 +1,20 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
   Calendar,
   Check,
   CheckCircle2,
+  CheckSquare,
   Copy,
-  FileText,
+  Edit3,
   Loader2,
   MapPin,
   Plus,
+  QrCode,
   Share2,
-  ShieldCheck,
   Trash2,
   User,
   UserPlus,
@@ -21,7 +23,6 @@ import {
   X,
 } from 'lucide-react';
 import ImageUploadField from '../../../../components/ImageUploadField';
-import MailTemplateEditor from '../../../../components/workspace/MailTemplateEditor';
 import StyledQrCode from '../../../../components/ui/StyledQrCode';
 import {
   parseEventFoodConfig,
@@ -54,13 +55,22 @@ interface Candidate {
   role: string;
 }
 
+interface LiveStats {
+  totalRegistrations: number;
+  confirmedRegistrations: number;
+  checkedInCount: number;
+  openTasksCount: number;
+  totalTasksCount: number;
+  assignedSquadMembersCount: number;
+}
+
 export default function ManageEventClient({
   event,
   initialSpocs,
   initialGuests,
   candidates,
+  liveStats,
   canManage = true,
-  canEditEmailTemplates = false,
   canDeleteEvent = false,
 }: {
   event: {
@@ -70,11 +80,11 @@ export default function ManageEventClient({
     status: string;
     venue: string | null;
     starts_at?: string | null;
+    capacity?: number | null;
     summary: string | null;
     poster_ref?: string | null;
     published_social_links?: any;
     enabled_modules?: unknown;
-    email_templates?: unknown;
     planning_stage?: string | null;
     planning_progress?: number | null;
     registration_closes_at?: string | null;
@@ -83,12 +93,14 @@ export default function ManageEventClient({
   initialSpocs: Spoc[];
   initialGuests: Guest[];
   candidates: Candidate[];
+  liveStats?: LiveStats;
   canManage?: boolean;
-  canEditEmailTemplates?: boolean;
   canDeleteEvent?: boolean;
 }) {
   const router = useRouter();
-  const [activeTab, setActiveTab] = useState<'overview' | 'spocs' | 'guests' | 'emails'>('overview');
+  const [isEditing, setIsEditing] = useState(false);
+  const [showAddLead, setShowAddLead] = useState(false);
+  const [showAddGuest, setShowAddGuest] = useState(false);
   const [status, setStatus] = useState(event.status);
   const [venue, setVenue] = useState(event.venue ?? '');
   const [summary, setSummary] = useState(event.summary ?? '');
@@ -491,90 +503,165 @@ export default function ManageEventClient({
         )}
       </section>
 
-      {/* Compact Section Switcher Tabs (Eliminates long vertical scrolling) */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 scrollbar-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {[
-          { id: 'overview', label: 'Details & Food Passes' },
-          { id: 'spocs', label: `Event Leads (${spocs.length})` },
-          { id: 'guests', label: `Guests & Speakers (${guests.length})` },
-          ...(canEditEmailTemplates ? [{ id: 'emails', label: 'Email Templates' }] : []),
-        ].map((t) => {
-          const isActive = activeTab === t.id;
-          return (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setActiveTab(t.id as 'overview' | 'spocs' | 'guests' | 'emails')}
-              className={`rounded-xl px-3.5 py-2 text-xs font-bold whitespace-nowrap shrink-0 border transition-all min-h-[38px] ${
-                isActive
-                  ? 'bg-[var(--color-2-mood)] text-[var(--color-1-mood)] border-[var(--color-2-mood)] shadow-xs'
-                  : 'bg-[var(--surface)] text-[var(--text-secondary)] border-[var(--border-hairline)] hover:text-[var(--text-primary)]'
-              }`}
-            >
-              {t.label}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* ── 1. STATUS & OVERVIEW CARD ── */}
-      {activeTab === 'overview' && (
-      <>
-      {canManage && (
-        <section className="card rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-6 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-2 min-w-0 flex-1">
-              <div>
-                <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
-                  Share Event &amp; Permanent QR
-                </h2>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                  Non-expiring event link &amp; high-res EDC QR for posters, standees, and WhatsApp.
-                </p>
-              </div>
-
-              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-mono text-[var(--text-secondary)] break-all">
-                {permanentShareUrl}
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => void handleCopyShareLink()}
-                  className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#C51E2E] px-3.5 py-2 text-xs font-semibold text-white border-0 cursor-pointer"
-                >
-                  {copiedShareLink ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                  <span>{copiedShareLink ? 'Copied Link' : 'Copy Link'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleNativeShare()}
-                  className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
-                >
-                  <Share2 className="h-3.5 w-3.5" />
-                  <span>Share</span>
-                </button>
-              </div>
+      {/* ── LIVE PULSE STAT CARDS (2x2 mobile / 4-col desktop) ── */}
+      {liveStats && (
+        <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <Link
+            href={`/workspace/events/${event.id}/registrations`}
+            className="card rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 no-underline hover:border-[#C01E30]/40 transition-colors"
+          >
+            <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
+              <span>Registrations</span>
+              <Calendar className="h-3.5 w-3.5 text-[#C01E30]" />
             </div>
-
-            <div className="shrink-0 flex justify-center">
-              <StyledQrCode
-                data={permanentShareUrl}
-                size={168}
-                downloadName={`${event.slug || event.id}-qr`}
-                showDownloadButtons
-              />
+            <div className="mt-2 font-display text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
+              {liveStats.confirmedRegistrations}
             </div>
-          </div>
+            <div className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+              {liveStats.totalRegistrations} total
+              {event.capacity ? ` · ${event.capacity} cap` : ''}
+            </div>
+          </Link>
+
+          <Link
+            href={`/workspace/events/${event.id}/checkin`}
+            className="card rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 no-underline hover:border-[#C01E30]/40 transition-colors"
+          >
+            <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
+              <span>Checked In</span>
+              <QrCode className="h-3.5 w-3.5 text-emerald-600" />
+            </div>
+            <div className="mt-2 font-display text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
+              {liveStats.checkedInCount}
+            </div>
+            <div className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+              Gate scans recorded
+            </div>
+          </Link>
+
+          <Link
+            href={
+              enabledModules.tasks
+                ? `/workspace/events/${event.id}/tasks`
+                : `/workspace/events/${event.id}/registrations`
+            }
+            className="card rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 no-underline hover:border-[#C01E30]/40 transition-colors"
+          >
+            <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
+              <span>Open Tasks</span>
+              <CheckSquare className="h-3.5 w-3.5 text-amber-600" />
+            </div>
+            <div className="mt-2 font-display text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
+              {enabledModules.tasks ? liveStats.openTasksCount : 'Off'}
+            </div>
+            <div className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+              {enabledModules.tasks ? `of ${liveStats.totalTasksCount} total tasks` : 'Module off'}
+            </div>
+          </Link>
+
+          <Link
+            href={
+              enabledModules.teams
+                ? `/workspace/events/${event.id}/teams`
+                : '#event-leads'
+            }
+            className="card rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 no-underline hover:border-[#C01E30]/40 transition-colors"
+          >
+            <div className="flex items-center justify-between text-xs font-medium text-[var(--text-muted)]">
+              <span>Leads &amp; Squads</span>
+              <Users className="h-3.5 w-3.5 text-sky-600" />
+            </div>
+            <div className="mt-2 font-display text-2xl font-semibold tabular-nums text-[var(--text-primary)]">
+              {spocs.length + liveStats.assignedSquadMembersCount}
+            </div>
+            <div className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+              {spocs.length} SPOC{spocs.length === 1 ? '' : 's'} · {liveStats.assignedSquadMembersCount} squad
+            </div>
+          </Link>
         </section>
       )}
 
-      <section className="card rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-6 shadow-xs">
-        <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)] mb-4">
-          Event Status &amp; Overview
-        </h2>
+      {/* ── 1. READ-FIRST EVENT SNAPSHOT + EDIT TOGGLE ── */}
+      <section className="card rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-6 shadow-xs space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
+              Event Snapshot
+            </h2>
+            <p className="text-xs text-[var(--text-muted)]">
+              Core schedule, venue, summary, and catering configuration
+            </p>
+          </div>
+          {canManage && !isEditing && (
+            <button
+              type="button"
+              onClick={() => setIsEditing(true)}
+              className="min-h-[38px] inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] hover:border-[#C01E30] cursor-pointer"
+            >
+              <Edit3 className="h-3.5 w-3.5" />
+              <span>Edit Event Details</span>
+            </button>
+          )}
+        </div>
 
-        <form onSubmit={saveOverview} className="w-full max-w-none space-y-4">
+        {!isEditing ? (
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+            <div className="md:col-span-8 space-y-3 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-full bg-[var(--surface-subtle)] border border-[var(--border-hairline)] px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-[var(--text-primary)]">
+                  {status.replace('_', ' ')}
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+                  <Calendar className="h-3.5 w-3.5 text-[#C01E30]" />
+                  <span>
+                    {event.starts_at
+                      ? new Date(event.starts_at).toLocaleString('en-IN', {
+                          dateStyle: 'medium',
+                          timeStyle: 'short',
+                        })
+                      : 'Date TBA'}
+                  </span>
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
+                  <MapPin className="h-3.5 w-3.5 text-[#C01E30]" />
+                  <span>{venue || 'Venue TBA'}</span>
+                </span>
+              </div>
+
+              <p className="m-0 text-sm leading-relaxed text-[var(--text-secondary)]">
+                {summary || 'No summary added yet.'}
+              </p>
+
+              <div className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-secondary)]">
+                <UtensilsCrossed className="h-3.5 w-3.5 text-emerald-600" />
+                <span>
+                  Food Coupons:{' '}
+                  {foodConfig.enabled
+                    ? `Enabled · ${Object.values(foodConfig.meals).filter((m) => m.enabled).length} meals`
+                    : 'Off'}
+                </span>
+              </div>
+            </div>
+
+            {posterRef && (
+              <div className="md:col-span-4 flex justify-start md:justify-end">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={posterRef}
+                  alt={event.title}
+                  className="h-32 w-full max-w-[220px] rounded-xl object-cover border border-[var(--border-hairline)]"
+                />
+              </div>
+            )}
+          </div>
+        ) : (
+        <form
+          onSubmit={async (e) => {
+            await saveOverview(e);
+            setIsEditing(false);
+          }}
+          className="w-full max-w-none space-y-4 pt-2 border-t border-[var(--border-hairline)]"
+        >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div>
               <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
@@ -731,16 +818,75 @@ export default function ManageEventClient({
             )}
           </div>
 
-          <button
-            type="submit"
-            disabled={busy || !canManage}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#C01E30] px-6 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-[#a01828] transition-all disabled:opacity-50 min-h-[44px]"
-          >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
-            <span>Save Overview Changes</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="submit"
+              disabled={busy || !canManage}
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-[#C01E30] px-6 py-2.5 text-xs sm:text-sm font-bold text-white shadow-xs hover:bg-[#a01828] transition-all disabled:opacity-50 min-h-[44px]"
+            >
+              {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+              <span>Save Overview Changes</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsEditing(false)}
+              className="w-full sm:w-auto inline-flex items-center justify-center rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-5 py-2.5 text-xs font-semibold text-[var(--text-secondary)] min-h-[44px] cursor-pointer"
+            >
+              Cancel
+            </button>
+          </div>
         </form>
+        )}
       </section>
+
+      {canManage && (
+        <section className="card rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-6 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-2 min-w-0 flex-1">
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
+                  Share Event &amp; Permanent QR
+                </h2>
+                <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                  Non-expiring event link &amp; high-res EDC QR for posters, standees, and WhatsApp.
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-2 text-xs font-mono text-[var(--text-secondary)] break-all">
+                {permanentShareUrl}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => void handleCopyShareLink()}
+                  className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl bg-[#C51E2E] px-3.5 py-2 text-xs font-semibold text-white border-0 cursor-pointer"
+                >
+                  {copiedShareLink ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                  <span>{copiedShareLink ? 'Copied Link' : 'Copy Link'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleNativeShare()}
+                  className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3.5 py-2 text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                  <span>Share</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="shrink-0 flex justify-center">
+              <StyledQrCode
+                data={permanentShareUrl}
+                size={168}
+                downloadName={`${event.slug || event.id}-qr`}
+                showDownloadButtons
+              />
+            </div>
+          </div>
+        </section>
+      )}
 
       {canDeleteEvent && (
         <section className="card rounded-2xl border border-rose-500/30 bg-rose-500/[0.04] p-4 sm:p-6 shadow-xs">
@@ -787,28 +933,31 @@ export default function ManageEventClient({
           </div>
         </section>
       )}
-      </>
-      )}
-
       {/* ── 2. EVENT LEADS (SPOCS) ── */}
-      {activeTab === 'spocs' && (
-      <section className="card rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-6 shadow-xs">
-        <div className="flex items-center justify-between mb-3">
+      <section id="event-leads" className="card rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-6 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
             <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
               Event Leads (SPOCs)
             </h2>
             <p className="text-xs text-[var(--text-muted)]">
-              Assign an Event Coordinator (SPOC) who will be the main point of contact.
+              {spocs.length} assigned coordinator{spocs.length === 1 ? '' : 's'}
             </p>
           </div>
-          <span className="text-xs text-[var(--text-muted)] font-medium">
-            {spocs.length} Assigned
-          </span>
+          {canManage && (
+            <button
+              type="button"
+              onClick={() => setShowAddLead((v) => !v)}
+              className="min-h-[34px] inline-flex items-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>{showAddLead ? 'Close' : 'Add Lead'}</span>
+            </button>
+          )}
         </div>
 
         {/* SPOC Pills */}
-        <div className="flex flex-wrap gap-2 mb-4">
+        <div className="flex flex-wrap gap-2">
           {spocs.map((s) => (
             <div
               key={s.user_id}
@@ -821,7 +970,7 @@ export default function ManageEventClient({
                   Primary
                 </span>
               )}
-              {spocs.length > 1 && (
+              {canManage && spocs.length > 1 && (
                 <button
                   type="button"
                   disabled={busy}
@@ -836,53 +985,65 @@ export default function ManageEventClient({
           ))}
         </div>
 
-        {/* Add SPOC Search */}
-        <div className="space-y-2">
-          <label className="block text-xs font-semibold text-[var(--text-secondary)]">
-            Assign Another Lead
-          </label>
-          <input
-            type="search"
-            placeholder="Search approved team members by name..."
-            value={spocSearch}
-            onChange={(e) => setSpocSearch(e.target.value)}
-            className="w-full sm:max-w-md rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-2 text-xs text-[var(--text-primary)] focus:border-[#C01E30] focus:outline-none"
-          />
-          {spocSearch && (
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {availableCandidates.slice(0, 6).map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void addSpoc(c)}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-hairline)] px-2.5 py-1 text-xs font-medium hover:border-[#C01E30] hover:text-[#C01E30] transition-all"
-                >
-                  <Plus className="h-3 w-3" />
-                  <span>{c.full_name}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        {/* Add SPOC Search (toggled) */}
+        {canManage && showAddLead && (
+          <div className="space-y-2 mt-4 pt-3 border-t border-[var(--border-hairline)]">
+            <label className="block text-xs font-semibold text-[var(--text-secondary)]">
+              Assign Another Lead
+            </label>
+            <input
+              type="search"
+              placeholder="Search approved team members by name..."
+              value={spocSearch}
+              onChange={(e) => setSpocSearch(e.target.value)}
+              className="w-full sm:max-w-md rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-2 text-xs text-[var(--text-primary)] focus:border-[#C01E30] focus:outline-none"
+            />
+            {spocSearch && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {availableCandidates.slice(0, 6).map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void addSpoc(c)}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-hairline)] px-2.5 py-1 text-xs font-medium hover:border-[#C01E30] hover:text-[#C01E30] transition-all"
+                  >
+                    <Plus className="h-3 w-3" />
+                    <span>{c.full_name}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </section>
-      )}
 
       {/* ── 3. GUEST SPEAKERS ── */}
-      {activeTab === 'guests' && (
       <section className="card rounded-2xl border border-[var(--border-hairline)] bg-[var(--surface)] p-4 sm:p-6 shadow-xs">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
-            Event Guests &amp; Speakers
-          </h2>
-          <span className="text-xs text-[var(--text-muted)] font-medium">
-            {guests.length} Guests
-          </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 className="text-base sm:text-lg font-bold text-[var(--text-primary)]">
+              Event Guests &amp; Speakers
+            </h2>
+            <p className="text-xs text-[var(--text-muted)]">
+              {guests.length} guest{guests.length === 1 ? '' : 's'}
+            </p>
+          </div>
+          {canManage && (
+            <button
+              type="button"
+              onClick={() => setShowAddGuest((v) => !v)}
+              className="min-h-[34px] inline-flex items-center gap-1 rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] cursor-pointer"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>{showAddGuest ? 'Close' : 'Add Guest'}</span>
+            </button>
+          )}
         </div>
 
         {/* Existing Guests Grid */}
         {guests.length > 0 && (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {guests.map((g) => (
               <div
                 key={g.id}
@@ -898,22 +1059,25 @@ export default function ManageEventClient({
                     </div>
                   )}
                 </div>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void removeGuest(g.id)}
-                  className="rounded-lg p-1.5 text-gray-400 hover:text-rose-500 hover:bg-rose-500/10 transition-all shrink-0"
-                  title="Remove Guest"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+                {canManage && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void removeGuest(g.id)}
+                    className="rounded-lg p-1.5 text-gray-400 hover:text-rose-500 hover:bg-rose-500/10 transition-all shrink-0"
+                    title="Remove Guest"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
             ))}
           </div>
         )}
 
-        {/* Add Guest Form */}
-        <form onSubmit={addGuest} className="w-full max-w-none space-y-3 pt-2 border-t border-[var(--border-hairline)]">
+        {/* Add Guest Form (toggled) */}
+        {canManage && showAddGuest && (
+        <form onSubmit={addGuest} className="w-full max-w-none space-y-3 mt-4 pt-3 border-t border-[var(--border-hairline)]">
           <div className="text-xs font-semibold text-[var(--text-secondary)]">
             + Add New Guest Speaker
           </div>
@@ -979,21 +1143,8 @@ export default function ManageEventClient({
             <span>Add Guest Speaker</span>
           </button>
         </form>
+        )}
       </section>
-      )}
-
-      {/* ── 4. PER-EVENT EMAIL TEMPLATES ── */}
-      {activeTab === 'emails' && canEditEmailTemplates && (
-        <MailTemplateEditor
-          event={{
-            id: event.id,
-            title: event.title,
-            venue: event.venue,
-            starts_at: event.starts_at,
-          }}
-          initialTemplates={event.email_templates}
-        />
-      )}
 
       {/* Status Alert */}
       {message && (

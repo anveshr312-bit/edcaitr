@@ -157,6 +157,7 @@ export default function MailTemplateEditor({
     const dateLabel = event.starts_at
       ? new Date(event.starts_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
       : '24 Oct 2026, 10:00 AM';
+    const previewSiteUrl = typeof window !== 'undefined' ? window.location.origin : undefined;
 
     if (kind === 'ticket') {
       return renderTicketEmailHtml({
@@ -168,6 +169,7 @@ export default function MailTemplateEditor({
         eventVenue: event.venue,
         dateLabel,
         category: 'student',
+        siteUrl: previewSiteUrl,
       });
     }
 
@@ -178,6 +180,7 @@ export default function MailTemplateEditor({
       categoryLabel: 'Participant',
       certificateCode: 'EC-CERT-TEST1234',
       ctaUrl: 'https://edcaitr.vercel.app/events?tab=certificates',
+      siteUrl: previewSiteUrl,
     });
   }, [kind, activeTemplate, event.title, event.venue, event.starts_at]);
 
@@ -414,6 +417,21 @@ export default function MailTemplateEditor({
               onChange={(e) => updateField('footerNote', e.target.value)}
               className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3.5 py-2 text-sm text-[var(--text-primary)]"
             />
+          </div>
+
+          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-3.5 text-xs text-[var(--text-secondary)]">
+            <div className="font-semibold text-[var(--text-primary)] mb-1">
+              Default Sign-off (locked on all emails)
+            </div>
+            <div className="leading-relaxed">
+              Best regards,
+              <br />
+              <strong>Anvesh Rathore</strong>
+              <br />
+              Core Team,
+              <br />
+              Entrepreneurship Development Cell · <span className="font-mono">edc-logo-light.png</span>
+            </div>
           </div>
         </div>
 

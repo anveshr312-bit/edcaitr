@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
@@ -103,6 +103,12 @@ export function WorkspaceProfileClient({
   const [supabase] = useState(() => createClient());
   const [activeTab, setActiveTab] = useState<'overview' | 'history' | 'edit'>(initialTab);
   const [historyFilter, setHistoryFilter] = useState<'all' | 'organizing' | 'attending'>('all');
+
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam === 'edit') setActiveTab('edit');
+    else if (tabParam === 'history') setActiveTab('history');
+  }, [searchParams]);
   const [copiedLink, setCopiedLink] = useState(false);
 
   const dossier = member.privateDossier;

@@ -32,6 +32,11 @@ export default async function ManageEventPage({
     studentCandidates,
     { data: canManage },
     { data: designMember },
+    { count: totalRegistrations },
+    { count: confirmedRegistrations },
+    { count: checkedInCount },
+    { data: taskRows },
+    { count: assignedSquadMembersCount },
   ] = await Promise.all([
     getMemberHeaderContext(userId),
     supabase.from('events').select('*').eq('id', id).maybeSingle(),
@@ -49,9 +54,28 @@ export default async function ManageEventPage({
       .eq('user_id', userId)
       .eq('team_code', 'DESIGN')
       .maybeSingle(),
+    admin.from('registrations').select('id', { count: 'exact', head: true }).eq('event_id', id),
+    admin
+      .from('registrations')
+      .select('id', { count: 'exact', head: true })
+      .eq('event_id', id)
+      .eq('status', 'confirmed'),
+    admin.from('attendance_logs').select('id', { count: 'exact', head: true }).eq('event_id', id),
+    admin.from('tasks').select('status').eq('event_id', id),
+    admin.from('event_team_members').select('id', { count: 'exact', head: true }).eq('event_id', id),
   ]);
 
   const canEditEmailTemplates = Boolean(canManage || designMember);
+  const totalTasksCount = (taskRows ?? []).length;
+  const openTasksCount = (taskRows ?? []).filter((t) => t.status !== 'approved').length;
+  const liveStats = {
+    totalRegistrations: totalRegistrations ?? 0,
+    confirmedRegistrations: confirmedRegistrations ?? 0,
+    checkedInCount: checkedInCount ?? 0,
+    openTasksCount,
+    totalTasksCount,
+    assignedSquadMembersCount: assignedSquadMembersCount ?? 0,
+  };
 
   if (!event) notFound();
 
@@ -118,6 +142,7 @@ export default async function ManageEventPage({
             eventKind={event.event_kind}
             enabledModules={event.enabled_modules}
             canManage={Boolean(canManage)}
+            canEditEmailTemplates={canEditEmailTemplates}
           />
         </section>
 
@@ -127,8 +152,8 @@ export default async function ManageEventPage({
             initialSpocs={normalizedSpocs}
             initialGuests={guests ?? []}
             candidates={studentCandidates}
+            liveStats={liveStats}
             canManage={Boolean(canManage)}
-            canEditEmailTemplates={canEditEmailTemplates}
             canDeleteEvent={canDeleteEvent}
           />
         </section>

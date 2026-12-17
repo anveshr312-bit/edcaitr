@@ -13,6 +13,7 @@ import {
   FileText,
   Layers,
   Lock,
+  Mail,
   Plus,
   QrCode,
   Users,
@@ -25,6 +26,7 @@ interface EventSubNavProps {
   eventKind?: string;
   enabledModules?: string[] | Record<string, boolean> | null;
   canManage?: boolean;
+  canEditEmailTemplates?: boolean;
 }
 
 export default function EventSubNav({
@@ -33,7 +35,9 @@ export default function EventSubNav({
   eventKind,
   enabledModules,
   canManage = true,
+  canEditEmailTemplates,
 }: EventSubNavProps) {
+  const allowEmailTemplates = canEditEmailTemplates ?? canManage;
   const pathname = usePathname();
   const router = useRouter();
   const [optimisticHref, setOptimisticHref] = useState<string | null>(null);
@@ -113,6 +117,17 @@ export default function EventSubNav({
                 },
               ]
             : []),
+          ...(allowEmailTemplates
+            ? [
+                {
+                  id: 'emails',
+                  label: 'Emails',
+                  shortLabel: 'Emails',
+                  href: `/workspace/events/${eventId}/emails`,
+                  icon: Mail,
+                },
+              ]
+            : []),
         ],
       },
       {
@@ -141,7 +156,7 @@ export default function EventSubNav({
         ],
       },
     ],
-    [eventId, eventKind, normalizedModules]
+    [eventId, eventKind, normalizedModules, allowEmailTemplates]
   );
 
   const tabs = useMemo(() => phases.flatMap((phase) => phase.tabs), [phases]);
