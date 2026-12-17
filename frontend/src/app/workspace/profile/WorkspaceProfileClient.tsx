@@ -772,7 +772,7 @@ export function WorkspaceProfileClient({
       {/* ════ TAB 3: INLINE PROFILE EDITOR ════ */}
       {activeTab === 'edit' && (
         <div className="space-y-6">
-          <form onSubmit={handleSaveProfile} className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <form onSubmit={handleSaveProfile} className="!max-w-none w-full grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             {/* Left 7 Cols: Basic Details */}
             <div className="lg:col-span-7 space-y-5">
               <section className="rounded-[22px] bg-[#FCFBF8] dark:bg-[#1E1D1B] p-5 sm:p-7 shadow-[0_14px_34px_-18px_rgba(32,32,32,0.12)] border border-black/[0.04] dark:border-white/[0.06] space-y-5">

@@ -170,6 +170,7 @@ export default function MailTemplateEditor({
         dateLabel,
         category: 'student',
         siteUrl: previewSiteUrl,
+        includeSignoff: false,
       });
     }
 
@@ -181,6 +182,7 @@ export default function MailTemplateEditor({
       certificateCode: 'EC-CERT-TEST1234',
       ctaUrl: 'https://edcaitr.vercel.app/events?tab=certificates',
       siteUrl: previewSiteUrl,
+      includeSignoff: false,
     });
   }, [kind, activeTemplate, event.title, event.venue, event.starts_at]);
 
@@ -419,20 +421,6 @@ export default function MailTemplateEditor({
             />
           </div>
 
-          <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-3.5 text-xs text-[var(--text-secondary)]">
-            <div className="font-semibold text-[var(--text-primary)] mb-1">
-              Default Sign-off (locked on all emails)
-            </div>
-            <div className="leading-relaxed">
-              Best regards,
-              <br />
-              <strong>Anvesh Rathore</strong>
-              <br />
-              Core Team,
-              <br />
-              Entrepreneurship Development Cell · <span className="font-mono">edc-logo-light.png</span>
-            </div>
-          </div>
         </div>
 
         <div

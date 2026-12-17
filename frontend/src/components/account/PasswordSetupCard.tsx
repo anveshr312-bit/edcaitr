@@ -103,7 +103,7 @@ export function PasswordSetupCard({ variant = 'account' }: { variant?: 'account'
         )}
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="!max-w-none w-full space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1.5 block text-xs font-medium text-[var(--color-2-mood)] dark:text-[#F4F3EF]">

@@ -153,8 +153,10 @@ export function renderTicketEmailHtml(params: {
   dateLabel: string;
   category: string;
   siteUrl?: string;
+  includeSignoff?: boolean;
 }): string {
   const { template, ticketCode, qrSrc, recipientName, eventTitle, eventVenue, dateLabel, category } = params;
+  const includeSignoff = params.includeSignoff ?? true;
   const accent = isValidHexColor(template.accentColor) ? template.accentColor : DEFAULT_ACCENT_COLOR;
   const logoUrl = `${(params.siteUrl || getSiteUrl()).replace(/\/+$/, '')}/edc-logo-light.png`;
 
@@ -223,7 +225,7 @@ export function renderTicketEmailHtml(params: {
                   </div>
 
                   ${instructionsHtml}
-                  ${renderLockedSignoffHtml(logoUrl)}
+                  ${includeSignoff ? renderLockedSignoffHtml(logoUrl) : ''}
                 </td>
               </tr>
             </table>
@@ -248,8 +250,10 @@ export function renderCertificateEmailHtml(params: {
   certificateCode: string;
   ctaUrl: string;
   siteUrl?: string;
+  includeSignoff?: boolean;
 }): string {
   const { template, recipientName, eventTitle, categoryLabel, certificateCode, ctaUrl } = params;
+  const includeSignoff = params.includeSignoff ?? true;
   const accent = isValidHexColor(template.accentColor) ? template.accentColor : DEFAULT_ACCENT_COLOR;
   const logoUrl = `${(params.siteUrl || getSiteUrl()).replace(/\/+$/, '')}/edc-logo-light.png`;
 
@@ -312,7 +316,7 @@ export function renderCertificateEmailHtml(params: {
                   </div>
 
                   ${instructionsHtml}
-                  ${renderLockedSignoffHtml(logoUrl)}
+                  ${includeSignoff ? renderLockedSignoffHtml(logoUrl) : ''}
                 </td>
               </tr>
             </table>
