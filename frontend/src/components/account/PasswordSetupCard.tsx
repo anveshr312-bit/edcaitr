@@ -49,10 +49,16 @@ export function PasswordSetupCard({ variant = 'account' }: { variant?: 'account'
         text: 'Password saved. You can now sign in with email and password on any device.',
       });
     } catch (err) {
-      setMessage({
-        text: err instanceof Error ? err.message : 'Failed to update password.',
-        isError: true,
-      });
+      const msg = err instanceof Error ? err.message : 'Failed to update password.';
+      if (msg.toLowerCase().includes('different from the old password')) {
+        setProviders((prev) => ({ google: prev?.google ?? false, email: true }));
+        setMessage({
+          text: 'This password is already set on your account. Enter a different password to change it.',
+          isError: true,
+        });
+      } else {
+        setMessage({ text: msg, isError: true });
+      }
     } finally {
       setBusy(false);
     }
@@ -90,15 +96,11 @@ export function PasswordSetupCard({ variant = 'account' }: { variant?: 'account'
                 Google active
               </span>
             )}
-            <span
-              className={`rounded-full border px-2.5 py-0.5 ${
-                providers.email
-                  ? 'border-emerald-500/25 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                  : 'border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-[var(--text-muted)]'
-              }`}
-            >
-              {providers.email ? 'Email + Password active' : 'No password set'}
-            </span>
+            {providers.email && (
+              <span className="rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-emerald-700 dark:text-emerald-400">
+                Email + Password active
+              </span>
+            )}
           </div>
         )}
       </div>
