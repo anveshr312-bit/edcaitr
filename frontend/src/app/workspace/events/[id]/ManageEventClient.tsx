@@ -24,6 +24,7 @@ import {
 } from 'lucide-react';
 import ImageUploadField from '../../../../components/ImageUploadField';
 import StyledQrCode from '../../../../components/ui/StyledQrCode';
+import { getImageKitUrl } from '../../../../lib/media/imagekit';
 import {
   parseEventFoodConfig,
   type EventFoodConfig,
@@ -604,10 +605,12 @@ export default function ManageEventClient({
           )}
         </div>
 
-        {!isEditing ? (
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-            <div className="md:col-span-8 space-y-3 text-sm">
-              <div className="flex flex-wrap items-center gap-2">
+        {!isEditing ? (() => {
+          const posterUrl = posterRef ? getImageKitUrl(posterRef, 480) : null;
+          return (
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
+            <div className={`${posterUrl ? 'md:col-span-8' : 'md:col-span-12'} space-y-3 text-sm`}>
+              <div className="flex flex-wrap items-center gap-2.5">
                 <span className="rounded-full bg-[var(--surface-subtle)] border border-[var(--border-hairline)] px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-[var(--text-primary)]">
                   {status.replace('_', ' ')}
                 </span>
@@ -643,24 +646,25 @@ export default function ManageEventClient({
               </div>
             </div>
 
-            {posterRef && (
+            {posterUrl && (
               <div className="md:col-span-4 flex justify-start md:justify-end">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src={posterRef}
+                  src={posterUrl}
                   alt={event.title}
-                  className="h-32 w-full max-w-[220px] rounded-xl object-cover border border-[var(--border-hairline)]"
+                  className="h-36 w-full max-w-[240px] rounded-xl object-cover border border-[var(--border-hairline)]"
                 />
               </div>
             )}
           </div>
-        ) : (
+          );
+        })() : (
         <form
           onSubmit={async (e) => {
             await saveOverview(e);
             setIsEditing(false);
           }}
-          className="w-full max-w-none space-y-4 pt-2 border-t border-[var(--border-hairline)]"
+          className="!max-w-none w-full space-y-4 pt-2 border-t border-[var(--border-hairline)]"
         >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div>
