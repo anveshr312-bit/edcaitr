@@ -208,7 +208,7 @@ export default async function EventDetailPage({
                   isCancelled
                     ? 'border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400'
                     : isConcluded
-                    ? 'border-zinc-700/40 bg-zinc-800/40 text-zinc-400'
+                    ? 'border-zinc-300 bg-zinc-100 text-zinc-700 dark:border-zinc-600/60 dark:bg-zinc-800 dark:text-zinc-200'
                     : lifecycle === 'ongoing'
                     ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                     : canRegister
@@ -221,7 +221,7 @@ export default async function EventDetailPage({
                     isCancelled
                       ? 'bg-rose-500'
                       : isConcluded
-                      ? 'bg-zinc-400'
+                      ? 'bg-zinc-500 dark:bg-zinc-400'
                       : lifecycle === 'ongoing'
                       ? 'bg-emerald-500 animate-pulse'
                       : canRegister
