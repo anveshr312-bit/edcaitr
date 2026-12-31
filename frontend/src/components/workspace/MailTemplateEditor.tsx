@@ -21,6 +21,7 @@ import {
   type EventEmailTemplateConfig,
   type EventEmailTemplatesBundle,
 } from '../../lib/events/emailTemplates';
+import { formatEventDateTimeIST } from '../../lib/events/datetime';
 
 const ACCENT_PRESETS = ['#C01E30', '#111318', '#0F766E'];
 const PLACEHOLDERS = [
@@ -155,7 +156,7 @@ export default function MailTemplateEditor({
 
   const previewHtml = useMemo(() => {
     const dateLabel = event.starts_at
-      ? new Date(event.starts_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
+      ? formatEventDateTimeIST(event.starts_at)
       : '24 Oct 2026, 10:00 AM';
     const previewSiteUrl = typeof window !== 'undefined' ? window.location.origin : undefined;
 

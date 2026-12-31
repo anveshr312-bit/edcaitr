@@ -29,6 +29,7 @@ import {
   MEAL_THEMES,
 } from '../../../../lib/events/foodCoupons';
 import { normalizeEventModules } from '../../../../lib/events/modules';
+import { fromDatetimeLocalIST } from '../../../../lib/events/datetime';
 
 interface Candidate {
   id: string;
@@ -211,8 +212,8 @@ export default function NewEventClient({
           summary,
           description,
           venue,
-          starts_at: startsAt ? new Date(startsAt).toISOString() : null,
-          ends_at: endsAt ? new Date(endsAt).toISOString() : null,
+          starts_at: fromDatetimeLocalIST(startsAt),
+          ends_at: fromDatetimeLocalIST(endsAt),
           status: targetStatus,
           is_paid: isPaid,
           fee_amount: isPaid ? Number(feeAmount) : null,

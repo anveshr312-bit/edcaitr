@@ -7,6 +7,7 @@ import {
   renderTicketEmailHtml,
   type EventEmailTemplateConfig,
 } from '../events/emailTemplates';
+import { formatEventDateTimeIST } from '../events/datetime';
 
 export interface TicketEmailPayload {
   ticketId: string;
@@ -65,12 +66,7 @@ export async function sendTicketEmail(
     });
     const base64Png = pngBuffer.toString('base64');
 
-    const dateLabel = payload.eventStartsAt
-      ? new Date(payload.eventStartsAt).toLocaleString('en-IN', {
-          dateStyle: 'medium',
-          timeStyle: 'short',
-        })
-      : 'Schedule TBA';
+    const dateLabel = formatEventDateTimeIST(payload.eventStartsAt);
 
     const admin = createAdminClient();
     let ticketTemplate: EventEmailTemplateConfig = payload.templateOverride ?? DEFAULT_TICKET_TEMPLATE;

@@ -12,6 +12,7 @@ import {
   renderTicketEmailHtml,
   type EventEmailTemplateConfig,
 } from '../../../../../lib/events/emailTemplates';
+import { formatEventDateTimeIST } from '../../../../../lib/events/datetime';
 
 async function checkCanEditTemplates(
   admin: ReturnType<typeof createAdminClient>,
@@ -236,9 +237,7 @@ export async function POST(
       ? saved.ticket ?? DEFAULT_TICKET_TEMPLATE
       : saved.certificate ?? DEFAULT_CERTIFICATE_TEMPLATE;
 
-  const dateLabel = event.starts_at
-    ? new Date(event.starts_at).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })
-    : 'Schedule TBA';
+  const dateLabel = formatEventDateTimeIST(event.starts_at);
 
   const sampleVars = {
     name: 'Sample Participant',

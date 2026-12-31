@@ -154,6 +154,7 @@ export default async function ManageEventPage({
             candidates={studentCandidates}
             liveStats={liveStats}
             canManage={Boolean(canManage)}
+            isAssignedDesigner={Boolean(designMember)}
             canDeleteEvent={canDeleteEvent}
           />
         </section>

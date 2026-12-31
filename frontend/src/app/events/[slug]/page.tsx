@@ -11,6 +11,7 @@ import { createPageMetadata, getBaseUrl } from '../../../lib/seo';
 import { EventStructuredData, BreadcrumbStructuredData } from '../../../components/StructuredData';
 import LiquidButton from '../../../components/ui/liquid-button';
 import { eventAvailability } from '../../../lib/events/lifecycle';
+import { formatEventDateIST, formatEventTimeIST } from '../../../lib/events/datetime';
 import { EventReminderButton } from '../../../components/events/EventReminderButton';
 import { FlagshipScheduleSection } from '../../../components/events/FlagshipScheduleSection';
 import { ShareSheet } from '../../../components/ui/ShareSheet';
@@ -136,22 +137,9 @@ export default async function EventDetailPage({
   const isCancelled = event.status === 'cancelled' || lifecycle === 'cancelled' || event.planning_stage === 'cancelled';
   const isConcluded = !isCancelled && ['completed', 'archived'].includes(lifecycle);
 
-  // Formatted date and time strings
-  const formattedDate = event.starts_at
-    ? new Date(event.starts_at).toLocaleDateString('en-IN', {
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-      })
-    : 'Date to be announced';
-
-  const formattedTime = event.starts_at
-    ? new Date(event.starts_at).toLocaleTimeString('en-IN', {
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    : null;
+  // Formatted date and time strings (always IST)
+  const formattedDate = formatEventDateIST(event.starts_at);
+  const formattedTime = formatEventTimeIST(event.starts_at);
 
   return (
     <>

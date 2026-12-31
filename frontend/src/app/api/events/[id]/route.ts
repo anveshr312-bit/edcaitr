@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache';
 import { CACHE_TAGS, invalidateCacheTags } from '../../../../lib/cache/tags';
 import { createAdminClient, createSessionClient, getUserContext, requireRole } from '../../../../lib/auth/authorization';
 import { encodeEventFoodConfig } from '../../../../lib/events/foodCoupons';
+import { fromDatetimeLocalIST } from '../../../../lib/events/datetime';
 
 export async function PATCH(
   request: Request,
@@ -41,14 +42,23 @@ export async function PATCH(
     if (f in body) allowedUpdates[f] = body[f];
   }
 
+  if ('starts_at' in allowedUpdates && typeof allowedUpdates.starts_at === 'string') {
+    allowedUpdates.starts_at = fromDatetimeLocalIST(allowedUpdates.starts_at);
+  }
+  if ('ends_at' in allowedUpdates && typeof allowedUpdates.ends_at === 'string') {
+    allowedUpdates.ends_at = fromDatetimeLocalIST(allowedUpdates.ends_at);
+  }
+
+  const admin = createAdminClient();
   const SPOC_PROTECTED_FIELDS = new Set([
     'title', 'summary', 'description', 'venue', 'starts_at', 'ends_at',
-    'status', 'is_paid', 'fee_amount', 'upi_id', 'upi_qr_ref', 'poster_ref',
+    'status', 'is_paid', 'fee_amount', 'upi_id', 'upi_qr_ref',
     'max_capacity', 'outcome', 'outcome_status', 'registration_closes_at', 'lead_user_id',
   ]);
   const touchesSpocField = Object.keys(allowedUpdates).some((k) => SPOC_PROTECTED_FIELDS.has(k));
-  if (touchesSpocField && ctx!.role === 'core_team') {
-    const admin = createAdminClient();
+  let isSpocOrAbove = ctx!.role !== 'core_team';
+
+  if (!isSpocOrAbove && touchesSpocField) {
     const { data: spocRow } = await admin
       .from('event_spocs')
       .select('id')
@@ -61,6 +71,41 @@ export async function PATCH(
         { error: 'Only an Event SPOC (or Advisor/Director) can update event details, status, or registration closing.' },
         { status: 403 }
       );
+    }
+    isSpocOrAbove = true;
+  }
+
+  let useAdminForPosterOnly = false;
+  if ('poster_ref' in allowedUpdates && !isSpocOrAbove) {
+    const { data: currentEvent } = await admin
+      .from('events')
+      .select('poster_ref')
+      .eq('id', id)
+      .maybeSingle();
+    const existingPoster = currentEvent?.poster_ref ? String(currentEvent.poster_ref).trim() : '';
+    const nextPoster = allowedUpdates.poster_ref ? String(allowedUpdates.poster_ref).trim() : '';
+
+    if (existingPoster && nextPoster !== existingPoster) {
+      const [{ data: spocRow }, { data: designRow }] = await Promise.all([
+        admin.from('event_spocs').select('id').eq('event_id', id).eq('user_id', ctx!.id).maybeSingle(),
+        admin
+          .from('event_team_members')
+          .select('id')
+          .eq('event_id', id)
+          .eq('user_id', ctx!.id)
+          .eq('team_code', 'DESIGN')
+          .maybeSingle(),
+      ]);
+      if (!spocRow && !designRow) {
+        return NextResponse.json(
+          { error: 'This thumbnail is already set. Only an Event SPOC, Advisor, Director, or assigned DESIGN squad member can change it.' },
+          { status: 403 }
+        );
+      }
+    }
+    // Non-SPOC adding the first thumbnail or assigned DESIGN member replacing it
+    if (Object.keys(allowedUpdates).length === 1) {
+      useAdminForPosterOnly = true;
     }
   }
   if (body.outcome === 'conducted') {
@@ -82,11 +127,12 @@ export async function PATCH(
     allowedUpdates['published_social_links'] = encoded;
   }
 
-  const { data, error } = await supabase
+  const writer = useAdminForPosterOnly ? admin : supabase;
+  const { data, error } = await writer
     .from('events')
     .update(allowedUpdates)
     .eq('id', id)
-    .select('id, status')
+    .select('id, status, poster_ref, starts_at, ends_at')
     .maybeSingle();
 
   if (error) {

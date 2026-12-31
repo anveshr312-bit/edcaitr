@@ -48,6 +48,8 @@ interface EditableProfile {
   avatar_ref: string;
   college: string;
   enrollment_no: string;
+  branch: string;
+  year_of_study: string;
   is_public: boolean;
   hide_from_directory: boolean;
   domain: string | null;
@@ -185,6 +187,8 @@ export function WorkspaceProfileClient({
         avatar_ref: form.avatar_ref.trim() || null,
         college: form.college.trim() || null,
         enrollment_no: form.enrollment_no.trim() || null,
+        branch: form.branch.trim() || null,
+        year_of_study: form.year_of_study.trim() || null,
         ...(form.date_of_birth ? { date_of_birth: form.date_of_birth } : {}),
       };
 
@@ -844,6 +848,56 @@ export function WorkspaceProfileClient({
                       placeholder="0827CS23..."
                       wrapperClassName="bg-[#F4F3EF] dark:bg-[#171614] border-black/[0.08] dark:border-white/[0.1]"
                     />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1.5">
+                      Branch
+                    </label>
+                    <SmoothInput
+                      maxLength={80}
+                      list="workspace-branch-options"
+                      value={form.branch}
+                      onChange={field('branch')}
+                      placeholder="e.g. CSE, IT, AIML, ECE"
+                      wrapperClassName="bg-[#F4F3EF] dark:bg-[#171614] border-black/[0.08] dark:border-white/[0.1]"
+                    />
+                    <datalist id="workspace-branch-options">
+                      <option value="CSE" />
+                      <option value="IT" />
+                      <option value="AIML" />
+                      <option value="DS" />
+                      <option value="CSIT" />
+                      <option value="CY" />
+                      <option value="ECE" />
+                      <option value="ME" />
+                      <option value="CE" />
+                      <option value="MBA" />
+                      <option value="BBA" />
+                      <option value="B.Com" />
+                    </datalist>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#202020] dark:text-[#F4F3EF] mb-1.5">
+                      Year
+                    </label>
+                    <select
+                      value={form.year_of_study}
+                      onChange={(e) => {
+                        setForm((prev) => ({ ...prev, year_of_study: e.target.value }));
+                        if (saveMsg) setSaveMsg(null);
+                      }}
+                      className="w-full rounded-[14px] border border-black/[0.08] dark:border-white/[0.1] bg-[#F4F3EF] dark:bg-[#171614] px-3.5 py-2.5 text-sm focus:border-[#C51E2E] focus:outline-none"
+                    >
+                      <option value="">Select year</option>
+                      <option value="1st Year">1st Year</option>
+                      <option value="2nd Year">2nd Year</option>
+                      <option value="3rd Year">3rd Year</option>
+                      <option value="4th Year">4th Year</option>
+                      <option value="Alumni / Graduate">Alumni / Graduate</option>
+                      <option value="Faculty / Other">Faculty / Other</option>
+                    </select>
                   </div>
 
                   {userRole === 'core_team' && (

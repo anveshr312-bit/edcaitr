@@ -38,13 +38,19 @@ export default async function WorkspaceProfilePage() {
     getMemberProfileSummary(user.id, true),
     admin
       .from('profiles')
-      .select('full_name, phone, bio, designation, linkedin_url, avatar_ref, college, enrollment_no, is_public, hide_from_directory, domain, date_of_birth')
+      .select('full_name, phone, bio, designation, linkedin_url, avatar_ref, college, enrollment_no, branch, year_of_study, is_public, hide_from_directory, domain, date_of_birth')
       .eq('id', user.id)
       .maybeSingle(),
   ]);
 
   let rawProfile: Record<string, any> | null = profileAttempt.data;
-  if (profileAttempt.error && (profileAttempt.error.message?.toLowerCase().includes('date_of_birth') || profileAttempt.error.message?.toLowerCase().includes('hide_from_directory'))) {
+  if (
+    profileAttempt.error &&
+    (profileAttempt.error.message?.toLowerCase().includes('date_of_birth') ||
+      profileAttempt.error.message?.toLowerCase().includes('hide_from_directory') ||
+      profileAttempt.error.message?.toLowerCase().includes('branch') ||
+      profileAttempt.error.message?.toLowerCase().includes('year_of_study'))
+  ) {
     const fallback = await admin
       .from('profiles')
       .select('full_name, phone, bio, designation, linkedin_url, avatar_ref, college, enrollment_no, is_public, domain')
@@ -64,6 +70,8 @@ export default async function WorkspaceProfilePage() {
     avatar_ref: rawProfile?.avatar_ref ?? '',
     college: rawProfile?.college ?? '',
     enrollment_no: rawProfile?.enrollment_no ?? '',
+    branch: rawProfile?.branch ?? '',
+    year_of_study: rawProfile?.year_of_study ?? '',
     is_public: Boolean(rawProfile?.is_public),
     hide_from_directory: Boolean(rawProfile?.hide_from_directory),
     domain: rawProfile?.domain ?? null,

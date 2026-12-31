@@ -30,6 +30,8 @@ interface Profile {
   avatar_ref: string;
   college: string;
   enrollment_no: string;
+  branch: string;
+  year_of_study: string;
   is_public: boolean;
   hide_from_directory: boolean;
   domain?: string | null;
@@ -45,6 +47,8 @@ const EMPTY: Profile = {
   avatar_ref: '',
   college: '',
   enrollment_no: '',
+  branch: '',
+  year_of_study: '',
   is_public: false,
   hide_from_directory: false,
   domain: null,
@@ -80,7 +84,7 @@ export default function ProfilePage() {
       const [profileRes, { data: roleData }, { data: pendingApp }] = await Promise.all([
         supabase
           .from('profiles')
-          .select('full_name,phone,bio,designation,linkedin_url,avatar_ref,college,enrollment_no,is_public,hide_from_directory,domain,date_of_birth')
+          .select('full_name,phone,bio,designation,linkedin_url,avatar_ref,college,enrollment_no,branch,year_of_study,is_public,hide_from_directory,domain,date_of_birth')
           .eq('id', data.user.id)
           .single(),
         supabase.rpc('get_user_role', { user_uuid: data.user.id }),
@@ -100,7 +104,13 @@ export default function ProfilePage() {
       }
 
       let p: Record<string, any> | null = profileRes.data;
-      if (profileRes.error && (profileRes.error.message?.toLowerCase().includes('date_of_birth') || profileRes.error.message?.toLowerCase().includes('hide_from_directory'))) {
+      if (
+        profileRes.error &&
+        (profileRes.error.message?.toLowerCase().includes('date_of_birth') ||
+          profileRes.error.message?.toLowerCase().includes('hide_from_directory') ||
+          profileRes.error.message?.toLowerCase().includes('branch') ||
+          profileRes.error.message?.toLowerCase().includes('year_of_study'))
+      ) {
         const fb = await supabase
           .from('profiles')
           .select('full_name,phone,bio,designation,linkedin_url,avatar_ref,college,enrollment_no,is_public,domain')
@@ -166,6 +176,8 @@ export default function ProfilePage() {
         avatar_ref: profile.avatar_ref.trim() || null,
         college: profile.college.trim() || null,
         enrollment_no: profile.enrollment_no.trim() || null,
+        branch: profile.branch.trim() || null,
+        year_of_study: profile.year_of_study.trim() || null,
         ...(profile.date_of_birth ? { date_of_birth: profile.date_of_birth } : {}),
       };
 
@@ -348,6 +360,61 @@ export default function ProfilePage() {
                 placeholder="For Acropolis students"
                 wrapperClassName="bg-[var(--surface-subtle)] border-[var(--border-hairline)]"
               />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[var(--color-2-mood)] mb-1.5">
+                Branch
+              </label>
+              <SmoothInput
+                maxLength={80}
+                list="edc-branch-options"
+                value={profile.branch}
+                onChange={field('branch')}
+                placeholder="e.g. CSE, IT, AIML, ECE"
+                wrapperClassName="bg-[var(--surface-subtle)] border-[var(--border-hairline)]"
+              />
+              <datalist id="edc-branch-options">
+                <option value="CSE" />
+                <option value="IT" />
+                <option value="AIML" />
+                <option value="DS" />
+                <option value="CSIT" />
+                <option value="CY" />
+                <option value="ECE" />
+                <option value="ME" />
+                <option value="CE" />
+                <option value="MBA" />
+                <option value="BBA" />
+                <option value="B.Com" />
+              </datalist>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[var(--color-2-mood)] mb-1.5">
+                Year
+              </label>
+              <div className="relative">
+                <select
+                  value={profile.year_of_study}
+                  onChange={(e) => {
+                    setProfile((prev) => ({ ...prev, year_of_study: e.target.value }));
+                    if (message) setMessage('');
+                  }}
+                  className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-4 py-2.5 text-sm text-[var(--color-2-mood)] transition-all focus:border-[#C01E30] focus:bg-[var(--surface)] focus:ring-1 focus:ring-[#C01E30] focus:outline-none appearance-none cursor-pointer"
+                >
+                  <option value="">Select year</option>
+                  <option value="1st Year">1st Year</option>
+                  <option value="2nd Year">2nd Year</option>
+                  <option value="3rd Year">3rd Year</option>
+                  <option value="4th Year">4th Year</option>
+                  <option value="Alumni / Graduate">Alumni / Graduate</option>
+                  <option value="Faculty / Other">Faculty / Other</option>
+                </select>
+                <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-[var(--text-muted)]">
+                  <ChevronDown className="h-4 w-4" />
+                </div>
+              </div>
             </div>
 
             <div>

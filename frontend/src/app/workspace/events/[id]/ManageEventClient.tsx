@@ -26,6 +26,11 @@ import ImageUploadField from '../../../../components/ImageUploadField';
 import StyledQrCode from '../../../../components/ui/StyledQrCode';
 import { getImageKitUrl } from '../../../../lib/media/imagekit';
 import {
+  formatEventDateTimeIST,
+  fromDatetimeLocalIST,
+  toDatetimeLocalIST,
+} from '../../../../lib/events/datetime';
+import {
   parseEventFoodConfig,
   type EventFoodConfig,
   MEAL_THEMES,
@@ -72,6 +77,7 @@ export default function ManageEventClient({
   candidates,
   liveStats,
   canManage = true,
+  isAssignedDesigner = false,
   canDeleteEvent = false,
 }: {
   event: {
@@ -81,6 +87,7 @@ export default function ManageEventClient({
     status: string;
     venue: string | null;
     starts_at?: string | null;
+    ends_at?: string | null;
     capacity?: number | null;
     summary: string | null;
     poster_ref?: string | null;
@@ -96,16 +103,21 @@ export default function ManageEventClient({
   candidates: Candidate[];
   liveStats?: LiveStats;
   canManage?: boolean;
+  isAssignedDesigner?: boolean;
   canDeleteEvent?: boolean;
 }) {
   const router = useRouter();
   const [isEditing, setIsEditing] = useState(false);
+  const [isEditingPoster, setIsEditingPoster] = useState(false);
   const [showAddLead, setShowAddLead] = useState(false);
   const [showAddGuest, setShowAddGuest] = useState(false);
   const [status, setStatus] = useState(event.status);
   const [venue, setVenue] = useState(event.venue ?? '');
+  const [startsAt, setStartsAt] = useState(() => toDatetimeLocalIST(event.starts_at));
+  const [endsAt, setEndsAt] = useState(() => toDatetimeLocalIST(event.ends_at));
   const [summary, setSummary] = useState(event.summary ?? '');
   const [posterRef, setPosterRef] = useState(event.poster_ref ?? '');
+  const [savedPosterRef, setSavedPosterRef] = useState(event.poster_ref ?? '');
   const [enabledModules, setEnabledModules] = useState<EventModulesConfig>(() =>
     normalizeEventModules(event.enabled_modules)
   );
@@ -275,6 +287,8 @@ export default function ManageEventClient({
         body: JSON.stringify({
           status,
           venue,
+          starts_at: fromDatetimeLocalIST(startsAt),
+          ends_at: fromDatetimeLocalIST(endsAt),
           summary,
           poster_ref: posterRef || null,
           food_coupon_config: foodConfig,
@@ -282,9 +296,35 @@ export default function ManageEventClient({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? 'Update failed.');
+      setSavedPosterRef(posterRef);
       setMessage('Event details updated successfully.');
+      router.refresh();
     } catch (err) {
       setMessage(err instanceof Error ? err.message : 'Update failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function savePosterOnly() {
+    setBusy(true);
+    setMessage('');
+    try {
+      const res = await fetch(`/api/events/${event.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          poster_ref: posterRef || null,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? 'Could not update thumbnail.');
+      setSavedPosterRef(posterRef);
+      setIsEditingPoster(false);
+      setMessage('Event thumbnail updated.');
+      router.refresh();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : 'Could not update thumbnail.');
     } finally {
       setBusy(false);
     }
@@ -606,10 +646,14 @@ export default function ManageEventClient({
         </div>
 
         {!isEditing ? (() => {
-          const posterUrl = posterRef ? getImageKitUrl(posterRef, 480) : null;
+          const posterUrl = savedPosterRef ? getImageKitUrl(savedPosterRef, 480) : null;
+          const canEditPoster = !savedPosterRef?.trim() || canManage || isAssignedDesigner;
+          const displayStartsAt = startsAt ? fromDatetimeLocalIST(startsAt) : event.starts_at;
+          const displayEndsAt = endsAt ? fromDatetimeLocalIST(endsAt) : event.ends_at;
           return (
+          <div className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-            <div className={`${posterUrl ? 'md:col-span-8' : 'md:col-span-12'} space-y-3 text-sm`}>
+            <div className="md:col-span-8 space-y-3 text-sm">
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="rounded-full bg-[var(--surface-subtle)] border border-[var(--border-hairline)] px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-[var(--text-primary)]">
                   {status.replace('_', ' ')}
@@ -617,12 +661,11 @@ export default function ManageEventClient({
                 <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
                   <Calendar className="h-3.5 w-3.5 text-[#C01E30]" />
                   <span>
-                    {event.starts_at
-                      ? new Date(event.starts_at).toLocaleString('en-IN', {
-                          dateStyle: 'medium',
-                          timeStyle: 'short',
-                        })
+                    {displayStartsAt
+                      ? formatEventDateTimeIST(displayStartsAt)
                       : 'Date TBA'}
+                    {displayEndsAt ? ` – ${formatEventDateTimeIST(displayEndsAt)}` : ''}
+                    {' (IST)'}
                   </span>
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-xs text-[var(--text-secondary)]">
@@ -646,16 +689,67 @@ export default function ManageEventClient({
               </div>
             </div>
 
-            {posterUrl && (
-              <div className="md:col-span-4 flex justify-start md:justify-end">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
+            <div className="md:col-span-4 flex flex-col items-start md:items-end gap-2">
+              {posterUrl ? (
+                /* eslint-disable-next-line @next/next/no-img-element */
                 <img
                   src={posterUrl}
                   alt={event.title}
                   className="h-36 w-full max-w-[240px] rounded-xl object-cover border border-[var(--border-hairline)]"
                 />
+              ) : (
+                <div className="flex h-28 w-full max-w-[240px] items-center justify-center rounded-xl border border-dashed border-[var(--border-hairline)] bg-[var(--surface-subtle)] text-xs text-[var(--text-muted)]">
+                  No thumbnail added
+                </div>
+              )}
+
+              {canEditPoster ? (
+                <button
+                  type="button"
+                  onClick={() => setIsEditingPoster((v) => !v)}
+                  className="rounded-lg border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] hover:border-[#C01E30] cursor-pointer"
+                >
+                  {isEditingPoster ? 'Close Thumbnail' : posterUrl ? 'Change Thumbnail' : '+ Add Thumbnail'}
+                </button>
+              ) : (
+                <span className="text-[11px] text-[var(--text-muted)]">
+                  Thumbnail locked · SPOC or Designer only
+                </span>
+              )}
+            </div>
+          </div>
+
+          {canEditPoster && isEditingPoster && (
+            <div className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] p-4 space-y-3">
+              <ImageUploadField
+                label="Event Thumbnail / Poster"
+                folder="events"
+                value={posterRef}
+                onChange={setPosterRef}
+              />
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void savePosterOnly()}
+                  className="rounded-xl bg-[#C01E30] px-4 py-2 text-xs font-bold text-white border-0 cursor-pointer disabled:opacity-50"
+                >
+                  {busy ? 'Saving...' : 'Save Thumbnail'}
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    setPosterRef(savedPosterRef);
+                    setIsEditingPoster(false);
+                  }}
+                  className="rounded-xl border border-[var(--border-hairline)] bg-[var(--surface)] px-4 py-2 text-xs font-semibold text-[var(--text-secondary)] cursor-pointer"
+                >
+                  Cancel
+                </button>
               </div>
-            )}
+            </div>
+          )}
           </div>
           );
         })() : (
@@ -666,6 +760,31 @@ export default function ManageEventClient({
           }}
           className="!max-w-none w-full space-y-4 pt-2 border-t border-[var(--border-hairline)]"
         >
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+                Start Date &amp; Time (IST)
+              </label>
+              <input
+                type="datetime-local"
+                value={startsAt}
+                onChange={(e) => setStartsAt(e.target.value)}
+                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-2.5 text-sm text-[var(--text-primary)] focus:border-[#C01E30] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
+                End Date &amp; Time (IST)
+              </label>
+              <input
+                type="datetime-local"
+                value={endsAt}
+                onChange={(e) => setEndsAt(e.target.value)}
+                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-2.5 text-sm text-[var(--text-primary)] focus:border-[#C01E30] focus:outline-none"
+              />
+            </div>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div>
               <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">

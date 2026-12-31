@@ -186,7 +186,7 @@ export default async function RegistrationsListPage() {
                       {ev?.starts_at && (
                         <div className="flex items-center gap-2">
                           <Calendar className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-                          <span>{new Date(ev.starts_at).toLocaleDateString('en-IN', { dateStyle: 'medium' })}</span>
+                          <span>{new Date(ev.starts_at).toLocaleDateString('en-IN', { dateStyle: 'medium', timeZone: 'Asia/Kolkata' })}</span>
                         </div>
                       )}
                       {ev?.venue && (

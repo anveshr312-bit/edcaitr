@@ -94,6 +94,7 @@ function formatEventDate(iso: string | null): string {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
+    timeZone: 'Asia/Kolkata',
   });
 }
 

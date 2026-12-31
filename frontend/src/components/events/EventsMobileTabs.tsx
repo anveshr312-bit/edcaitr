@@ -141,6 +141,7 @@ export function EventsMobileTabs({
                         ? new Date(ev.starts_at).toLocaleDateString('en-IN', {
                             day: 'numeric',
                             month: 'short',
+                            timeZone: 'Asia/Kolkata',
                           })
                         : 'Schedule TBA'}
                     </span>
