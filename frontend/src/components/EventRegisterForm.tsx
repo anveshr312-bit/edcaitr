@@ -92,13 +92,13 @@ export default function EventRegisterForm({
       if (userBranch) setBranch(userBranch);
       if (userYear) setYearOfStudy(userYear);
 
-      // If user already has contact phone and college saved, enable auto-filled mode
-      if (userPhone.trim() && (college.trim() || enroll.trim())) {
+      // If user already has contact phone, college/enroll, AND branch+year saved, enable auto-filled mode
+      if (userPhone.trim() && (college.trim() || enroll.trim()) && userBranch.trim() && userYear.trim()) {
         setIsPrefilled(true);
         setIsFirstTime(false);
       } else {
         setIsPrefilled(false);
-        setIsFirstTime(true);
+        setIsFirstTime(!userPhone.trim());
       }
 
       setLoadingProfile(false);
@@ -130,6 +130,11 @@ export default function EventRegisterForm({
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (category.includes('student') && (!branch.trim() || !yearOfStudy.trim())) {
+      setIsPrefilled(false);
+      setError('Please enter your Branch and Year to complete registration.');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -380,8 +385,7 @@ export default function EventRegisterForm({
                     <option value="2nd Year">2nd Year</option>
                     <option value="3rd Year">3rd Year</option>
                     <option value="4th Year">4th Year</option>
-                    <option value="School Student">School Student</option>
-                    <option value="Alumni / Graduate">Alumni / Graduate</option>
+                    <option value="5th Year">5th Year</option>
                   </select>
                 </div>
               </div>

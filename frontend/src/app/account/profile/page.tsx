@@ -408,7 +408,7 @@ export default function ProfilePage() {
                   <option value="2nd Year">2nd Year</option>
                   <option value="3rd Year">3rd Year</option>
                   <option value="4th Year">4th Year</option>
-                  <option value="Alumni / Graduate">Alumni / Graduate</option>
+                  <option value="5th Year">5th Year</option>
                   <option value="Faculty / Other">Faculty / Other</option>
                 </select>
                 <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-[var(--text-muted)]">

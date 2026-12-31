@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
 import { CACHE_TAGS, invalidateCacheTags } from '../../../lib/cache/tags';
-import { getUserContext, requireRole } from '../../../lib/auth/authorization';
+import { createAdminClient, getUserContext, requireRole } from '../../../lib/auth/authorization';
 import { loadSiteContent, saveSiteContent } from '../../../lib/content/siteContent';
 
 export const dynamic = 'force-dynamic';
@@ -29,6 +29,21 @@ export async function POST(req: Request) {
         { error: authErr?.message ?? 'Authentication required.' },
         { status: authErr?.code === 'unauthenticated' ? 401 : 403 }
       );
+    }
+
+    if (ctx.role === 'core_team') {
+      const admin = createAdminClient();
+      const { data: prof, error: profErr } = await admin
+        .from('profiles')
+        .select('can_manage_cms')
+        .eq('id', ctx.id)
+        .maybeSingle();
+      if (profErr || !prof?.can_manage_cms) {
+        return NextResponse.json(
+          { error: 'No-Code CMS access has not been granted to your account. Ask the Director to enable it.' },
+          { status: 403 }
+        );
+      }
     }
 
     const body = await req.json();

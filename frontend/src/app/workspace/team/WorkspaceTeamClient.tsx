@@ -54,6 +54,7 @@ export interface WorkspaceAnchorMember {
   coordinatorCount: number;
   certsCount: number;
   tasksApproved: number | null;
+  canManageCms?: boolean;
   recentEvents: AnchorRecentEvent[];
 }
 
@@ -110,6 +111,39 @@ export function WorkspaceTeamClient({
   const [govNote, setGovNote] = useState('');
   const [govBusy, setGovBusy] = useState(false);
   const [govMsg, setGovMsg] = useState<{ text: string; isError?: boolean } | null>(null);
+
+  const [cmsState, setCmsState] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(members.map((m) => [m.userId, Boolean(m.canManageCms)]))
+  );
+  const [cmsBusyId, setCmsBusyId] = useState<string | null>(null);
+  const [cmsNotice, setCmsNotice] = useState<{ text: string; isError?: boolean } | null>(null);
+
+  async function toggleCmsAccess(member: WorkspaceAnchorMember) {
+    const nextEnabled = !cmsState[member.userId];
+    setCmsBusyId(member.userId);
+    setCmsNotice(null);
+    setOpenMenuId(null);
+    try {
+      const res = await fetch('/api/memberships/cms-access', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ targetUserId: member.userId, enabled: nextEnabled }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error ?? 'Failed to update CMS access.');
+      setCmsState((prev) => ({ ...prev, [member.userId]: nextEnabled }));
+      setCmsNotice({
+        text: `${member.fullName}: No-Code CMS access ${nextEnabled ? 'granted' : 'revoked'}.`,
+      });
+    } catch (err) {
+      setCmsNotice({
+        text: err instanceof Error ? err.message : 'Failed to update CMS access.',
+        isError: true,
+      });
+    } finally {
+      setCmsBusyId(null);
+    }
+  }
 
   const isDirector = currentUser.role === 'director';
   const isLeader = currentUser.role === 'advisor' || currentUser.role === 'director';
@@ -269,6 +303,17 @@ export function WorkspaceTeamClient({
               {isDirector && !isSelf && (
                 <>
                   <div className="my-1 border-t border-black/[0.06] dark:border-white/[0.08]" />
+                  {member.role === 'core_team' && (
+                    <button
+                      type="button"
+                      disabled={cmsBusyId === member.userId}
+                      onClick={() => void toggleCmsAccess(member)}
+                      className="m-0 border-0 bg-transparent flex w-full items-center gap-2 rounded-[11px] px-3 py-2 text-left text-xs font-medium text-[#202020] dark:text-[#F4F3EF] hover:bg-[#EAE7E0]/70 dark:hover:bg-[#312F2B] cursor-pointer disabled:opacity-50"
+                    >
+                      <ShieldCheck className={`h-3.5 w-3.5 ${cmsState[member.userId] ? 'text-emerald-600' : 'text-[#777570]'}`} />
+                      <span>{cmsState[member.userId] ? 'Revoke CMS Access' : 'Grant CMS Access'}</span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => openGovernance(member, 'departed')}
@@ -301,6 +346,27 @@ export function WorkspaceTeamClient({
         fullName={currentUser.fullName}
         avatarUrl={currentUser.avatarUrl}
       />
+
+      {cmsNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          className={`rounded-2xl border px-4 py-3 text-xs font-medium flex items-center justify-between gap-2 ${
+            cmsNotice.isError
+              ? 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300'
+              : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+          }`}
+        >
+          <span>{cmsNotice.text}</span>
+          <button
+            type="button"
+            onClick={() => setCmsNotice(null)}
+            className="border-0 bg-transparent p-0.5 text-current cursor-pointer opacity-70 hover:opacity-100"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Reference-2 Inspired Dark Hero Band Overlapping Crisp Anchor Cards */}
       <div className="relative">

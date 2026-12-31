@@ -47,7 +47,7 @@ export default async function WorkspaceAnchorsPage() {
       .from('org_memberships')
       .select(`
         id, user_id, role, status, effective_from,
-        profiles!user_id (full_name, designation, college, domain, avatar_ref, linkedin_url, bio, hide_from_directory)
+        profiles!user_id (full_name, designation, college, domain, avatar_ref, linkedin_url, bio, hide_from_directory, can_manage_cms)
       `)
       .in('role', ['advisor', 'core_team'])
       .eq('status', 'approved')
@@ -176,6 +176,7 @@ export default async function WorkspaceAnchorsPage() {
         coordinatorCount: coordMap.get(uid) ?? 0,
         certsCount: certMap.get(uid) ?? 0,
         tasksApproved: canSeePrivateStats ? (tasksMap.get(uid) ?? 0) : null,
+        canManageCms: Boolean((p as { can_manage_cms?: boolean } | null)?.can_manage_cms),
         recentEvents,
       };
     })
