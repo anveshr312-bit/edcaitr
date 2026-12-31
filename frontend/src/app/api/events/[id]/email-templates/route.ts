@@ -4,6 +4,7 @@ import { createAdminClient, getUserContext, requireRole } from '../../../../../l
 import {
   DEFAULT_CERTIFICATE_TEMPLATE,
   DEFAULT_TICKET_TEMPLATE,
+  getSiteUrl,
   isValidHexColor,
   isValidHttpsUrl,
   normalizeEventEmailTemplates,
@@ -261,10 +262,11 @@ export async function POST(
       color: { dark: '#111318', light: '#FFFFFF' },
     });
     const base64Png = pngBuffer.toString('base64');
+    const qrSrc = `${getSiteUrl()}/api/tickets/qr?token=${encodeURIComponent('SAMPLE-QR-EC-TEST1234')}`;
     htmlContent = renderTicketEmailHtml({
       template,
       ticketCode: sampleVars.ticket_code,
-      qrSrc: `data:image/png;base64,${base64Png}`,
+      qrSrc,
       recipientName: sampleVars.name,
       eventTitle: sampleVars.event,
       eventVenue: event.venue,

@@ -2,6 +2,7 @@ import QRCode from 'qrcode';
 import { createAdminClient } from '../auth/authorization';
 import {
   DEFAULT_TICKET_TEMPLATE,
+  getSiteUrl,
   normalizeEventEmailTemplates,
   renderSubjectText,
   renderTicketEmailHtml,
@@ -81,10 +82,11 @@ export async function sendTicketEmail(
       }
     }
 
+    const qrSrc = `${getSiteUrl()}/api/tickets/qr?token=${encodeURIComponent(payload.qrToken)}`;
     const htmlContent = renderTicketEmailHtml({
       template: ticketTemplate,
       ticketCode: payload.ticketCode,
-      qrSrc: `data:image/png;base64,${base64Png}`,
+      qrSrc,
       recipientName: payload.recipientName,
       eventTitle: payload.eventTitle,
       eventVenue: payload.eventVenue,
