@@ -22,6 +22,7 @@ import {
   UtensilsCrossed,
 } from 'lucide-react';
 import ImageUploadField from '../../../../components/ImageUploadField';
+import EventDateTimeField from '../../../../components/workspace/EventDateTimeField';
 import {
   DEFAULT_FOOD_CONFIG,
   parseEventFoodConfig,
@@ -356,35 +357,14 @@ export default function NewEventClient({
             />
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
-              Starts At
-            </label>
-            <div className="relative">
-              <Calendar className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[var(--text-muted)]" />
-              <input
-                type="datetime-local"
-                value={startsAt}
-                onChange={(e) => setStartsAt(e.target.value)}
-                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] pl-10 pr-4 py-2.5 text-sm text-[var(--color-2-mood)] transition-all focus:border-[#C01E30] focus:bg-[var(--surface)] focus:ring-1 focus:ring-[#C01E30] focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">
-              Ends At
-            </label>
-            <div className="relative">
-              <Calendar className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-[var(--text-muted)]" />
-              <input
-                type="datetime-local"
-                value={endsAt}
-                onChange={(e) => setEndsAt(e.target.value)}
-                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] pl-10 pr-4 py-2.5 text-sm text-[var(--color-2-mood)] transition-all focus:border-[#C01E30] focus:bg-[var(--surface)] focus:ring-1 focus:ring-[#C01E30] focus:outline-none"
-              />
-            </div>
-          </div>
+          <EventDateTimeField
+            startsAt={startsAt}
+            endsAt={endsAt}
+            onChange={({ startsAt: nextStart, endsAt: nextEnd }) => {
+              setStartsAt(nextStart);
+              setEndsAt(nextEnd);
+            }}
+          />
 
           <div>
             <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1.5">

@@ -112,7 +112,7 @@ const fetchActiveScannerEventsCached = unstable_cache(
     const admin = createAdminClient();
     const { data } = await admin
       .from('events')
-      .select('id, title, slug, status, starts_at, venue')
+      .select('id, title, slug, status, starts_at, ends_at, venue')
       .in('status', ['published', 'ongoing'])
       .order('starts_at', { ascending: true, nullsFirst: false })
       .limit(30);
@@ -122,10 +122,11 @@ const fetchActiveScannerEventsCached = unstable_cache(
       slug: String(ev.slug),
       status: String(ev.status),
       starts_at: ev.starts_at ? String(ev.starts_at) : null,
+      ends_at: ev.ends_at ? String(ev.ends_at) : null,
       venue: ev.venue ? String(ev.venue) : null,
     }));
   },
-  ['workspace-active-scanner-events-v1'],
+  ['workspace-active-scanner-events-v2'],
   { revalidate: 30, tags: [CACHE_TAGS.EVENTS] }
 );
 

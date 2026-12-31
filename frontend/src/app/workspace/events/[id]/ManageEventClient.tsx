@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import ImageUploadField from '../../../../components/ImageUploadField';
+import EventDateTimeField from '../../../../components/workspace/EventDateTimeField';
 import StyledQrCode from '../../../../components/ui/StyledQrCode';
 import { getImageKitUrl } from '../../../../lib/media/imagekit';
 import {
@@ -760,31 +761,14 @@ export default function ManageEventClient({
           }}
           className="!max-w-none w-full space-y-4 pt-2 border-t border-[var(--border-hairline)]"
         >
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-            <div>
-              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-                Start Date &amp; Time (IST)
-              </label>
-              <input
-                type="datetime-local"
-                value={startsAt}
-                onChange={(e) => setStartsAt(e.target.value)}
-                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-2.5 text-sm text-[var(--text-primary)] focus:border-[#C01E30] focus:outline-none"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">
-                End Date &amp; Time (IST)
-              </label>
-              <input
-                type="datetime-local"
-                value={endsAt}
-                onChange={(e) => setEndsAt(e.target.value)}
-                className="w-full rounded-xl border border-[var(--border-hairline)] bg-[var(--surface-subtle)] px-3 py-2.5 text-sm text-[var(--text-primary)] focus:border-[#C01E30] focus:outline-none"
-              />
-            </div>
-          </div>
+          <EventDateTimeField
+            startsAt={startsAt}
+            endsAt={endsAt}
+            onChange={({ startsAt: nextStart, endsAt: nextEnd }) => {
+              setStartsAt(nextStart);
+              setEndsAt(nextEnd);
+            }}
+          />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
             <div>
               <label className="block text-xs font-semibold text-[var(--text-secondary)] mb-1">

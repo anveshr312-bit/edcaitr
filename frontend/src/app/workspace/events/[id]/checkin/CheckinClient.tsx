@@ -40,7 +40,30 @@ export interface ScannerEventOption {
   slug: string;
   status: string;
   starts_at: string | null;
+  ends_at?: string | null;
   venue: string | null;
+}
+
+function getIstDateKey(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(d);
+}
+
+function computeEventDayCount(ev: ScannerEventOption | null): number {
+  if (!ev?.starts_at || !ev?.ends_at) return 1;
+  const startKey = getIstDateKey(ev.starts_at);
+  const endKey = getIstDateKey(ev.ends_at);
+  if (!startKey || !endKey || endKey <= startKey) return 1;
+  const diffMs = new Date(`${endKey}T00:00:00Z`).getTime() - new Date(`${startKey}T00:00:00Z`).getTime();
+  const days = Math.floor(diffMs / (1000 * 60 * 60 * 24)) + 1;
+  return Math.max(1, Math.min(7, days));
 }
 
 type FeedbackState = 'success' | 'already' | 'error';
@@ -105,14 +128,15 @@ export default function CheckinClient({
 
   const [mode, setMode] = useState<'admission' | 'food'>('admission');
   const [selectedMeal, setSelectedMeal] = useState<MealType | 'all'>('all');
-  const [selectedDay, setSelectedDay] = useState<number>(() => {
-    const start = resolvedEvent?.starts_at ? new Date(resolvedEvent.starts_at).getTime() : NaN;
-    if (!Number.isNaN(start)) {
-      const diffDays = Math.floor((Date.now() - start) / (1000 * 60 * 60 * 24)) + 1;
-      return Math.max(1, Math.min(5, diffDays));
+  const eventDayCount = computeEventDayCount(resolvedEvent);
+  const dayNumbers = Array.from({ length: eventDayCount }, (_, i) => i + 1);
+  const [selectedDay, setSelectedDay] = useState<number>(1);
+
+  useEffect(() => {
+    if (selectedDay > eventDayCount) {
+      setSelectedDay(1);
     }
-    return 1;
-  });
+  }, [eventDayCount, selectedDay]);
   const [tokenInput, setTokenInput] = useState('');
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<ScanResult | null>(null);
@@ -1072,18 +1096,20 @@ export default function CheckinClient({
             <ChevronDown className="h-4 w-4 text-white/50 shrink-0" />
           </button>
 
-          <select
-            aria-label="Event Day"
-            value={selectedDay}
-            onChange={(e) => setSelectedDay(Number(e.target.value))}
-            className="min-h-[44px] rounded-xl border border-white/10 bg-[#0B0C0E] px-2.5 text-xs font-semibold text-white cursor-pointer focus:border-[#C51E2E] focus:outline-none"
-          >
-            {[1, 2, 3, 4, 5].map((day) => (
-              <option key={day} value={day} className="bg-[#141518] text-white">
-                Day {day}
-              </option>
-            ))}
-          </select>
+          {eventDayCount > 1 && (
+            <select
+              aria-label="Event Day"
+              value={selectedDay}
+              onChange={(e) => setSelectedDay(Number(e.target.value))}
+              className="min-h-[44px] rounded-xl border border-white/10 bg-[#0B0C0E] px-2.5 text-xs font-semibold text-white cursor-pointer focus:border-[#C51E2E] focus:outline-none"
+            >
+              {dayNumbers.map((day) => (
+                <option key={day} value={day} className="bg-[#141518] text-white">
+                  Day {day}
+                </option>
+              ))}
+            </select>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -1290,22 +1316,24 @@ export default function CheckinClient({
                 <ChevronDown className="h-4 w-4 text-white/50 shrink-0" />
               </button>
 
-              <div className="flex items-center gap-1.5">
-                {[1, 2, 3, 4, 5].map((day) => (
-                  <button
-                    key={day}
-                    type="button"
-                    onClick={() => setSelectedDay(day)}
-                    className={`flex-1 min-h-[36px] rounded-lg text-xs font-semibold border cursor-pointer transition-colors ${
-                      selectedDay === day
-                        ? 'border-[#C51E2E] bg-[#C51E2E]/15 text-white'
-                        : 'border-white/10 bg-[#0B0C0E] text-white/60 hover:text-white'
-                    }`}
-                  >
-                    Day {day}
-                  </button>
-                ))}
-              </div>
+              {eventDayCount > 1 && (
+                <div className="flex items-center gap-1.5">
+                  {dayNumbers.map((day) => (
+                    <button
+                      key={day}
+                      type="button"
+                      onClick={() => setSelectedDay(day)}
+                      className={`flex-1 min-h-[36px] rounded-lg text-xs font-semibold border cursor-pointer transition-colors ${
+                        selectedDay === day
+                          ? 'border-[#C51E2E] bg-[#C51E2E]/15 text-white'
+                          : 'border-white/10 bg-[#0B0C0E] text-white/60 hover:text-white'
+                      }`}
+                    >
+                      Day {day}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
 
             {/* Mode Toggle */}
