@@ -665,6 +665,17 @@ export default function WebsiteContentStudio({
               </div>
             </div>
             <div>
+              <ImageField
+                label="E-Summit Crest / Section Photo"
+                value={summit.image || '/events/e-summit-2026-crest.png'}
+                onChange={(url) =>
+                  updateContent((p) => ({ ...p, summit: { ...p.summit, image: url } }))
+                }
+                onUploadFile={handleUploadFile}
+                uploading={uploading}
+              />
+            </div>
+            <div>
               <label className={LABEL_CLASS}>E-Summit Summary</label>
               <textarea
                 value={summit.summary}
@@ -1149,15 +1160,97 @@ export default function WebsiteContentStudio({
           </div>
 
           <div className={`${CARD_CLASS} space-y-4`}>
-            <h2 className="m-0 font-display text-lg font-semibold text-[#202020] dark:text-[#F4F3EF]">
-              Audited Impact Metrics ({metrics.length})
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="m-0 font-display text-lg font-semibold text-[#202020] dark:text-[#F4F3EF]">
+                Our Audited Numbers / Impact Metrics ({metrics.length})
+              </h2>
+              <button
+                type="button"
+                onClick={() =>
+                  updateContent((p) => ({
+                    ...p,
+                    metrics: [
+                      ...(p.metrics ?? []),
+                      { value: '0+', label: 'New Metric', detail: 'Add supporting detail' },
+                    ],
+                  }))
+                }
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#202020] dark:bg-[#F4F3EF] px-3 py-1.5 text-xs font-semibold text-white dark:text-[#171614] border-0 cursor-pointer"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                <span>Add Metric</span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label className={LABEL_CLASS}>Section Heading</label>
+                <input
+                  type="text"
+                  value={content.sectionHeaders?.metrics?.title || 'Our Audited Numbers'}
+                  onChange={(e) =>
+                    updateContent((p) => ({
+                      ...p,
+                      sectionHeaders: {
+                        ...p.sectionHeaders,
+                        metrics: {
+                          ...p.sectionHeaders.metrics,
+                          title: e.target.value,
+                        },
+                      },
+                    }))
+                  }
+                  className={INPUT_CLASS}
+                />
+              </div>
+              <div>
+                <label className={LABEL_CLASS}>Section Subtitle / Description</label>
+                <input
+                  type="text"
+                  value={content.sectionHeaders?.metrics?.subtitle || ''}
+                  onChange={(e) =>
+                    updateContent((p) => ({
+                      ...p,
+                      sectionHeaders: {
+                        ...p.sectionHeaders,
+                        metrics: {
+                          ...p.sectionHeaders.metrics,
+                          subtitle: e.target.value,
+                        },
+                      },
+                    }))
+                  }
+                  className={INPUT_CLASS}
+                />
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
               {metrics.map((m, idx) => (
                 <div
-                  key={`${m.label}-${idx}`}
+                  key={idx}
                   className="rounded-2xl border border-black/[0.08] dark:border-white/[0.1] bg-white/75 dark:bg-[#191817]/75 p-4 space-y-2.5"
                 >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[11px] font-semibold text-[#6D6A64] dark:text-[#A8A39B]">
+                      Metric #{idx + 1}
+                    </span>
+                    {metrics.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateContent((p) => ({
+                            ...p,
+                            metrics: p.metrics.filter((_, i) => i !== idx),
+                          }))
+                        }
+                        className="rounded-lg p-1 text-[#777570] hover:text-rose-500 border-0 bg-transparent cursor-pointer"
+                        title="Remove metric"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                  </div>
                   <div className="grid grid-cols-2 gap-2.5">
                     <div>
                       <label className={LABEL_CLASS}>Headline Figure</label>

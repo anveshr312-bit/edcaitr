@@ -530,15 +530,20 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
               {/* Top Minimal 4-Column Editorial Grid */}
               <div className="relative z-10 grid grid-cols-2 gap-x-5 gap-y-7 px-5 pt-6 sm:px-10 sm:pt-10 lg:grid-cols-[1.35fr_0.65fr_1.15fr_1fr] lg:gap-8 lg:px-14 lg:pt-12">
                 {/* Column 1: Identity Statement */}
-                <div className="col-span-2 flex items-start gap-3 lg:col-span-1">
-                  <Link href="/" aria-label="EDC Acropolis Home" className="shrink-0 pt-0.5">
+                <div className="col-span-2 flex items-center gap-3.5 lg:col-span-1">
+                  <Link href="/" aria-label="EDC Acropolis Home" className="shrink-0">
                     <FooterParticleLogo className="h-auto w-9 sm:w-11" />
                   </Link>
                   <div className="min-w-0">
-                    <p className="font-display m-0 max-w-[26ch] text-[15px] font-medium leading-[1.35] tracking-[-0.015em] text-[#111318] dark:text-white sm:text-[17px]">
-                      EDC Acropolis empowers the next wave of student founders
-                    </p>
-                    <p className="m-0 mt-1.5 text-xs text-[#6B6E76] dark:text-white/55">
+                    <Link href="/" aria-label="Entrepreneurship Development Cell" className="block">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src="/edc-wordmark.png"
+                        alt="Entrepreneurship Development Cell"
+                        className="h-9 w-auto max-w-[220px] object-contain object-left dark:invert sm:h-10"
+                      />
+                    </Link>
+                    <p className="m-0 mt-1 text-xs text-[#6B6E76] dark:text-white/55">
                       Acropolis Group of Institutions, Indore
                     </p>
                   </div>

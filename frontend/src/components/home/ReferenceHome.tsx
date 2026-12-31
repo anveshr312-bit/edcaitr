@@ -251,18 +251,20 @@ export default function ReferenceHome({
     <div className="w-full relative z-10 bg-[var(--color-1-mood)]">
 
       {/* ── Flagship E-Summit Conclave Section ── */}
-      {visibility.summit !== false && (
+      {visibility.summit !== false && (() => {
+        const summitImage = (summitConfig as { image?: string }).image || '/events/e-summit-2026-crest.png';
+        return (
       <section
         id="summit"
         aria-label={summitConfig.title || 'E-Summit 2026 Coming Soon'}
         className="home-shell flex h-[200px] flex-col items-center justify-center gap-1.5 overflow-x-clip bg-[var(--color-1-mood)] px-4 sm:h-[316px] sm:gap-2 sm:px-0 lg:h-[328px]"
       >
         <InViewParticlesHost
-          fallbackSrc="/events/e-summit-2026-crest.png"
+          fallbackSrc={summitImage}
           fallbackAlt="E-Summit 2026 — Coming Soon"
         >
           <InteractiveParticles
-            src="/events/e-summit-2026-crest.png"
+            src={summitImage}
             alt="E-Summit 2026 — Coming Soon"
             allowUpload={false}
             background="transparent"
@@ -284,7 +286,8 @@ export default function ReferenceHome({
           Coming Soon
         </p>
       </section>
-      )}
+        );
+      })()}
 
       {visibility.metrics !== false && (
       <section id="metrics" className="home-shell py-9 sm:py-12 lg:py-14">
