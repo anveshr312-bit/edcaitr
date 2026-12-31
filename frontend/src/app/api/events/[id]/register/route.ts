@@ -25,6 +25,8 @@ export async function POST(
     phone?: string;
     college?: string;
     enrollment_no?: string;
+    branch?: string;
+    year_of_study?: string;
   };
   try {
     body = await request.json();
@@ -46,6 +48,8 @@ export async function POST(
       profileUpdates.college = body.organization.trim();
     }
     if (body.enrollment_no?.trim()) profileUpdates.enrollment_no = body.enrollment_no.trim();
+    if (body.branch?.trim()) profileUpdates.branch = body.branch.trim();
+    if (body.year_of_study?.trim()) profileUpdates.year_of_study = body.year_of_study.trim();
 
     if (Object.keys(profileUpdates).length > 0) {
       await admin.from('profiles').update(profileUpdates).eq('id', ctx!.id);

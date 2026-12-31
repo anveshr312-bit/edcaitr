@@ -35,6 +35,8 @@ export default function EventRegisterForm({
   const [category, setCategory] = useState('student');
   const [organization, setOrganization] = useState('');
   const [enrollmentNo, setEnrollmentNo] = useState('');
+  const [branch, setBranch] = useState('');
+  const [yearOfStudy, setYearOfStudy] = useState('');
   const [paymentRef, setPaymentRef] = useState('');
 
   // UI state
@@ -58,22 +60,37 @@ export default function EventRegisterForm({
         return;
       }
 
-      const { data: prof } = await supabase
+      let prof: Record<string, any> | null = null;
+      const profRes = await supabase
         .from('profiles')
-        .select('full_name, phone, college, enrollment_no, designation')
+        .select('full_name, phone, college, enrollment_no, branch, year_of_study, designation')
         .eq('id', user.id)
         .maybeSingle();
+      if (profRes.error && (profRes.error.message?.toLowerCase().includes('branch') || profRes.error.message?.toLowerCase().includes('year_of_study'))) {
+        const fb = await supabase
+          .from('profiles')
+          .select('full_name, phone, college, enrollment_no, designation')
+          .eq('id', user.id)
+          .maybeSingle();
+        prof = fb.data;
+      } else {
+        prof = profRes.data;
+      }
 
       const userMetaName = user.user_metadata?.full_name || '';
       const name = prof?.full_name || userMetaName || '';
       const userPhone = prof?.phone || '';
       const college = prof?.college || '';
       const enroll = prof?.enrollment_no || '';
+      const userBranch = prof?.branch || '';
+      const userYear = prof?.year_of_study || '';
 
       if (name) setFullName(name);
       if (userPhone) setPhone(userPhone);
       if (college) setOrganization(college);
       if (enroll) setEnrollmentNo(enroll);
+      if (userBranch) setBranch(userBranch);
+      if (userYear) setYearOfStudy(userYear);
 
       // If user already has contact phone and college saved, enable auto-filled mode
       if (userPhone.trim() && (college.trim() || enroll.trim())) {
@@ -127,6 +144,8 @@ export default function EventRegisterForm({
           organization: organization.trim() || undefined,
           college: category === 'student' ? organization.trim() : undefined,
           enrollment_no: enrollmentNo.trim() || undefined,
+          branch: category.includes('student') ? branch.trim() || undefined : undefined,
+          year_of_study: category.includes('student') ? yearOfStudy.trim() || undefined : undefined,
           payment_ref: isPaid ? paymentRef.trim() : undefined,
         }),
       });
@@ -184,6 +203,14 @@ export default function EventRegisterForm({
               <div className="flex justify-between">
                 <span className="text-muted-foreground">Enrollment / ID:</span>
                 <span className="font-medium text-[11px] tabular-nums">{enrollmentNo}</span>
+              </div>
+            )}
+            {(branch || yearOfStudy) && (
+              <div className="flex justify-between">
+                <span className="text-muted-foreground">Branch / Year:</span>
+                <span className="font-medium text-[11px]">
+                  {[branch, yearOfStudy].filter(Boolean).join(' · ')}
+                </span>
               </div>
             )}
             <div className="flex justify-between">
@@ -287,24 +314,78 @@ export default function EventRegisterForm({
             />
           </div>
 
-          {/* Enrollment Number / Student ID */}
+          {/* Enrollment Number / Branch / Year */}
           {category.includes('student') && (
-            <div>
-              <label className="block text-xs font-semibold text-muted-foreground mb-1">
-                Enrollment Number / Student ID <span className="text-muted-foreground/60 lowercase font-normal">(optional for non-Acropolis)</span>
-              </label>
-              <input
-                type="text"
-                maxLength={40}
-                value={enrollmentNo}
-                onChange={(e) => setEnrollmentNo(e.target.value)}
-                placeholder="e.g. 0827CS221045 or Roll ID"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-border/60 bg-background text-foreground text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-[#C01E30]/40 transition-all"
-              />
-              <span className="block text-[11px] text-muted-foreground mt-1">
-                Acropolis students: providing your 0827 enrollment no. auto-verifies your branch &amp; batch.
-              </span>
-            </div>
+            <>
+              <div>
+                <label className="block text-xs font-semibold text-muted-foreground mb-1">
+                  Enrollment Number / Student ID <span className="text-muted-foreground/60 lowercase font-normal">(optional for non-Acropolis)</span>
+                </label>
+                <input
+                  type="text"
+                  maxLength={40}
+                  value={enrollmentNo}
+                  onChange={(e) => setEnrollmentNo(e.target.value)}
+                  placeholder="e.g. 0827CS221045 or Roll ID"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-border/60 bg-background text-foreground text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-[#C01E30]/40 transition-all"
+                />
+                <span className="block text-[11px] text-muted-foreground mt-1">
+                  Acropolis students: providing your 0827 enrollment no. auto-verifies your branch &amp; batch.
+                </span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">
+                    Branch <span className="text-[#C01E30]">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={80}
+                    list="reg-branch-options"
+                    value={branch}
+                    onChange={(e) => setBranch(e.target.value)}
+                    placeholder="e.g. CSE, IT"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-border/60 bg-background text-foreground text-sm placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-[#C01E30]/40 transition-all"
+                  />
+                  <datalist id="reg-branch-options">
+                    <option value="CSE" />
+                    <option value="IT" />
+                    <option value="AIML" />
+                    <option value="DS" />
+                    <option value="CSIT" />
+                    <option value="CY" />
+                    <option value="ECE" />
+                    <option value="ME" />
+                    <option value="CE" />
+                    <option value="MBA" />
+                    <option value="BBA" />
+                    <option value="B.Com" />
+                  </datalist>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-muted-foreground mb-1">
+                    Year <span className="text-[#C01E30]">*</span>
+                  </label>
+                  <select
+                    required
+                    value={yearOfStudy}
+                    onChange={(e) => setYearOfStudy(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-border/60 bg-background text-foreground text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#C01E30]/40 transition-all cursor-pointer"
+                  >
+                    <option value="">Select year</option>
+                    <option value="1st Year">1st Year</option>
+                    <option value="2nd Year">2nd Year</option>
+                    <option value="3rd Year">3rd Year</option>
+                    <option value="4th Year">4th Year</option>
+                    <option value="School Student">School Student</option>
+                    <option value="Alumni / Graduate">Alumni / Graduate</option>
+                  </select>
+                </div>
+              </div>
+            </>
           )}
 
           {!isFirstTime && (
